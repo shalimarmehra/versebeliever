@@ -1,0 +1,271 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
+import { Check, X } from "lucide-react";
+import { useTheme } from "@/hooks/useTheme";
+import { useReadingPreferences } from "@/hooks/useReadingPreferences";
+import { getLocalDateStamp } from "@/lib/utils/verseKey";
+import { parseReminderTime, showGentleReminderNotification } from "@/lib/utils/reminders";
+
+const SearchOverlay = dynamic(() => import("@/components/navigation/SearchOverlay"), {
+  ssr: false,
+});
+const BookChapterSelector = dynamic(
+  () => import("@/components/navigation/BookChapterSelector"),
+  { ssr: false }
+);
+const NoteEditorModal = dynamic(() => import("@/components/notes/NoteEditorModal"), {
+  ssr: false,
+});
+const VerseCardModal = dynamic(() => import("@/components/verses/VerseCardModal"), {
+  ssr: false,
+});
+
+const AppContext = createContext(null);
+
+export function useAppShell() {
+  const ctx = useContext(AppContext);
+  if (!ctx) {
+    throw new Error("useAppShell must be used inside AppProviders");
+  }
+  return ctx;
+}
+
+export function MainShell({ children }) {
+  const pathname = usePathname();
+  const isMoments =
+    pathname === "/moments" ||
+    pathname?.startsWith("/moments/") ||
+    pathname === "/reels";
+  return <main className={isMoments ? "" : "pb-24 md:pb-12"}>{children}</main>;
+}
+
+export function AppProviders({ children }) {
+  useTheme();
+  const { preferences } = useReadingPreferences();
+  const pathname = usePathname();
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [selectorOpen, setSelectorOpen] = useState(false);
+  const [selectorTarget, setSelectorTarget] = useState(null);
+  const [noteTarget, setNoteTarget] = useState(null); // { verse, existingNote }
+  const [cardTarget, setCardTarget] = useState(null); // { verses, reference }
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+  const previousFocusRef = useRef(null);
+
+  const captureFocusOrigin = useCallback(() => {
+    if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
+      previousFocusRef.current = document.activeElement;
+    }
+  }, []);
+
+  const restoreFocusOrigin = useCallback(() => {
+    const el = previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (el && el.isConnected && typeof el.focus === "function") {
+      setTimeout(() => el.focus(), 10);
+    }
+  }, []);
+
+  const showToast = useCallback((message, tone = "default") => {
+    if (!message) return;
+    setToast({ id: Date.now(), message, tone });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+    }, 2800);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // Global Cmd+K / Ctrl+K shortcut for Search
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen((prev) => !prev);
+      } else if (event.key === "Escape") {
+        if (cardTarget) {
+          event.stopImmediatePropagation();
+          setCardTarget(null);
+          restoreFocusOrigin();
+        } else if (noteTarget) {
+          event.stopImmediatePropagation();
+          setNoteTarget(null);
+          restoreFocusOrigin();
+        } else if (selectorOpen) {
+          event.stopImmediatePropagation();
+          setSelectorOpen(false);
+          restoreFocusOrigin();
+        } else if (searchOpen) {
+          event.stopImmediatePropagation();
+          setSearchOpen(false);
+          restoreFocusOrigin();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
+  }, [cardTarget, noteTarget, restoreFocusOrigin, searchOpen, selectorOpen]);
+
+  // Subtle in-app reminder notification when enabled and tab is active at reminder time
+  useEffect(() => {
+    if (!preferences.reminderEnabled || typeof window === "undefined") return;
+
+    const checkReminder = () => {
+      const now = new Date();
+      const today = getLocalDateStamp(now);
+      const { hour, minute } = parseReminderTime(preferences.reminderTime);
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const targetMinutes = hour * 60 + minute;
+
+      if (nowMinutes >= targetMinutes && nowMinutes <= targetMinutes + 5) {
+        try {
+          const storageKey = "verseflow:reminder-fired-date";
+          if (window.localStorage.getItem(storageKey) === today) return;
+          window.localStorage.setItem(storageKey, today);
+        } catch {
+          // Ignore storage error
+        }
+        const msg = preferences.reminderLabel || "Time for quiet Scripture reading";
+        showGentleReminderNotification(msg);
+        showToast(msg);
+      }
+    };
+
+    const timer = setInterval(checkReminder, 30000);
+    const initTimer = setTimeout(checkReminder, 2000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(initTimer);
+    };
+  }, [preferences.reminderEnabled, preferences.reminderLabel, preferences.reminderTime, showToast]);
+
+  const openSearch = useCallback(() => {
+    captureFocusOrigin();
+    setSearchOpen(true);
+  }, [captureFocusOrigin]);
+
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    restoreFocusOrigin();
+  }, [restoreFocusOrigin]);
+
+  const openBookSelector = useCallback(
+    (initial = null) => {
+      captureFocusOrigin();
+      setSelectorTarget(initial);
+      setSelectorOpen(true);
+    },
+    [captureFocusOrigin]
+  );
+
+  const closeBookSelector = useCallback(() => {
+    setSelectorOpen(false);
+    restoreFocusOrigin();
+  }, [restoreFocusOrigin]);
+
+  const openNoteModal = useCallback(
+    (verse, existingNote = null) => {
+      captureFocusOrigin();
+      setNoteTarget({ verse, existingNote });
+    },
+    [captureFocusOrigin]
+  );
+
+  const closeNoteModal = useCallback(() => {
+    setNoteTarget(null);
+    restoreFocusOrigin();
+  }, [restoreFocusOrigin]);
+
+  const openVerseCardModal = useCallback(
+    (verses, reference) => {
+      const list = Array.isArray(verses) ? verses : [verses];
+      if (!list.length || !list[0]) return;
+      captureFocusOrigin();
+      setCardTarget({
+        verses: list,
+        reference: reference || list[0].reference,
+      });
+    },
+    [captureFocusOrigin]
+  );
+
+  const closeVerseCardModal = useCallback(() => {
+    setCardTarget(null);
+    restoreFocusOrigin();
+  }, [restoreFocusOrigin]);
+
+  const isReaderRoute = pathname?.startsWith("/read");
+  const isDistractionFree = Boolean(isReaderRoute && preferences.distractionFree);
+
+  return (
+    <AppContext.Provider
+      value={{
+        openSearch,
+        closeSearch,
+        openBookSelector,
+        closeBookSelector,
+        openNoteModal,
+        closeNoteModal,
+        openVerseCardModal,
+        closeVerseCardModal,
+        showToast,
+        isDistractionFree,
+      }}
+    >
+      {children}
+
+      {searchOpen && <SearchOverlay onClose={closeSearch} />}
+      {selectorOpen && (
+        <BookChapterSelector
+          initialBookId={selectorTarget?.bookId}
+          initialChapter={selectorTarget?.chapter}
+          onClose={closeBookSelector}
+        />
+      )}
+      {noteTarget && (
+        <NoteEditorModal
+          verse={noteTarget.verse}
+          existingNote={noteTarget.existingNote}
+          onClose={closeNoteModal}
+        />
+      )}
+      {cardTarget && (
+        <VerseCardModal
+          verses={cardTarget.verses}
+          reference={cardTarget.reference}
+          onClose={closeVerseCardModal}
+        />
+      )}
+
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 vf-animate-pop flex items-center gap-2.5 px-4 py-2.5 rounded-full vf-glass shadow-[var(--vf-shadow-float)] text-sm font-medium text-[var(--vf-text)] max-w-[90vw]"
+        >
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)]">
+            <Check className="h-3 w-3" />
+          </span>
+          <span className="truncate">{toast.message}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+            className="ml-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)] transition-colors"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+    </AppContext.Provider>
+  );
+}

@@ -1,0 +1,396 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  Bookmark,
+  CheckCircle2,
+  Compass,
+  Flame,
+  History,
+  Layers,
+  Sparkles,
+} from "lucide-react";
+import DailyVerseCard from "@/components/discover/DailyVerseCard";
+import { useAppShell } from "@/components/shared/AppContext";
+import { useReadingProgress } from "@/hooks/useReadingProgress";
+import { useReadingPreferences } from "@/hooks/useReadingPreferences";
+import { useBookmarks } from "@/hooks/useBookmarks";
+import { useReadingPlans } from "@/hooks/useReadingPlans";
+import { getLocalChapter, loadChapter } from "@/lib/bible/bibleProvider";
+import { getTranslationMeta, resolveTranslationId } from "@/lib/bible/bibleTranslations";
+import { READING_PLANS } from "@/data/readingPlans";
+import { DISCOVER_TOPICS } from "@/data/discoverCollections";
+import { formatRelativeDate } from "@/lib/utils/verseKey";
+
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Peaceful afternoon";
+  return "Quiet evening";
+}
+
+export default function HomePage() {
+  const { openBookSelector } = useAppShell();
+  const { lastRead, history, completedChapters, streak, hydrated } =
+    useReadingProgress();
+  const { preferences } = useReadingPreferences();
+  const { bookmarks } = useBookmarks();
+  const { activePlanId, getPlanProgress } = useReadingPlans();
+  const [loadedPreview, setLoadedPreview] = useState(null);
+
+  const activeTxId = resolveTranslationId(preferences.translation, {
+    fallbackToDefault: true,
+  });
+  const activeTxAbbr = getTranslationMeta(activeTxId)?.abbreviation || "WEB";
+
+  const syncPassagePreview = useMemo(() => {
+    const ch = getLocalChapter(lastRead.bookId, lastRead.chapter, activeTxId) ||
+      getLocalChapter(lastRead.bookId, lastRead.chapter);
+    if (!ch) return null;
+    const targetVerse =
+      ch.verses.find((v) => v.verse === (lastRead.verse || 1)) || ch.verses[0];
+    return {
+      chapterCount: ch.verses.length,
+      preview: targetVerse?.text || "",
+      translation: ch.translation || activeTxAbbr,
+    };
+  }, [activeTxAbbr, activeTxId, lastRead.bookId, lastRead.chapter, lastRead.verse]);
+
+  const previewSig = `${activeTxId}:${lastRead.bookId}:${lastRead.chapter}:${lastRead.verse || 1}`;
+  useEffect(() => {
+    let cancelled = false;
+    loadChapter(lastRead.bookId, lastRead.chapter, {
+      translation: activeTxId,
+      sourceMode: preferences.dataSourceMode || "auto",
+    }).then((res) => {
+      if (cancelled || res?.status !== "ok") return;
+      const targetVerse =
+        res.verses.find((v) => v.verse === (lastRead.verse || 1)) || res.verses[0];
+      setLoadedPreview({
+        signature: previewSig,
+        chapterCount: res.verses.length,
+        preview: targetVerse?.text || "",
+        translation: res.translation || activeTxAbbr,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTxAbbr, activeTxId, lastRead.bookId, lastRead.chapter, lastRead.verse, preferences.dataSourceMode, previewSig]);
+
+  const currentPassagePreview =
+    loadedPreview?.signature === previewSig ? loadedPreview : syncPassagePreview;
+
+  const activePlan = useMemo(() => {
+    return (
+      READING_PLANS.find((p) => p.id === activePlanId) || READING_PLANS[0]
+    );
+  }, [activePlanId]);
+
+  const activePlanStatus = useMemo(
+    () => getPlanProgress(activePlan.id, activePlan.days.length),
+    [activePlan, getPlanProgress]
+  );
+
+  const featuredTopics = useMemo(() => DISCOVER_TOPICS.slice(0, 6), []);
+  const recentSaved = useMemo(() => bookmarks.slice(0, 3), [bookmarks]);
+  const recentHistory = useMemo(() => history.slice(0, 4), [history]);
+
+  return (
+    <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-10">
+      {/* Calm Welcome Header */}
+      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-muted)]">
+            VerseFlow Sanctuary
+          </p>
+          <h1 className="font-serif-display text-3xl sm:text-4xl font-medium tracking-tight text-[var(--vf-text)] mt-1">
+            {hydrated ? getGreeting() : "Welcome"}
+          </h1>
+          <p className="text-sm text-[var(--vf-muted)] mt-1.5 max-w-xl">
+            Take an unhurried moment to read, reflect, and rest in Scripture.
+          </p>
+        </div>
+
+        {/* Subtle Reading Rhythm Summary */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs">
+            <Flame className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+            <span className="font-medium text-[var(--vf-text)]">
+              {streak} {streak === 1 ? "day" : "days"}
+            </span>
+            <span className="text-[var(--vf-muted)]">rhythm</span>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
+            <span className="font-medium text-[var(--vf-text)]">
+              {completedChapters.length}
+            </span>
+            <span className="text-[var(--vf-muted)]">chapters read</span>
+          </div>
+        </div>
+      </section>
+
+      {/* Primary Hero: Continue Reading + Daily Verse */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        {/* Continue Reading Card */}
+        <div className="lg:col-span-5 rounded-3xl vf-card p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--vf-sage)]">
+                <BookOpen className="h-3.5 w-3.5" />
+                Continue Reading
+              </span>
+              {lastRead.updatedAt && (
+                <span className="text-xs text-[var(--vf-muted)]">
+                  {formatRelativeDate(lastRead.updatedAt)}
+                </span>
+              )}
+            </div>
+
+            <h2 className="font-serif-display text-3xl font-medium text-[var(--vf-text)]">
+              {lastRead.bookName} {lastRead.chapter}
+              {lastRead.verse > 1 ? `:${lastRead.verse}` : ""}
+            </h2>
+
+            <p className="text-xs text-[var(--vf-muted)] mt-1">
+              {currentPassagePreview?.translation || activeTxAbbr} • Continuous Scroll Reader
+            </p>
+
+            {currentPassagePreview?.preview && (
+              <p className="mt-5 font-scripture-newsreader text-base leading-relaxed text-[var(--vf-text-soft)] line-clamp-4">
+                &ldquo;{currentPassagePreview.preview}&rdquo;
+              </p>
+            )}
+          </div>
+
+          <div className="mt-7 space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <Link
+                href={`/read?book=${lastRead.bookId}&chapter=${lastRead.chapter}&verse=${
+                  lastRead.verse || 1
+                }`}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2.5 text-sm font-medium hover:opacity-95 active:scale-[0.99] transition-all"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span>Read Chapters</span>
+              </Link>
+              <Link
+                href="/moments"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)] text-[var(--vf-text)] px-4 py-2.5 text-sm font-medium hover:border-[var(--vf-gold)] active:scale-[0.99] transition-all"
+              >
+                <Layers className="h-4 w-4 text-[var(--vf-gold)]" />
+                <span>Moments</span>
+              </Link>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                openBookSelector({
+                  bookId: lastRead.bookId,
+                  chapter: lastRead.chapter,
+                })
+              }
+              className="w-full inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)]/55 px-3 py-2 text-xs font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+            >
+              <span>Switch Book or Chapter</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Deterministic Daily Verse */}
+        <div className="lg:col-span-7">
+          <DailyVerseCard />
+        </div>
+      </section>
+
+      {/* Reading Plans & Recent Reading */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Featured / Active Reading Plan */}
+        <div className="lg:col-span-6 rounded-3xl vf-card p-6 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--vf-gold)]">
+                <Sparkles className="h-3.5 w-3.5" />
+                {activePlanStatus.started ? "Active Reading Plan" : "Suggested Plan"}
+              </span>
+              <Link
+                href="/plans"
+                className="text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+              >
+                All Plans →
+              </Link>
+            </div>
+
+            <h3 className="font-serif-display text-2xl font-medium text-[var(--vf-text)]">
+              {activePlan.title}
+            </h3>
+            <p className="text-sm text-[var(--vf-muted)] mt-1.5 leading-relaxed">
+              {activePlan.description}
+            </p>
+
+            {/* Subtle progress bar */}
+            <div className="mt-5">
+              <div className="flex items-center justify-between text-xs text-[var(--vf-muted)] mb-1.5">
+                <span>
+                  Day {activePlanStatus.nextDay} of {activePlan.days.length}
+                </span>
+                <span>{activePlanStatus.percentage}% completed</span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-[var(--vf-surface)] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[var(--vf-sage)] transition-all duration-300"
+                  style={{ width: `${activePlanStatus.percentage}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 pt-4 border-t border-[var(--vf-border)] flex items-center justify-between gap-3">
+            <span className="text-xs text-[var(--vf-muted)]">
+              Next:{" "}
+              <strong className="font-medium text-[var(--vf-text)]">
+                {activePlan.days[activePlanStatus.nextDay - 1]?.reference}
+              </strong>
+            </span>
+            <Link
+              href={`/plans?plan=${activePlan.id}`}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-forest-soft)] text-[var(--vf-forest)] px-4 py-2 text-xs font-medium hover:bg-[var(--vf-forest)] hover:text-[var(--vf-accent-text)] transition-colors"
+            >
+              <span>{activePlanStatus.started ? "Continue Plan" : "Begin Plan"}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Recent Reading & Saved Verses */}
+        <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Recent Chapters */}
+          <div className="rounded-3xl vf-card p-5 flex flex-col">
+            <div className="flex items-center justify-between mb-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-[var(--vf-muted)]">
+                <History className="h-3.5 w-3.5" />
+                Recent Reading
+              </span>
+              <Link
+                href="/history"
+                className="text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+              >
+                History
+              </Link>
+            </div>
+
+            {recentHistory.length === 0 ? (
+              <div className="my-auto py-4 text-xs text-[var(--vf-muted)] leading-relaxed">
+                Your recently visited chapters will appear here as you read through Scripture.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {recentHistory.map((item) => (
+                  <Link
+                    key={`${item.bookId}-${item.chapter}`}
+                    href={`/read?book=${item.bookId}&chapter=${item.chapter}&verse=${item.verse || 1}`}
+                    className="flex items-center justify-between rounded-xl px-3 py-2 bg-[var(--vf-bg)]/70 hover:bg-[var(--vf-surface)] transition-colors"
+                  >
+                    <span className="text-sm font-medium text-[var(--vf-text)]">
+                      {item.bookName} {item.chapter}
+                    </span>
+                    <span className="text-[11px] text-[var(--vf-muted)]">
+                      {formatRelativeDate(item.visitedAt)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Saved Bookmarks */}
+          <div className="rounded-3xl vf-card p-5 flex flex-col">
+            <div className="flex items-center justify-between mb-3">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.12em] text-[var(--vf-muted)]">
+                <Bookmark className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+                Saved Verses
+              </span>
+              <Link
+                href="/bookmarks"
+                className="text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+              >
+                View all
+              </Link>
+            </div>
+
+            {recentSaved.length === 0 ? (
+              <div className="my-auto py-4 text-xs text-[var(--vf-muted)] leading-relaxed">
+                Select any verse while reading—or tap Bookmark on today&apos;s Daily Verse—to keep it here.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {recentSaved.map((bm) => (
+                  <Link
+                    key={bm.id}
+                    href={`/read?book=${bm.bookId}&chapter=${bm.chapter}&verse=${bm.verse}`}
+                    className="block rounded-xl p-2.5 bg-[var(--vf-bg)]/70 hover:bg-[var(--vf-surface)] transition-colors"
+                  >
+                    <span className="text-xs font-semibold text-[var(--vf-forest)] block">
+                      {bm.reference}
+                    </span>
+                    <p className="mt-0.5 text-xs text-[var(--vf-text-soft)] line-clamp-2 font-scripture-newsreader">
+                      {bm.text}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Discover Scripture Preview */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-serif-display text-2xl font-medium text-[var(--vf-text)]">
+              Discover by Theme
+            </h2>
+            <p className="text-xs text-[var(--vf-muted)] mt-0.5">
+              Curated Scripture passages for quiet reflection and different seasons
+            </p>
+          </div>
+          <Link
+            href="/discover"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--vf-forest)] hover:underline"
+          >
+            <Compass className="h-3.5 w-3.5" />
+            Explore Discover
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {featuredTopics.map((topic) => (
+            <Link
+              key={topic.id}
+              href={`/discover#${topic.id}`}
+              className="group rounded-2xl vf-card vf-card-interactive p-5 hover:border-[var(--vf-gold)]"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-serif-display text-xl font-medium text-[var(--vf-text)]">
+                  {topic.title}
+                </h3>
+                <ArrowRight className="h-4 w-4 text-[var(--vf-muted)] group-hover:translate-x-0.5 group-hover:text-[var(--vf-forest)] transition-all" />
+              </div>
+              <p className="text-xs text-[var(--vf-muted)] mt-1">{topic.subtitle}</p>
+              <p className="text-xs text-[var(--vf-gold)] mt-3 font-medium">
+                {topic.verses.length} curated passages
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

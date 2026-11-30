@@ -1,0 +1,242 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --vf-bg: #f8f6f0;
+  --vf-surface: #f1ebdd;
+  --vf-surface-elevated: #fcfaf4;
+  --vf-surface-glass: rgba(248, 246, 240, 0.88);
+  --vf-forest: #24382f;
+  --vf-forest-soft: rgba(36, 56, 47, 0.08);
+  --vf-sage: #7a8d77;
+  --vf-sage-soft: rgba(132, 149, 129, 0.16);
+  --vf-gold: #b59a69;
+  --vf-gold-soft: rgba(181, 154, 105, 0.16);
+  --vf-text: #242724;
+  --vf-text-soft: #4e534e;
+  --vf-muted: #676963;
+  --vf-muted-light: #8a8b85;
+  --vf-border: rgba(36, 56, 47, 0.1);
+  --vf-border-strong: rgba(36, 56, 47, 0.2);
+  --vf-shadow-soft: 0 10px 28px -12px rgba(36, 56, 47, 0.08), 0 1px 2px rgba(36, 56, 47, 0.03);
+  --vf-shadow-float: 0 18px 44px -14px rgba(36, 56, 47, 0.16), 0 2px 6px rgba(36, 56, 47, 0.05);
+  --vf-inner-edge: rgba(255, 255, 255, 0.65);
+  --vf-accent-text: #f8f6f0;
+
+  /* Subtle verse highlights */
+  --vf-hl-sage: rgba(132, 149, 129, 0.25);
+  --vf-hl-gold: rgba(181, 154, 105, 0.26);
+  --vf-hl-rose: rgba(196, 134, 134, 0.23);
+  --vf-hl-blue: rgba(116, 146, 173, 0.23);
+  --vf-hl-lavender: rgba(155, 138, 178, 0.23);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --vf-bg: #121815;
+  --vf-surface: #1c2520;
+  --vf-surface-elevated: #222d27;
+  --vf-surface-glass: rgba(18, 24, 21, 0.88);
+  --vf-forest: #d5dfd7;
+  --vf-forest-soft: rgba(213, 223, 215, 0.11);
+  --vf-sage: #8e9f8b;
+  --vf-sage-soft: rgba(132, 149, 129, 0.19);
+  --vf-gold: #c2aa7e;
+  --vf-gold-soft: rgba(185, 162, 119, 0.18);
+  --vf-text: #f2efe7;
+  --vf-text-soft: #d2d7d1;
+  --vf-muted: #a7b0a7;
+  --vf-muted-light: #899489;
+  --vf-border: rgba(242, 239, 231, 0.09);
+  --vf-border-strong: rgba(242, 239, 231, 0.19);
+  --vf-shadow-soft: 0 14px 36px -12px rgba(0, 0, 0, 0.45);
+  --vf-shadow-float: 0 20px 50px -12px rgba(0, 0, 0, 0.65);
+  --vf-inner-edge: rgba(242, 239, 231, 0.04);
+  --vf-accent-text: #121815;
+
+  /* Subtle dark-mode verse highlights */
+  --vf-hl-sage: rgba(132, 149, 129, 0.24);
+  --vf-hl-gold: rgba(185, 162, 119, 0.24);
+  --vf-hl-rose: rgba(196, 134, 134, 0.22);
+  --vf-hl-blue: rgba(116, 146, 173, 0.22);
+  --vf-hl-lavender: rgba(155, 138, 178, 0.22);
+}
+
+@layer base {
+  html {
+    background-color: var(--vf-bg);
+    color: var(--vf-text);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--vf-bg);
+    color: var(--vf-text);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+    transition: background-color 220ms ease, color 220ms ease;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--vf-gold-soft);
+    color: var(--vf-text);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--vf-gold);
+    outline-offset: 2px;
+  }
+}
+
+.font-scripture-newsreader {
+  font-family: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  font-feature-settings: "kern" 1, "liga" 1, "onum" 1;
+}
+
+.font-scripture-lora {
+  font-family: var(--font-lora), Georgia, "Times New Roman", serif;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+.font-scripture-georgia {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+}
+
+.font-scripture-sans {
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-serif-display {
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+.vf-scripture-body {
+  text-wrap: pretty;
+  hanging-punctuation: first last;
+}
+
+.vf-card {
+  background-color: var(--vf-surface-elevated);
+  border: 1px solid var(--vf-border);
+  box-shadow: var(--vf-shadow-soft), inset 0 1px 0 var(--vf-inner-edge);
+}
+
+.vf-card-interactive {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 200ms ease,
+    background-color 180ms ease;
+}
+
+.vf-card-interactive:hover {
+  border-color: var(--vf-border-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--vf-shadow-float), inset 0 1px 0 var(--vf-inner-edge);
+}
+
+.vf-surface {
+  background-color: var(--vf-surface);
+  border: 1px solid var(--vf-border);
+  box-shadow: inset 0 1px 0 var(--vf-inner-edge);
+}
+
+.vf-glass {
+  background-color: var(--vf-surface-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--vf-border);
+}
+
+@keyframes vf-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes vf-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vf-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@utility vf-animate-fade {
+  animation: vf-fade-in 180ms ease-out both;
+}
+
+@utility vf-animate-sheet {
+  animation: vf-sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@utility vf-animate-pop {
+  animation: vf-pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hl-sage {
+  background-color: var(--vf-hl-sage);
+}
+
+.hl-gold {
+  background-color: var(--vf-hl-gold);
+}
+
+.hl-rose {
+  background-color: var(--vf-hl-rose);
+}
+
+.hl-blue {
+  background-color: var(--vf-hl-blue);
+}
+
+.hl-lavender {
+  background-color: var(--vf-hl-lavender);
+}
+
+.vf-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.vf-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

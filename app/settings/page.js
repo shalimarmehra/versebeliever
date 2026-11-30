@@ -1,0 +1,825 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  Bell,
+  CalendarPlus,
+  Check,
+  Database,
+  ExternalLink,
+  Eye,
+  Globe,
+  Moon,
+  RefreshCw,
+  RotateCcw,
+  Settings,
+  Sun,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import { useReadingPreferences } from "@/hooks/useReadingPreferences";
+import { useTheme } from "@/hooks/useTheme";
+import { useAppShell } from "@/components/shared/AppContext";
+import {
+  clearBibleClientCache,
+  clearCustomDataset,
+  fetchTranslations,
+  getSampleCoverage,
+  saveCustomDataset,
+} from "@/lib/bible/bibleProvider";
+import {
+  VERIFIED_TRANSLATIONS,
+  getTranslationMeta,
+  resolveTranslationId,
+} from "@/lib/bible/bibleTranslations";
+import { STORAGE_KEYS } from "@/lib/storage/localStorage";
+import { useLocalStorageValue, useIsHydrated } from "@/hooks/useLocalStorageValue";
+import {
+  downloadReminderIcs,
+  formatReminderTime,
+  getNotificationPermission,
+  requestNotificationPermission,
+  showGentleReminderNotification,
+} from "@/lib/utils/reminders";
+
+export default function SettingsPage() {
+  const { preferences, updatePreference, resetPreferences } =
+    useReadingPreferences();
+  const { theme, setTheme } = useTheme();
+  const { showToast } = useAppShell();
+
+  const [customDataset] = useLocalStorageValue(STORAGE_KEYS.CUSTOM_DATASET, null);
+  const hydrated = useIsHydrated();
+  const [importError, setImportError] = useState("");
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [notifPerm, setNotifPerm] = useState(() => getNotificationPermission());
+  const [translations, setTranslations] = useState(VERIFIED_TRANSLATIONS);
+  const [refreshingTx, setRefreshingTx] = useState(false);
+
+  const sampleCoverage = getSampleCoverage();
+  const activeTranslationId = resolveTranslationId(preferences.translation, {
+    fallbackToDefault: true,
+  });
+  const activeTranslation = getTranslationMeta(activeTranslationId) || VERIFIED_TRANSLATIONS[0];
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchTranslations({ sourceMode: preferences.dataSourceMode || "auto" }).then((list) => {
+      if (!cancelled && Array.isArray(list) && list.length > 0) {
+        setTranslations(list);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [preferences.dataSourceMode]);
+
+  const customInfo = useMemo(() => {
+    if (!customDataset?.chapters) return null;
+    return {
+      name: customDataset.meta?.name || "Imported Local Dataset",
+      translation: customDataset.meta?.translation || "CUSTOM",
+      bookCount: Object.keys(customDataset.chapters).length,
+    };
+  }, [customDataset]);
+
+  const handleImportJson = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportError("");
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = saveCustomDataset(parsed);
+      if (!res.ok) {
+        setImportError(res.error);
+        return;
+      }
+      showToast("Custom Bible dataset imported locally");
+    } catch {
+      setImportError("Could not parse JSON file. Ensure valid JSON format.");
+    }
+  };
+
+  const previewFontClass =
+    preferences.fontFamily === "serif-lora"
+      ? "font-scripture-lora"
+      : preferences.fontFamily === "serif-georgia"
+      ? "font-scripture-georgia"
+      : preferences.fontFamily === "sans-clean"
+      ? "font-scripture-sans"
+      : "font-scripture-newsreader";
+
+  const previewLineHeight =
+    preferences.lineHeight === "compact"
+      ? 1.65
+      : preferences.lineHeight === "airy"
+      ? 2.12
+      : 1.88;
+
+  return (
+    <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-muted)]">
+            <Settings className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+            Preferences
+          </p>
+          <h1 className="font-serif-display text-3xl sm:text-4xl font-medium text-[var(--vf-text)] mt-1">
+            Reading Settings
+          </h1>
+          <p className="text-sm text-[var(--vf-muted)] mt-1">
+            Tailor the typography, reading width, theme, and Scripture source to your rhythm.
+          </p>
+        </div>
+
+        {confirmReset ? (
+          <div className="flex items-center gap-2 self-start">
+            <button
+              type="button"
+              onClick={() => {
+                resetPreferences();
+                setConfirmReset(false);
+                showToast("Settings restored to defaults");
+              }}
+              className="min-h-[40px] rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs font-medium hover:opacity-95 transition-opacity"
+            >
+              Confirm Reset
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmReset(false)}
+              className="min-h-[40px] px-2.5 text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirmReset(true)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)] transition-colors self-start"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset Settings
+          </button>
+        )}
+      </div>
+
+      {/* Live Typography Preview */}
+      <section className="rounded-3xl vf-surface p-6 sm:p-8 space-y-3">
+        <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--vf-gold)]">
+          Live Reading Preview • {preferences.fontSize}px • {preferences.readingWidth} width
+        </span>
+        <div
+          className={`mx-auto transition-all ${
+            preferences.readingWidth === "narrow"
+              ? "max-w-[520px]"
+              : preferences.readingWidth === "wide"
+              ? "max-w-full"
+              : "max-w-[640px]"
+          }`}
+        >
+          <p
+            className={`${previewFontClass} text-[var(--vf-text)]`}
+            style={{
+              fontSize: `${preferences.fontSize}px`,
+              lineHeight: previewLineHeight,
+            }}
+          >
+            {preferences.showVerseNumbers && (
+              <sup className="mr-2 font-sans text-[0.62em] font-semibold text-[var(--vf-muted-light)]">
+                1
+              </sup>
+            )}
+            Yahweh is my shepherd: I shall lack nothing. He makes me lie down in green
+            pastures. He leads me beside still waters.
+          </p>
+        </div>
+      </section>
+
+      {/* Theme */}
+      <section className="rounded-3xl vf-card p-6 space-y-4">
+        <h2 className="font-serif-display text-xl font-medium text-[var(--vf-text)]">
+          Theme
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {[
+            {
+              id: "light",
+              title: "Warm Ivory",
+              desc: "Soft parchment & dark forest accents",
+              icon: Sun,
+            },
+            {
+              id: "dark",
+              title: "Forest Night",
+              desc: "Deep evergreen slate & warm gold",
+              icon: Moon,
+            },
+            {
+              id: "system",
+              title: "System Default",
+              desc: "Follows your device appearance",
+              icon: Eye,
+            },
+          ].map((opt) => {
+            const Icon = opt.icon;
+            const active = theme === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setTheme(opt.id);
+                  showToast(`Theme set to ${opt.title}`);
+                }}
+                className={`rounded-2xl border p-4 text-left active:scale-[0.99] transition-all ${
+                  active
+                    ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)]"
+                    : "border-[var(--vf-border)] bg-[var(--vf-bg)]/50 hover:border-[var(--vf-border-strong)]"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <Icon className="h-4 w-4 text-[var(--vf-gold)]" />
+                  {active && <Check className="h-4 w-4 text-[var(--vf-forest)]" />}
+                </div>
+                <p className="text-sm font-medium text-[var(--vf-text)] mt-2">
+                  {opt.title}
+                </p>
+                <p className="text-xs text-[var(--vf-muted)] mt-0.5">{opt.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Typography & Layout */}
+      <section className="rounded-3xl vf-card p-6 space-y-5">
+        <h2 className="font-serif-display text-xl font-medium text-[var(--vf-text)]">
+          Typography & Layout
+        </h2>
+
+        {/* Font Size */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs text-[var(--vf-muted)]">
+            <span>Font Size</span>
+            <span className="font-medium text-[var(--vf-text)]">
+              {preferences.fontSize}px
+            </span>
+          </div>
+          <div className="grid grid-cols-5 gap-2">
+            {[16, 18, 20, 22, 24].map((size) => (
+              <button
+                key={size}
+                type="button"
+                aria-pressed={preferences.fontSize === size}
+                onClick={() => updatePreference("fontSize", size)}
+                className={`min-h-[44px] rounded-xl border py-2 text-xs font-medium transition-colors ${
+                  preferences.fontSize === size
+                    ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
+                    : "border-[var(--vf-border)] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                }`}
+              >
+                {size}
+                <span className="hidden sm:inline">px</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Font Family */}
+        <div className="space-y-2">
+          <span className="block text-xs text-[var(--vf-muted)]">Reading Typeface</span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {[
+              { id: "serif-newsreader", label: "Newsreader", sample: "font-scripture-newsreader" },
+              { id: "serif-lora", label: "Lora", sample: "font-scripture-lora" },
+              { id: "serif-georgia", label: "Georgia", sample: "font-scripture-georgia" },
+              { id: "sans-clean", label: "Modern Sans", sample: "font-scripture-sans" },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={preferences.fontFamily === f.id}
+                onClick={() => updatePreference("fontFamily", f.id)}
+                className={`min-h-[54px] rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                  preferences.fontFamily === f.id
+                    ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                    : "border-[var(--vf-border)] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                }`}
+              >
+                <span className={`${f.sample} text-base block text-[var(--vf-text)]`}>
+                  Aa
+                </span>
+                <span className="text-xs font-medium">{f.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Line Height & Reading Width */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <span className="block text-xs text-[var(--vf-muted)]">Line Spacing</span>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { id: "compact", label: "Compact" },
+                { id: "relaxed", label: "Relaxed" },
+                { id: "airy", label: "Airy" },
+              ].map((lh) => (
+                <button
+                  key={lh.id}
+                  type="button"
+                  aria-pressed={preferences.lineHeight === lh.id}
+                  onClick={() => updatePreference("lineHeight", lh.id)}
+                  className={`min-h-[42px] rounded-xl border py-2 text-xs font-medium transition-colors ${
+                    preferences.lineHeight === lh.id
+                      ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
+                      : "border-[var(--vf-border)] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                  }`}
+                >
+                  {lh.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="block text-xs text-[var(--vf-muted)]">Reading Column Width</span>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { id: "narrow", label: "Narrow" },
+                { id: "medium", label: "Medium" },
+                { id: "wide", label: "Wide" },
+              ].map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  aria-pressed={preferences.readingWidth === w.id}
+                  onClick={() => updatePreference("readingWidth", w.id)}
+                  className={`min-h-[42px] rounded-xl border py-2 text-xs font-medium transition-colors ${
+                    preferences.readingWidth === w.id
+                      ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
+                      : "border-[var(--vf-border)] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                  }`}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Reading Flow Toggles */}
+      <section className="rounded-3xl vf-card p-6 space-y-4">
+        <h2 className="font-serif-display text-xl font-medium text-[var(--vf-text)]">
+          Reading Experience
+        </h2>
+
+        <div className="divide-y divide-[var(--vf-border)]">
+          {[
+            {
+              key: "showVerseNumbers",
+              title: "Verse Numbering",
+              desc: "Display subtle superscript verse numbers alongside Scripture text.",
+            },
+            {
+              key: "autoLoadNextChapter",
+              title: "Automatic Chapter Loading",
+              desc: "Seamlessly load the next chapter as you scroll near the end of a passage.",
+            },
+            {
+              key: "distractionFree",
+              title: "Distraction-Free Mode",
+              desc: "Hide navigation bars and expand reading space while in the Scripture reader.",
+            },
+            {
+              key: "showReadingProgress",
+              title: "Show Reading Progress Bar",
+              desc: "Display a delicate scroll progress line at the top of the reader.",
+            },
+            {
+              key: "showChapterHeadings",
+              title: "Show Chapter Headings",
+              desc: "Display book labels, chapter titles, and completion controls above each chapter.",
+            },
+          ].map((item) => (
+            <div
+              key={item.key}
+              className="flex items-center justify-between gap-4 py-3.5 first:pt-1 last:pb-1"
+            >
+              <div>
+                <p className="text-sm font-medium text-[var(--vf-text)]">{item.title}</p>
+                <p className="text-xs text-[var(--vf-muted)] mt-0.5">{item.desc}</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={Boolean(preferences[item.key])}
+                aria-label={item.title}
+                onClick={() => updatePreference(item.key, !preferences[item.key])}
+                className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                  preferences[item.key]
+                    ? "bg-[var(--vf-forest)]"
+                    : "bg-[var(--vf-border-strong)]"
+                }`}
+              >
+                <span
+                  className={`inline-block h-4 w-4 transform rounded-full shadow-xs transition-transform ${
+                    preferences[item.key]
+                      ? "translate-x-6 bg-[var(--vf-accent-text)]"
+                      : "translate-x-1 bg-[var(--vf-surface-elevated)]"
+                  }`}
+                />
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Daily Reading Reminders */}
+      <section id="reminders" className="rounded-3xl vf-card p-6 space-y-5 scroll-mt-24">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--vf-gold-soft)] text-[var(--vf-gold)] shrink-0">
+              <Bell className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-serif-display text-xl font-medium text-[var(--vf-text)]">
+                Daily Reading Reminder
+              </h2>
+              <p className="text-xs text-[var(--vf-muted)] mt-0.5 leading-relaxed">
+                Set a quiet daily reading time, export a recurring calendar reminder (.ics), or trigger browser alerts while VerseFlow is open.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={Boolean(preferences.reminderEnabled)}
+            aria-label="Enable daily reading reminder"
+            onClick={() => {
+              const next = !preferences.reminderEnabled;
+              updatePreference("reminderEnabled", next);
+              showToast(
+                next
+                  ? `Daily reminder set for ${formatReminderTime(preferences.reminderTime)}`
+                  : "Daily reminder paused"
+              );
+            }}
+            className={`relative inline-flex h-7 w-12 sm:h-6 sm:w-11 shrink-0 items-center rounded-full self-end sm:self-center transition-colors ${
+              preferences.reminderEnabled
+                ? "bg-[var(--vf-forest)]"
+                : "bg-[var(--vf-border-strong)]"
+            }`}
+          >
+            <span
+              className={`inline-block h-5 w-5 sm:h-4 sm:w-4 transform rounded-full shadow-xs transition-transform ${
+                preferences.reminderEnabled
+                  ? "translate-x-6 bg-[var(--vf-accent-text)]"
+                  : "translate-x-1 bg-[var(--vf-surface-elevated)]"
+              }`}
+            />
+          </button>
+        </div>
+
+        {hydrated ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label
+                htmlFor="vf-reminder-time"
+                className="block text-xs font-medium text-[var(--vf-muted)] mb-1.5"
+              >
+                Preferred Time
+              </label>
+              <input
+                id="vf-reminder-time"
+                type="time"
+                value={preferences.reminderTime || "08:00"}
+                onChange={(e) => updatePreference("reminderTime", e.target.value || "08:00")}
+                className="w-full min-h-[42px] rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)] px-3.5 py-2 text-base sm:text-sm text-[var(--vf-text)] focus:outline-none focus:border-[var(--vf-gold)]"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="vf-reminder-label"
+                className="block text-xs font-medium text-[var(--vf-muted)] mb-1.5"
+              >
+                Reminder Intention
+              </label>
+              <input
+                id="vf-reminder-label"
+                type="text"
+                value={preferences.reminderLabel || ""}
+                onChange={(e) => updatePreference("reminderLabel", e.target.value)}
+                placeholder="Quiet Scripture Reading"
+                className="w-full min-h-[42px] rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)] px-3.5 py-2 text-base sm:text-sm text-[var(--vf-text)] focus:outline-none focus:border-[var(--vf-gold)]"
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 animate-pulse" aria-hidden="true">
+            <div className="h-11 rounded-xl bg-[var(--vf-surface)]/80" />
+            <div className="h-11 rounded-xl bg-[var(--vf-surface)]/80" />
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              downloadReminderIcs({
+                time: preferences.reminderTime,
+                label: preferences.reminderLabel || "Quiet Scripture Reading",
+              });
+              showToast("Downloaded daily calendar reminder (.ics)");
+            }}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs font-medium hover:opacity-95 active:scale-[0.98] transition-all"
+          >
+            <CalendarPlus className="h-3.5 w-3.5" />
+            Add Daily Reminder to Calendar (.ics)
+          </button>
+
+          {hydrated && notifPerm !== "unsupported" && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (notifPerm !== "granted") {
+                  const nextPerm = await requestNotificationPermission();
+                  setNotifPerm(nextPerm);
+                  if (nextPerm === "granted") {
+                    showGentleReminderNotification(preferences.reminderLabel);
+                    showToast("Browser notifications enabled");
+                  } else {
+                    showToast("Browser notification permission declined");
+                  }
+                } else {
+                  showGentleReminderNotification(preferences.reminderLabel);
+                  showToast("Sent sample browser reminder");
+                }
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.98] transition-all"
+            >
+              <Bell className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+              {notifPerm === "granted" ? "Test Browser Alert" : "Allow Browser Alerts"}
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Bible Dataset & Data Architecture */}
+      <section className="rounded-3xl vf-card p-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--vf-sage-soft)] text-[var(--vf-sage)] shrink-0">
+              <Database className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-serif-display text-xl font-medium text-[var(--vf-text)]">
+                Scripture Translations & Data Source
+              </h2>
+              <p className="text-xs text-[var(--vf-muted)] mt-0.5 leading-relaxed">
+                Complete local <strong>{activeTranslation.name}</strong> ({activeTranslation.id} •{" "}
+                66 books / 1,189 chapters / 31,103 verses for WEB) paired with the public-domain{" "}
+                <code className="text-[11px]">bible.helloao.org</code> Free Use Bible API.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={refreshingTx}
+            onClick={async () => {
+              setRefreshingTx(true);
+              const fresh = await fetchTranslations({
+                includeRemote: true,
+                sourceMode: preferences.dataSourceMode || "auto",
+              });
+              setTranslations(fresh);
+              setRefreshingTx(false);
+              showToast("Verified translation directory refreshed");
+            }}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] self-start transition-colors"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshingTx ? "animate-spin" : ""}`} />
+            Sync Catalog
+          </button>
+        </div>
+
+        {/* Translation Selector & License Registry */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between text-xs text-[var(--vf-muted)]">
+            <span className="font-medium uppercase tracking-wider">
+              Verified Public Domain Translations ({translations.length})
+            </span>
+            <span>Active: {activeTranslation.abbreviation} ({activeTranslation.id})</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {translations.map((tx) => {
+              const isSelected = tx.id === activeTranslationId;
+              return (
+                <div
+                  key={tx.id}
+                  className={`rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-colors ${
+                    isSelected
+                      ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)]/70"
+                      : "border-[var(--vf-border)] bg-[var(--vf-bg)]/50 hover:border-[var(--vf-border-strong)]"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-semibold text-[var(--vf-text)]">
+                          {tx.name}
+                        </h3>
+                        <p className="text-[11px] text-[var(--vf-muted)] mt-0.5">
+                          ID: <code>{tx.id}</code> • {tx.languageName || "English"} •{" "}
+                          {tx.numberOfBooks || 66} books
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-[var(--vf-surface)] border border-[var(--vf-border)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--vf-forest)] shrink-0">
+                        {tx.abbreviation}
+                      </span>
+                    </div>
+
+                    <p className="text-xs text-[var(--vf-muted)] mt-2 leading-relaxed">
+                      {tx.copyright || tx.license}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--vf-border)]/70">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--vf-sage)]">
+                      {tx.availability?.hasCompleteLocal
+                        ? "Complete Local + API"
+                        : "Free Use Bible API (Cached)"}
+                      {tx.licenseUrl && (
+                        <a
+                          href={tx.licenseUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`License details for ${tx.name}`}
+                          className="text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </span>
+
+                    <button
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        updatePreference("translation", tx.id);
+                        if (
+                          !tx.availability?.hasCompleteLocal &&
+                          preferences.dataSourceMode === "local"
+                        ) {
+                          updatePreference("dataSourceMode", "auto");
+                        }
+                        showToast(`Selected ${tx.name} (${tx.abbreviation})`);
+                      }}
+                      className={`min-h-[34px] rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${
+                        isSelected
+                          ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
+                          : "border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                      }`}
+                    >
+                      {isSelected ? "Active" : "Use"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Data Source Routing Strategy */}
+        <div className="space-y-2.5 pt-2 border-t border-[var(--vf-border)]">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Globe className="h-4 w-4 text-[var(--vf-gold)]" />
+              <span className="text-xs font-medium uppercase tracking-wider text-[var(--vf-muted)]">
+                Scripture Data Source Mode
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                clearBibleClientCache();
+                showToast("Cleared cached chapters & search index");
+              }}
+              className="inline-flex items-center gap-1 text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Clear Chapter Cache
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {[
+              {
+                id: "auto",
+                title: "Auto (Recommended)",
+                desc: "Local full WEB dataset first + Free Use Bible API for other translations.",
+              },
+              {
+                id: "local",
+                title: "Local Offline Only",
+                desc: "Uses local ENGWEBP archive, browser cache, and custom JSON without remote calls.",
+              },
+              {
+                id: "api",
+                title: "Free Use API Live",
+                desc: "Streams normalized chapters from bible.helloao.org via cached server endpoints.",
+              },
+            ].map((mode) => {
+              const active = (preferences.dataSourceMode || "auto") === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    updatePreference("dataSourceMode", mode.id);
+                    showToast(`Data source mode: ${mode.title}`);
+                  }}
+                  className={`rounded-2xl border p-3.5 text-left transition-colors ${
+                    active
+                      ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)]"
+                      : "border-[var(--vf-border)] bg-[var(--vf-bg)]/50 hover:border-[var(--vf-border-strong)]"
+                  }`}
+                >
+                  <p className="text-xs font-semibold text-[var(--vf-text)]">{mode.title}</p>
+                  <p className="text-[11px] text-[var(--vf-muted)] mt-1 leading-relaxed">
+                    {mode.desc}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-[11px] text-[var(--vf-muted)]">
+            Quick offline fallback sample also retains {sampleCoverage.meta.totalChaptersIncluded} core
+            chapters locally in client storage.
+          </p>
+        </div>
+
+        {/* Local JSON Dataset Import */}
+        <div className="rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/60 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-[var(--vf-text)]">
+                Import Local Public-Domain JSON Dataset
+              </p>
+              <p className="text-xs text-[var(--vf-muted)] mt-0.5 break-words">
+                Load your own full Bible JSON file mapped as{" "}
+                <code className="text-[11px] break-all">
+                  {`{ chapters: { "john": { "1": [{ "verse": 1, "text": "..." }] } } }`}
+                </code>
+              </p>
+            </div>
+
+            <label className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] cursor-pointer">
+              <Upload className="h-3.5 w-3.5" />
+              <span>Choose JSON</span>
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImportJson}
+                className="sr-only"
+              />
+            </label>
+          </div>
+
+          {importError && (
+            <p className="text-xs text-red-600">{importError}</p>
+          )}
+
+          {customInfo && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--vf-sage-soft)] px-3.5 py-2.5 text-xs">
+              <span className="text-[var(--vf-text)]">
+                Loaded: <strong>{customInfo.name}</strong> ({customInfo.translation} •{" "}
+                {customInfo.bookCount} books)
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  clearCustomDataset();
+                  showToast("Removed imported custom dataset");
+                }}
+                className="min-h-[34px] px-2 font-medium text-red-700 dark:text-red-400 hover:underline"
+              >
+                Remove
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
