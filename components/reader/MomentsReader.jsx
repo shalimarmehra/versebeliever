@@ -70,6 +70,7 @@ export default function MomentsReader() {
 
   const feedRef = useRef(null);
   const appearanceRef = useRef(null);
+  const mobileAppearanceRef = useRef(null);
   const activeTxId = resolveTranslationId(preferences.translation, {
     fallbackToDefault: true,
   });
@@ -77,7 +78,10 @@ export default function MomentsReader() {
   useEffect(() => {
     if (!showAppearance && !showHighlightPalette) return;
     const handleOutside = (e) => {
-      if (showAppearance && appearanceRef.current && !appearanceRef.current.contains(e.target)) {
+      const target = e.target;
+      const inDesktopPopover = appearanceRef.current?.contains(target);
+      const inMobileSheet = mobileAppearanceRef.current?.contains(target);
+      if (showAppearance && !inDesktopPopover && !inMobileSheet) {
         setShowAppearance(false);
       }
     };
@@ -644,7 +648,10 @@ export default function MomentsReader() {
             if (e.target === e.currentTarget) setShowAppearance(false);
           }}
         >
-          <div className="w-full vf-animate-sheet rounded-t-3xl vf-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div
+            ref={mobileAppearanceRef}
+            className="w-full max-h-[82dvh] overflow-y-auto vf-animate-sheet rounded-t-3xl vf-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          >
             <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--vf-border-strong)]" />
             <MomentsAppearanceBody
               preferences={preferences}

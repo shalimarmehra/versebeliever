@@ -56,12 +56,12 @@ export default function NoteEditorModal({ verse, existingNote = null, onClose })
         className="w-full max-w-xl rounded-t-3xl md:rounded-3xl vf-card overflow-hidden flex flex-col max-h-[92dvh] vf-animate-sheet md:vf-animate-pop"
       >
         {/* Mobile sheet drag handle */}
-        <div className="flex justify-center pt-2.5 pb-1 md:hidden bg-[var(--vf-surface)]/55">
+        <div className="shrink-0 flex justify-center pt-2.5 pb-1 md:hidden bg-[var(--vf-surface)]/55">
           <span className="h-1 w-10 rounded-full bg-[var(--vf-border-strong)]" />
         </div>
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--vf-border)] px-4 sm:px-5 py-3.5 md:py-4 bg-[var(--vf-surface)]/55">
+        <div className="shrink-0 flex items-center justify-between border-b border-[var(--vf-border)] px-4 sm:px-5 py-3.5 md:py-4 bg-[var(--vf-surface)]/55">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--vf-forest-soft)] text-[var(--vf-forest)]">
               <NotebookPen className="h-4 w-4" />
@@ -85,7 +85,7 @@ export default function NoteEditorModal({ verse, existingNote = null, onClose })
         </div>
 
         {/* Passage Context */}
-        <div className="px-4 sm:px-5 pt-4 pb-3 overflow-y-auto space-y-4">
+        <div className="min-h-0 flex-1 px-4 sm:px-5 pt-4 pb-3 overflow-y-auto space-y-4">
           {verse?.text && (
             <blockquote className="rounded-2xl border-l-2 border-[var(--vf-gold)] bg-[var(--vf-surface)]/45 px-4 py-3 font-scripture-newsreader text-sm leading-relaxed text-[var(--vf-text-soft)]">
               &ldquo;{verse.text}&rdquo;
@@ -147,7 +147,7 @@ export default function NoteEditorModal({ verse, existingNote = null, onClose })
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--vf-border)] px-4 sm:px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:pb-3.5 bg-[var(--vf-bg)]/70">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--vf-border)] px-4 sm:px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] md:pb-3.5 bg-[var(--vf-bg)]/70">
           {existingNote ? (
             confirmDelete ? (
               <div className="flex items-center gap-2">

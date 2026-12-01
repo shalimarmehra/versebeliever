@@ -46,6 +46,9 @@ export default function ReaderToolbar({
   const [jumpValue, setJumpValue] = useState("");
   const rightControlsRef = useRef(null);
   const jumpControlsRef = useRef(null);
+  const mobileJumpRef = useRef(null);
+  const mobileTxRef = useRef(null);
+  const mobileSettingsRef = useRef(null);
 
   const activeTxId = resolveTranslationId(preferences.translation, {
     fallbackToDefault: true,
@@ -58,7 +61,11 @@ export default function ReaderToolbar({
       const target = e.target;
       const inRight = rightControlsRef.current?.contains(target);
       const inJump = jumpControlsRef.current?.contains(target);
-      if (!inRight && !inJump) {
+      const inMobileSheet =
+        mobileJumpRef.current?.contains(target) ||
+        mobileTxRef.current?.contains(target) ||
+        mobileSettingsRef.current?.contains(target);
+      if (!inRight && !inJump && !inMobileSheet) {
         setShowSettingsMenu(false);
         setShowJumpMenu(false);
         setShowTranslationMenu(false);
@@ -363,6 +370,7 @@ export default function ReaderToolbar({
           }}
         >
           <form
+            ref={mobileJumpRef}
             onSubmit={handleJumpSubmit}
             className="w-full vf-animate-sheet rounded-t-3xl vf-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4"
           >
@@ -421,7 +429,10 @@ export default function ReaderToolbar({
             if (e.target === e.currentTarget) setShowTranslationMenu(false);
           }}
         >
-          <div className="w-full max-h-[80dvh] overflow-y-auto vf-animate-sheet rounded-t-3xl vf-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div
+            ref={mobileTxRef}
+            className="w-full max-h-[80dvh] overflow-y-auto vf-animate-sheet rounded-t-3xl vf-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          >
             <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--vf-border-strong)]" />
             <TranslationPickerList
               activeTxId={activeTxId}
@@ -451,7 +462,10 @@ export default function ReaderToolbar({
             if (e.target === e.currentTarget) setShowSettingsMenu(false);
           }}
         >
-          <div className="w-full max-h-[82dvh] overflow-y-auto vf-animate-sheet rounded-t-3xl vf-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div
+            ref={mobileSettingsRef}
+            className="w-full max-h-[82dvh] overflow-y-auto vf-animate-sheet rounded-t-3xl vf-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          >
             <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[var(--vf-border-strong)]" />
             <AppearanceControls
               preferences={preferences}
