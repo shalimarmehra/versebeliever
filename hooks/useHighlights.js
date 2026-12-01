@@ -13,6 +13,7 @@ import {
   getTranslationMeta,
   resolveTranslationId,
 } from "@/lib/bible/bibleTranslations";
+import { stampSyncFields } from "@/lib/storage/syncArchitecture";
 
 export const HIGHLIGHT_COLORS = [
   { id: "sage", label: "Sage", swatch: "#849581", className: "hl-sage" },
@@ -101,7 +102,7 @@ export function useHighlights() {
 
       setHighlights((prev) => ({
         ...prev,
-        [verseKey]: {
+        [verseKey]: stampSyncFields({
           verseKey,
           canonicalId,
           translationId: txId,
@@ -118,7 +119,7 @@ export function useHighlights() {
             formatVerseReference({ bookId, bookName: book?.name, chapter, verse }),
           color: colorId,
           updatedAt: now,
-        },
+        }, existing),
       }));
     },
     [canonicalHighlightMap, setHighlights]

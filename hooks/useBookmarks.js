@@ -15,6 +15,7 @@ import {
   getTranslationMeta,
   resolveTranslationId,
 } from "@/lib/bible/bibleTranslations";
+import { stampSyncFields } from "@/lib/storage/syncArchitecture";
 
 export const DEFAULT_COLLECTIONS = [
   { id: "favorites", name: "Favorites", description: "Cherished verses you return to often", isDefault: true },
@@ -140,7 +141,7 @@ export function useBookmarks() {
       const id = existing?.id || verseObj.key || makeVerseKey({ translation: txId, bookId, chapter, verse });
       const now = new Date().toISOString();
 
-      const record = {
+      const record = stampSyncFields({
         id,
         canonicalId,
         translationId: txId,
@@ -164,7 +165,7 @@ export function useBookmarks() {
           : [],
         createdAt: existing?.createdAt || now,
         updatedAt: now,
-      };
+      }, existing);
 
       setBookmarks((prev) => [
         record,

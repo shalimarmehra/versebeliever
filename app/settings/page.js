@@ -2,17 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   Bell,
   CalendarPlus,
   Check,
   Database,
+  Download,
   ExternalLink,
   Eye,
   Globe,
+  History,
   Moon,
   RefreshCw,
   RotateCcw,
   Settings,
+  ShieldCheck,
   Sun,
   Trash2,
   Upload,
@@ -24,6 +28,7 @@ import {
   clearBibleClientCache,
   clearCustomDataset,
   fetchTranslations,
+  getOfflineCacheStats,
   getSampleCoverage,
   saveCustomDataset,
 } from "@/lib/bible/bibleProvider";
@@ -32,7 +37,15 @@ import {
   getTranslationMeta,
   resolveTranslationId,
 } from "@/lib/bible/bibleTranslations";
-import { STORAGE_KEYS } from "@/lib/storage/localStorage";
+import { STORAGE_KEYS, getLocalStorageUsageReport } from "@/lib/storage/localStorage";
+import {
+  buildUserDataBackupBundle,
+  downloadUserDataBackup,
+  listRecoverySnapshots,
+  restoreUserDataBundle,
+  rollbackToSnapshot,
+  validateBackupPayload,
+} from "@/lib/storage/dataBackup";
 import { useLocalStorageValue, useIsHydrated } from "@/hooks/useLocalStorageValue";
 import {
   downloadReminderIcs,
@@ -55,12 +68,31 @@ export default function SettingsPage() {
   const [notifPerm, setNotifPerm] = useState(() => getNotificationPermission());
   const [translations, setTranslations] = useState(VERIFIED_TRANSLATIONS);
   const [refreshingTx, setRefreshingTx] = useState(false);
+  const [cacheStats, setCacheStats] = useState(null);
+  const [storageUsage, setStorageUsage] = useState(null);
+  const [pendingRestore, setPendingRestore] = useState(null);
+  const [restoreMode, setRestoreMode] = useState("merge");
+  const [backupError, setBackupError] = useState("");
+  const [snapshots, setSnapshots] = useState([]);
+  const [confirmRollbackId, setConfirmRollbackId] = useState(null);
+  const [diagVersion, setDiagVersion] = useState(0);
 
   const sampleCoverage = getSampleCoverage();
   const activeTranslationId = resolveTranslationId(preferences.translation, {
     fallbackToDefault: true,
   });
   const activeTranslation = getTranslationMeta(activeTranslationId) || VERIFIED_TRANSLATIONS[0];
+
+  const refreshDiagnostics = async () => {
+    const [stats, snaps] = await Promise.all([
+      getOfflineCacheStats(),
+      listRecoverySnapshots(),
+    ]);
+    setCacheStats(stats);
+    setSnapshots(snaps);
+    setStorageUsage(getLocalStorageUsageReport());
+    setDiagVersion((prev) => prev + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +105,70 @@ export default function SettingsPage() {
       cancelled = true;
     };
   }, [preferences.dataSourceMode]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    let cancelled = false;
+    Promise.all([getOfflineCacheStats(), listRecoverySnapshots()]).then(([stats, snaps]) => {
+      if (cancelled) return;
+      setCacheStats(stats);
+      setSnapshots(snaps);
+      setStorageUsage(getLocalStorageUsageReport());
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated]);
+
+  const liveUserSummary = useMemo(() => {
+    if (!hydrated || diagVersion < 0) return null;
+    return buildUserDataBackupBundle().summary;
+  }, [hydrated, diagVersion]);
+
+  const handleSelectBackupFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setBackupError("");
+    setPendingRestore(null);
+
+    try {
+      const text = await file.text();
+      const validation = validateBackupPayload(text);
+      if (!validation.ok) {
+        setBackupError(validation.errors.join(" "));
+        return;
+      }
+      setPendingRestore({
+        filename: file.name,
+        summary: validation.summary,
+        warnings: validation.warnings,
+        normalizedData: validation.normalizedData,
+      });
+    } catch {
+      setBackupError("Could not read selected backup file.");
+    }
+  };
+
+  const handleConfirmRestore = async () => {
+    if (!pendingRestore?.normalizedData) return;
+    const res = await restoreUserDataBundle(pendingRestore.normalizedData, {
+      mode: restoreMode,
+      createBackupSnapshot: true,
+    });
+    if (!res.ok) {
+      setBackupError(res.error || "Failed to restore backup.");
+      return;
+    }
+    setPendingRestore(null);
+    setBackupError("");
+    await refreshDiagnostics();
+    showToast(
+      restoreMode === "merge"
+        ? "Backup merged safely (pre-restore snapshot saved)"
+        : "Backup restored (pre-restore snapshot saved)"
+    );
+  };
 
   const customInfo = useMemo(() => {
     if (!customDataset?.chapters) return null;
@@ -710,9 +806,10 @@ export default function SettingsPage() {
             </div>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 clearBibleClientCache();
-                showToast("Cleared cached chapters & search index");
+                await refreshDiagnostics();
+                showToast("Cleared cached chapters (personal library untouched)");
               }}
               className="inline-flex items-center gap-1 text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
             >
@@ -819,6 +916,242 @@ export default function SettingsPage() {
             </div>
           )}
         </div>
+      </section>
+
+      {/* Personal Data Backup, Safe Restore & Privacy */}
+      <section id="backup" className="rounded-3xl vf-card p-6 space-y-6 scroll-mt-24">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--vf-gold-soft)] text-[var(--vf-gold)] shrink-0">
+              <ShieldCheck className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-serif-display text-xl font-medium text-[var(--vf-text)]">
+                Personal Backup, Recovery &amp; Privacy
+              </h2>
+              <p className="text-xs text-[var(--vf-muted)] mt-0.5 leading-relaxed">
+                Your bookmarks, collections, highlights, notes, reading history, plans, and
+                preferences stay strictly local on your device and are never uploaded when
+                reading Scripture.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              const exported = downloadUserDataBackup();
+              if (exported) {
+                showToast(`Exported ${exported.filename}`);
+              }
+            }}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs font-medium hover:opacity-95 active:scale-[0.98] transition-all self-start"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export Backup (.json)
+          </button>
+        </div>
+
+        {/* Live Storage & Library Health */}
+        {hydrated && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/55 p-4 space-y-1">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--vf-muted)]">
+                Personal Workspace
+              </span>
+              <p className="text-sm font-semibold text-[var(--vf-text)]">
+                {liveUserSummary?.bookmarks ?? 0} bookmarks • {liveUserSummary?.highlights ?? 0}{" "}
+                highlights • {liveUserSummary?.notes ?? 0} notes
+              </p>
+              <p className="text-[11px] text-[var(--vf-muted)]">
+                {liveUserSummary?.completedChapters ?? 0} completed chapters • LocalStorage:{" "}
+                {((storageUsage?.totalBytes || 0) / 1024).toFixed(1)} KB
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/55 p-4 space-y-1">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--vf-muted)]">
+                Offline Chapter Cache
+              </span>
+              <p className="text-sm font-semibold text-[var(--vf-text)]">
+                {cacheStats?.chapterCount ?? 0} / {cacheStats?.maxChapters ?? 250} chapters saved
+                offline
+              </p>
+              <p className="text-[11px] text-[var(--vf-muted)]">
+                Engine: {cacheStats?.backend === "indexeddb" ? "IndexedDB (LRU)" : "Browser Cache"} •
+                Cleared independently of notes &amp; preferences
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Restore from Backup File */}
+        <div className="rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/60 p-4 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium text-[var(--vf-text)]">
+                Restore from VerseFlow Backup
+              </p>
+              <p className="text-xs text-[var(--vf-muted)] mt-0.5">
+                Every file is validated first and a safety snapshot is saved automatically before
+                applying changes.
+              </p>
+            </div>
+
+            <label className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] cursor-pointer">
+              <Upload className="h-3.5 w-3.5" />
+              <span>Select Backup JSON</span>
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={handleSelectBackupFile}
+                className="sr-only"
+              />
+            </label>
+          </div>
+
+          {backupError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-700 dark:text-red-300"
+            >
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{backupError}</span>
+            </div>
+          )}
+
+          {pendingRestore && (
+            <div className="rounded-2xl border border-[var(--vf-gold)] bg-[var(--vf-surface-elevated)] p-4 space-y-3 vf-animate-pop">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[var(--vf-text)]">
+                  Ready to restore: {pendingRestore.filename}
+                </p>
+                <span className="rounded-full bg-[var(--vf-sage-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--vf-forest)]">
+                  Validated
+                </span>
+              </div>
+
+              <p className="text-xs text-[var(--vf-muted)]">
+                Preview totals after restore: {pendingRestore.summary.bookmarks} bookmarks •{" "}
+                {pendingRestore.summary.highlights} highlights • {pendingRestore.summary.notes}{" "}
+                notes • {pendingRestore.summary.completedChapters} completed chapters.
+              </p>
+
+              {pendingRestore.warnings?.length > 0 && (
+                <p className="text-[11px] text-[var(--vf-gold)]">
+                  {pendingRestore.warnings.length} malformed entries skipped safely.
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {[
+                  {
+                    id: "merge",
+                    title: "Merge Safely (Recommended)",
+                    desc: "Combines backup with your current notes, bookmarks, and progress.",
+                  },
+                  {
+                    id: "replace",
+                    title: "Replace Personal Data",
+                    desc: "Restores exact backup state (auto-saves an undo snapshot first).",
+                  },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={restoreMode === opt.id}
+                    onClick={() => setRestoreMode(opt.id)}
+                    className={`rounded-xl border p-3 text-left transition-colors ${
+                      restoreMode === opt.id
+                        ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)]"
+                        : "border-[var(--vf-border)] bg-[var(--vf-bg)]/50"
+                    }`}
+                  >
+                    <p className="text-xs font-semibold text-[var(--vf-text)]">{opt.title}</p>
+                    <p className="text-[11px] text-[var(--vf-muted)] mt-0.5">{opt.desc}</p>
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleConfirmRestore}
+                  className="min-h-[38px] rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-1.5 text-xs font-medium hover:opacity-95"
+                >
+                  Confirm Restore
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingRestore(null)}
+                  className="min-h-[38px] px-3 text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Automatic Pre-Restore Safety Snapshots */}
+        {hydrated && snapshots.length > 0 && (
+          <div className="space-y-2.5 pt-2 border-t border-[var(--vf-border)]">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--vf-muted)]">
+              <History className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
+              <span>Safety Recovery Snapshots ({snapshots.length})</span>
+            </div>
+            <div className="space-y-2">
+              {snapshots.slice(0, 3).map((snap) => (
+                <div
+                  key={snap.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/50 px-3.5 py-2.5 text-xs"
+                >
+                  <div>
+                    <p className="font-medium text-[var(--vf-text)]">{snap.label}</p>
+                    <p className="text-[11px] text-[var(--vf-muted)]">
+                      {new Date(snap.createdAt).toLocaleString()} •{" "}
+                      {snap.summary?.bookmarks ?? 0} bookmarks, {snap.summary?.notes ?? 0} notes
+                    </p>
+                  </div>
+
+                  {confirmRollbackId === snap.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await rollbackToSnapshot(snap.id);
+                          setConfirmRollbackId(null);
+                          if (res.ok) {
+                            await refreshDiagnostics();
+                            showToast("Rolled back to safety snapshot");
+                          }
+                        }}
+                        className="rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-3 py-1 text-[11px] font-medium"
+                      >
+                        Confirm Rollback
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRollbackId(null)}
+                        className="px-2 text-[11px] text-[var(--vf-muted)]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRollbackId(snap.id)}
+                      className="rounded-full border border-[var(--vf-border-strong)] px-3 py-1 text-[11px] font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                    >
+                      Recover
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

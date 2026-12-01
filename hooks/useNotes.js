@@ -13,6 +13,7 @@ import {
   getTranslationMeta,
   resolveTranslationId,
 } from "@/lib/bible/bibleTranslations";
+import { stampSyncFields } from "@/lib/storage/syncArchitecture";
 
 const EMPTY_NOTES = [];
 
@@ -108,18 +109,21 @@ export function useNotes() {
         if (id) {
           return prev.map((n) => {
             if (n.id !== id) return n;
-            savedRecord = {
-              ...n,
-              title: String(title || "").trim(),
-              content: cleanContent,
-              tags: Array.isArray(tags) ? tags : n.tags || [],
-              updatedAt: now,
-            };
+            savedRecord = stampSyncFields(
+              {
+                ...n,
+                title: String(title || "").trim(),
+                content: cleanContent,
+                tags: Array.isArray(tags) ? tags : n.tags || [],
+                updatedAt: now,
+              },
+              n
+            );
             return savedRecord;
           });
         }
 
-        savedRecord = {
+        savedRecord = stampSyncFields({
           id: `note-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
           verseKey,
           canonicalId,
@@ -140,7 +144,7 @@ export function useNotes() {
           tags: Array.isArray(tags) ? tags : [],
           createdAt: now,
           updatedAt: now,
-        };
+        });
         return [savedRecord, ...prev];
       });
 

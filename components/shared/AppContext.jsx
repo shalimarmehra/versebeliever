@@ -3,9 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { Check, X } from "lucide-react";
+import { Check, WifiOff, X } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { subscribeStorageErrors } from "@/lib/storage/localStorage";
 import { getLocalDateStamp } from "@/lib/utils/verseKey";
 import { parseReminderTime, showGentleReminderNotification } from "@/lib/utils/reminders";
 
@@ -45,6 +47,7 @@ export function MainShell({ children }) {
 export function AppProviders({ children }) {
   useTheme();
   const { preferences } = useReadingPreferences();
+  const { isOnline } = useNetworkStatus();
   const pathname = usePathname();
 
   const [searchOpen, setSearchOpen] = useState(false);
@@ -53,8 +56,10 @@ export function AppProviders({ children }) {
   const [noteTarget, setNoteTarget] = useState(null); // { verse, existingNote }
   const [cardTarget, setCardTarget] = useState(null); // { verses, reference }
   const [toast, setToast] = useState(null);
+  const [offlineDismissed, setOfflineDismissed] = useState(false);
   const toastTimerRef = useRef(null);
   const previousFocusRef = useRef(null);
+  const wasOfflineRef = useRef(false);
 
   const captureFocusOrigin = useCallback(() => {
     if (typeof document !== "undefined" && document.activeElement instanceof HTMLElement) {
@@ -83,6 +88,51 @@ export function AppProviders({ children }) {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
+  }, []);
+
+  // Notify cleanly on storage quota/corruption events and reconnect transitions
+  useEffect(() => {
+    return subscribeStorageErrors((detail) => {
+      if (detail?.reason === "quota_exceeded") {
+        showToast("Browser storage limit reached — export a backup in Settings");
+      } else if (detail?.reason === "parse_error") {
+        showToast("Corrupted storage entry quarantined cleanly for safety");
+      }
+    });
+  }, [showToast]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      wasOfflineRef.current = true;
+    }
+    const handleOffline = () => {
+      wasOfflineRef.current = true;
+      setOfflineDismissed(false);
+    };
+    const handleOnline = () => {
+      if (wasOfflineRef.current) {
+        wasOfflineRef.current = false;
+        showToast("Back online");
+      }
+    };
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+    return () => {
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [showToast]);
+
+  // Register lightweight runtime Service Worker only in production
+  useEffect(() => {
+    if (
+      process.env.NODE_ENV === "production" &&
+      typeof window !== "undefined" &&
+      "serviceWorker" in navigator
+    ) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
   }, []);
 
   // Global Cmd+K / Ctrl+K shortcut for Search
@@ -219,9 +269,29 @@ export function AppProviders({ children }) {
         closeVerseCardModal,
         showToast,
         isDistractionFree,
+        isOnline,
       }}
     >
       {children}
+
+      {!isOnline && !offlineDismissed && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-6 left-4 sm:left-6 z-40 vf-animate-pop flex items-center gap-2 rounded-full border border-[var(--vf-gold)]/55 vf-glass px-3.5 py-2 text-xs text-[var(--vf-text)] shadow-[var(--vf-shadow-soft)] max-w-[88vw]"
+        >
+          <WifiOff className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0" />
+          <span className="truncate">Offline — reading cached Scripture &amp; local library</span>
+          <button
+            type="button"
+            onClick={() => setOfflineDismissed(true)}
+            aria-label="Dismiss offline status"
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
 
       {searchOpen && <SearchOverlay onClose={closeSearch} />}
       {selectorOpen && (

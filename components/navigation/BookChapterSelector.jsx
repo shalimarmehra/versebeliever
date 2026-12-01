@@ -14,9 +14,10 @@ import {
   X,
 } from "lucide-react";
 import { BIBLE_BOOKS, getBookById } from "@/data/bibleBooks";
-import { isChapterInSample } from "@/lib/bible/bibleProvider";
+import { getOfflineCacheStats, isChapterInSample } from "@/lib/bible/bibleProvider";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
+import { useAppShell } from "@/components/shared/AppContext";
 
 export default function BookChapterSelector({
   initialBookId = "john",
@@ -27,6 +28,7 @@ export default function BookChapterSelector({
   const { history, favoriteBooks, toggleFavoriteBook, isChapterCompleted } =
     useReadingProgress();
   const { preferences } = useReadingPreferences();
+  const { isOnline } = useAppShell();
 
   const [testament, setTestament] = useState(() => {
     const b = getBookById(initialBookId);
@@ -38,11 +40,21 @@ export default function BookChapterSelector({
   const [jumpVerse, setJumpVerse] = useState("");
   const [onlySample, setOnlySample] = useState(false);
   const [mobileStep, setMobileStep] = useState("books");
+  const [cachedCoords, setCachedCoords] = useState(() => new Set());
   const filterInputRef = useRef(null);
 
   useEffect(() => {
     const timer = setTimeout(() => filterInputRef.current?.focus(), 40);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    getOfflineCacheStats().then((report) => {
+      if (!cancelled && Array.isArray(report?.cachedChapterCoords)) {
+        setCachedCoords(new Set(report.cachedChapterCoords));
+      }
+    });
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   const selectedBook = useMemo(
@@ -281,7 +293,7 @@ export default function BookChapterSelector({
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Quick-Read Sample</span>
+            <span>Offline Cached / Sample</span>
           </button>
         </div>
 
@@ -373,7 +385,8 @@ export default function BookChapterSelector({
                   </h3>
                   <p className="text-xs text-[var(--vf-muted)] mt-0.5">
                     {selectedBook.testament === "old" ? "Old Testament" : "New Testament"} •{" "}
-                    {selectedBook.chapters} chapters • Full Canon Available
+                    {selectedBook.chapters} chapters •{" "}
+                    {isOnline ? "Full Canon Available" : "Offline (Gold dots saved offline)"}
                   </p>
                 </div>
               </div>
@@ -394,7 +407,9 @@ export default function BookChapterSelector({
             <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-7 gap-2 mb-5">
               {Array.from({ length: selectedBook.chapters }, (_, idx) => idx + 1).map(
                 (chNum) => {
+                  const inOfflineCache = cachedCoords.has(`${selectedBook.id}:${chNum}`);
                   const inSample = isChapterInSample(selectedBook.id, chNum);
+                  const offlineReady = inOfflineCache || inSample;
                   const completed = isChapterCompleted(selectedBook.id, chNum);
                   const active = selectedChapter === chNum;
 
@@ -409,7 +424,7 @@ export default function BookChapterSelector({
                         }
                       }}
                       title={`${selectedBook.name} ${chNum}${
-                        inSample ? " (Also cached offline)" : ""
+                        offlineReady ? " (Available offline)" : ""
                       }`}
                       className={`relative flex h-12 md:h-11 items-center justify-center rounded-xl border text-sm font-medium transition-all ${
                         active
@@ -425,7 +440,7 @@ export default function BookChapterSelector({
                           }`}
                         />
                       )}
-                      {inSample && !completed && (
+                      {offlineReady && !completed && (
                         <span
                           className={`absolute bottom-1 h-1 w-1 rounded-full ${
                             active ? "bg-[var(--vf-accent-text)]" : "bg-[var(--vf-gold)]"

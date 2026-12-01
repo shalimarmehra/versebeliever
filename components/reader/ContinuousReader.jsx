@@ -64,7 +64,8 @@ export default function ContinuousReader() {
   const { isBookmarked, addBookmark, removeBookmark } = useBookmarks();
   const { getHighlight, setHighlight, removeHighlight } = useHighlights();
   const { hasNotesForVerse, getNotesForVerse } = useNotes();
-  const { openNoteModal, openVerseCardModal, openBookSelector, showToast } = useAppShell();
+  const { openNoteModal, openVerseCardModal, openBookSelector, showToast, isOnline } =
+    useAppShell();
 
   const paramBook = searchParams.get("book");
   const paramChapter = searchParams.get("chapter");
@@ -213,12 +214,12 @@ export default function ContinuousReader() {
           window.scrollTo({ top: 0, behavior: "instant" });
         }
 
-        // Warm adjacent next chapter quietly without blocking initial render
+        // Warm adjacent next chapter quietly when online without blocking initial render
         const adjNext = getAdjacentChapterTarget(res.book.id, res.chapter, "next", {
           translation: activeTranslationId,
           sourceMode: activeSourceMode,
         });
-        if (adjNext?.canLoad) {
+        if (adjNext?.canLoad && isOnline) {
           prefetchChapter(adjNext.bookId, adjNext.chapter, {
             translation: activeTranslationId,
             sourceMode: activeSourceMode,
@@ -243,6 +244,18 @@ export default function ContinuousReader() {
     // Intentionally keyed on route coordinates, translation, source mode, and retry trigger
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialBookId, initialChapter, initialVerse, paramBook, paramChapter, paramVerse, progressHydrated, activeTranslationId, activeSourceMode, reloadNonce]);
+
+  // Auto-recover chapter stream cleanly if connection restores after an offline failure
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleOnline = () => {
+      if (streamStatus === "error" && unavailableMeta?.offline) {
+        setReloadNonce((n) => n + 1);
+      }
+    };
+    window.addEventListener("online", handleOnline);
+    return () => window.removeEventListener("online", handleOnline);
+  }, [streamStatus, unavailableMeta?.offline]);
 
   // Scroll to specific verse once initial section renders (instant restore avoids multi-screen jump)
   useEffect(() => {
@@ -956,6 +969,14 @@ export default function ContinuousReader() {
         {/* Active Continuous Scroll Chapters Stream */}
         {streamStatus === "ok" && (
           <>
+            {(!isOnline || firstSection?.offlineFallback) && (
+              <div className="pt-6 flex justify-center">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/55 px-3.5 py-1 text-[11px] font-medium text-[var(--vf-text)]">
+                  Offline — reading saved local copy
+                </span>
+              </div>
+            )}
+
             {/* Quiet Previous Chapter Control */}
             {prevTarget && (
               <div className="pt-8 flex justify-center">
