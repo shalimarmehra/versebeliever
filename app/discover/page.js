@@ -23,6 +23,7 @@ import { getPassageFromDataset, loadPassage } from "@/lib/bible/bibleProvider";
 import { getTranslationMeta, resolveTranslationId } from "@/lib/bible/bibleTranslations";
 import { useBookmarks } from "@/hooks/useBookmarks";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
+import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
 import { copyToClipboard } from "@/lib/utils/share";
 
@@ -30,6 +31,7 @@ export default function DiscoverPage() {
   const [selectedTopicId, setSelectedTopicId] = useState("all");
   const { isBookmarked, toggleBookmark } = useBookmarks();
   const { preferences } = useReadingPreferences();
+  const hydrated = useIsHydrated();
   const { openVerseCardModal, showToast } = useAppShell();
   const [livePassages, setLivePassages] = useState({});
 
@@ -43,6 +45,7 @@ export default function DiscoverPage() {
 
   // Hydrate passages via centralized Bible service so non-local/full translations stay accurate
   useEffect(() => {
+    if (!hydrated) return;
     let cancelled = false;
     const allItems = [
       ...POPULAR_VERSES,
@@ -73,12 +76,18 @@ export default function DiscoverPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeTxId, preferences.dataSourceMode]);
+  }, [activeTxId, hydrated, preferences.dataSourceMode]);
+
+  const syncLookupTx = hydrated ? activeTxId : "ENGWEBP";
+  const syncLookupOpts = {
+    skipCustom: !hydrated,
+    skipClientCache: !hydrated,
+  };
 
   const resolveItemPassage = (item) =>
     livePassages[passageKeyOf(item)] ||
-    getPassageFromDataset(item, activeTxId) ||
-    getPassageFromDataset(item);
+    getPassageFromDataset(item, syncLookupTx, syncLookupOpts) ||
+    getPassageFromDataset(item, "ENGWEBP", syncLookupOpts);
 
   const resolvedPopular = POPULAR_VERSES.map((item) => ({
     ...item,
@@ -96,6 +105,12 @@ export default function DiscoverPage() {
         ? DISCOVER_TOPICS
         : DISCOVER_TOPICS.filter((t) => t.id === selectedTopicId);
 
+    const topicOpts = {
+      skipCustom: !hydrated,
+      skipClientCache: !hydrated,
+    };
+    const topicTx = hydrated ? activeTxId : "ENGWEBP";
+
     return base.map((topic) => ({
       ...topic,
       resolvedVerses: topic.verses
@@ -103,12 +118,12 @@ export default function DiscoverPage() {
           ...v,
           passage:
             livePassages[`${activeTxId}:${v.bookId}:${v.chapter}:${v.verse}:${v.endVerse || v.verse}`] ||
-            getPassageFromDataset(v, activeTxId) ||
-            getPassageFromDataset(v),
+            getPassageFromDataset(v, topicTx, topicOpts) ||
+            getPassageFromDataset(v, "ENGWEBP", topicOpts),
         }))
         .filter((v) => v.passage),
     }));
-  }, [activeTxId, livePassages, selectedTopicId]);
+  }, [activeTxId, hydrated, livePassages, selectedTopicId]);
 
   const handleSavePassage = (passage) => {
     const first = passage?.verses?.[0];

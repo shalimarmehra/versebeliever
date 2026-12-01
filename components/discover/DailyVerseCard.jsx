@@ -31,17 +31,27 @@ export default function DailyVerseCard({ compact = false }) {
 
   const baseDaily = useMemo(() => {
     const today = new Date();
-    const index = getDeterministicDailyIndex(DAILY_VERSES.length, today);
+    const index = getDeterministicDailyIndex(DAILY_VERSES.length, today, {
+      utc: !hydrated,
+    });
     const entry = DAILY_VERSES[index] || DAILY_VERSES[0];
-    const passage = getPassageFromDataset(entry, activeTxId) || getPassageFromDataset(entry);
+    const lookupTx = hydrated ? activeTxId : "ENGWEBP";
+    const lookupOpts = {
+      skipCustom: !hydrated,
+      skipClientCache: !hydrated,
+    };
+    const passage =
+      getPassageFromDataset(entry, lookupTx, lookupOpts) ||
+      getPassageFromDataset(entry, "ENGWEBP", lookupOpts);
     return {
       dateLabel: formatReadableDate(today),
       entry,
       syncPassage: passage,
     };
-  }, [activeTxId]);
+  }, [activeTxId, hydrated]);
 
   useEffect(() => {
+    if (!hydrated) return;
     let cancelled = false;
     loadPassage(baseDaily.entry, {
       translation: activeTxId,
@@ -54,7 +64,7 @@ export default function DailyVerseCard({ compact = false }) {
     return () => {
       cancelled = true;
     };
-  }, [activeTxId, baseDaily.entry, preferences.dataSourceMode]);
+  }, [activeTxId, baseDaily.entry, hydrated, preferences.dataSourceMode]);
 
   const passage =
     resolvedRemote &&

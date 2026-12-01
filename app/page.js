@@ -47,8 +47,14 @@ export default function HomePage() {
   const activeTxAbbr = getTranslationMeta(activeTxId)?.abbreviation || "WEB";
 
   const syncPassagePreview = useMemo(() => {
-    const ch = getLocalChapter(lastRead.bookId, lastRead.chapter, activeTxId) ||
-      getLocalChapter(lastRead.bookId, lastRead.chapter);
+    const lookupTx = hydrated ? activeTxId : "ENGWEBP";
+    const lookupOpts = {
+      skipCustom: !hydrated,
+      skipClientCache: !hydrated,
+    };
+    const ch =
+      getLocalChapter(lastRead.bookId, lastRead.chapter, lookupTx, lookupOpts) ||
+      getLocalChapter(lastRead.bookId, lastRead.chapter, "ENGWEBP", lookupOpts);
     if (!ch) return null;
     const targetVerse =
       ch.verses.find((v) => v.verse === (lastRead.verse || 1)) || ch.verses[0];
@@ -57,10 +63,11 @@ export default function HomePage() {
       preview: targetVerse?.text || "",
       translation: ch.translation || activeTxAbbr,
     };
-  }, [activeTxAbbr, activeTxId, lastRead.bookId, lastRead.chapter, lastRead.verse]);
+  }, [activeTxAbbr, activeTxId, hydrated, lastRead.bookId, lastRead.chapter, lastRead.verse]);
 
   const previewSig = `${activeTxId}:${lastRead.bookId}:${lastRead.chapter}:${lastRead.verse || 1}`;
   useEffect(() => {
+    if (!hydrated) return;
     let cancelled = false;
     loadChapter(lastRead.bookId, lastRead.chapter, {
       translation: activeTxId,
@@ -79,7 +86,7 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [activeTxAbbr, activeTxId, lastRead.bookId, lastRead.chapter, lastRead.verse, preferences.dataSourceMode, previewSig]);
+  }, [activeTxAbbr, activeTxId, hydrated, lastRead.bookId, lastRead.chapter, lastRead.verse, preferences.dataSourceMode, previewSig]);
 
   const currentPassagePreview =
     loadedPreview?.signature === previewSig ? loadedPreview : syncPassagePreview;
