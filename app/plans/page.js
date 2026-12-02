@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -17,6 +17,7 @@ import { READING_PLANS } from "@/data/readingPlans";
 import { useReadingPlans } from "@/hooks/useReadingPlans";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
+import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
 import { formatReminderTime } from "@/lib/utils/reminders";
 import { DEFAULT_TRANSLATION_ID, resolveTranslationId } from "@/lib/bible/bibleTranslations";
@@ -29,11 +30,20 @@ function PlansContent() {
     useReadingPlans();
   const { streak, completedChapters } = useReadingProgress();
   const { preferences } = useReadingPreferences();
+  const hydrated = useIsHydrated();
   const { showToast } = useAppShell();
+
+  const decemberDay = useMemo(() => {
+    if (!hydrated) return null;
+    const now = new Date();
+    if (now.getMonth() !== 11) return null;
+    return Math.min(25, now.getDate());
+  }, [hydrated]);
 
   const [manualPlanChoice, setManualPlanChoice] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const workspaceRef = useRef(null);
+  const todayDayRef = useRef(null);
 
   const selectedPlanId = useMemo(() => {
     if (manualPlanChoice && READING_PLANS.some((p) => p.id === manualPlanChoice)) {
@@ -64,6 +74,21 @@ function PlansContent() {
 
   const nextDayObj =
     activePlan.days.find((d) => d.day === progress.nextDay) || activePlan.days[0];
+
+  useEffect(() => {
+    if (
+      initialPlanParam === "advent-christmas-25" &&
+      activePlan.isSeasonalAdvent &&
+      decemberDay &&
+      todayDayRef.current
+    ) {
+      const t = setTimeout(() => {
+        todayDayRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [activePlan.isSeasonalAdvent, decemberDay, initialPlanParam]);
 
   return (
     <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-8">
@@ -289,19 +314,39 @@ function PlansContent() {
 
           {/* Daily Checklist */}
           <div className="space-y-2.5">
-            <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--vf-muted)]">
-              Daily Readings
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--vf-muted)]">
+                Daily Readings
+              </h3>
+              {activePlan.isSeasonalAdvent && decemberDay && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    todayDayRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })
+                  }
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--vf-gold-soft)] border border-[var(--vf-gold)]/45 px-3 py-1 text-[11px] font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+                >
+                  <Sparkles className="h-3 w-3 text-[var(--vf-gold)]" />
+                  <span>Jump to Today (Dec {decemberDay})</span>
+                </button>
+              )}
+            </div>
             <div className="space-y-2">
               {activePlan.days.map((day) => {
                 const done = progress.completedDays.includes(day.day);
+                const isTodayAdvent = Boolean(
+                  activePlan.isSeasonalAdvent && decemberDay && day.day === decemberDay
+                );
 
                 return (
                   <div
                     key={day.day}
+                    ref={isTodayAdvent ? todayDayRef : undefined}
                     className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
                       done
                         ? "border-[var(--vf-sage)]/45 bg-[var(--vf-sage-soft)]/45"
+                        : isTodayAdvent
+                        ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)]/45"
                         : "border-[var(--vf-border)] bg-[var(--vf-bg)]/50"
                     }`}
                   >
@@ -332,6 +377,11 @@ function PlansContent() {
                           <span className="text-xs font-semibold text-[var(--vf-gold)]">
                             Day {day.day}
                           </span>
+                          {isTodayAdvent && (
+                            <span className="rounded-full bg-[var(--vf-gold)]/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--vf-text)]">
+                              Today • Dec {decemberDay}
+                            </span>
+                          )}
                           <span
                             className={`text-sm font-medium ${
                               done

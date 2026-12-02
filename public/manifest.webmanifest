@@ -1,9 +1,21 @@
 {
-  "name": "VerseFlow — Serene Scripture Reading",
-  "short_name": "VerseFlow",
+  "name": "VerseBeliever — Serene Scripture Reading",
+  "short_name": "VerseBeliever",
   "description": "A peaceful digital Bible reader with continuous scrolling, offline chapter caching, and local-first personal study tools.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8f6f0",
-  "theme_color": "#24382f"
+  "theme_color": "#24382f",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }

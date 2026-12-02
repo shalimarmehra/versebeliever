@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import ContinuousReader from "@/components/reader/ContinuousReader";
 
 export const metadata = {
-  title: "Read Chapters — VerseFlow",
+  title: "Read Chapters — VerseBeliever",
 };
 
 function ReaderFallback() {

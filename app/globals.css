@@ -65,6 +65,61 @@
   --vf-hl-lavender: rgba(155, 138, 178, 0.22);
 }
 
+:root {
+  --vf-crimson: #8f393d;
+  --vf-crimson-soft: rgba(143, 57, 61, 0.11);
+}
+
+/* Candlelight & Pine Christmas Season Accents */
+:root[data-season="christmas"],
+[data-theme="light"][data-season="christmas"] {
+  --vf-bg: #f9f6ee;
+  --vf-surface: #eee6d4;
+  --vf-surface-elevated: #fdfaf3;
+  --vf-surface-glass: rgba(249, 246, 238, 0.9);
+  --vf-forest: #1b4332;
+  --vf-forest-soft: rgba(27, 67, 50, 0.1);
+  --vf-sage: #4e7359;
+  --vf-sage-soft: rgba(78, 115, 89, 0.16);
+  --vf-gold: #b88933;
+  --vf-gold-soft: rgba(184, 137, 51, 0.18);
+  --vf-crimson: #8c363b;
+  --vf-crimson-soft: rgba(140, 54, 59, 0.12);
+  --vf-border: rgba(27, 67, 50, 0.12);
+  --vf-border-strong: rgba(184, 137, 51, 0.38);
+  --vf-hl-rose: rgba(168, 72, 76, 0.18);
+}
+
+[data-theme="dark"][data-season="christmas"] {
+  --vf-bg: #0f1914;
+  --vf-surface: #17251e;
+  --vf-surface-elevated: #1e2f26;
+  --vf-surface-glass: rgba(15, 25, 20, 0.9);
+  --vf-forest: #d6e4da;
+  --vf-forest-soft: rgba(214, 228, 218, 0.12);
+  --vf-sage: #8ab094;
+  --vf-sage-soft: rgba(138, 176, 148, 0.2);
+  --vf-gold: #d5b268;
+  --vf-gold-soft: rgba(213, 178, 104, 0.21);
+  --vf-crimson: #d9878b;
+  --vf-crimson-soft: rgba(217, 135, 139, 0.18);
+  --vf-border: rgba(213, 178, 104, 0.14);
+  --vf-border-strong: rgba(213, 178, 104, 0.34);
+  --vf-hl-rose: rgba(190, 92, 95, 0.22);
+}
+
+[data-theme="light"][data-season="christmas"] body {
+  background-image:
+    radial-gradient(circle at 18% 8%, rgba(184, 137, 51, 0.08), transparent 42%),
+    radial-gradient(circle at 86% 16%, rgba(27, 67, 50, 0.06), transparent 45%);
+}
+
+[data-theme="dark"][data-season="christmas"] body {
+  background-image:
+    radial-gradient(circle at 20% 8%, rgba(213, 178, 104, 0.09), transparent 42%),
+    radial-gradient(circle at 84% 18%, rgba(45, 86, 65, 0.16), transparent 46%);
+}
+
 @layer base {
   html {
     background-color: var(--vf-bg);
@@ -225,6 +280,38 @@
 
 .vf-no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+@keyframes vf-candle-flicker {
+  0%, 100% {
+    transform: scale(1) translateY(0);
+    opacity: 0.94;
+  }
+  50% {
+    transform: scale(1.06, 0.96) translateY(-0.5px);
+    opacity: 1;
+  }
+}
+
+@keyframes vf-star-twinkle {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.vf-candle-flame {
+  transform-origin: center bottom;
+  animation: vf-candle-flicker 2.8s ease-in-out infinite;
+}
+
+.vf-star-twinkle {
+  transform-origin: center;
+  animation: vf-star-twinkle 3.6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

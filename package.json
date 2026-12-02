@@ -1,8 +1,8 @@
 {
-  "name": "verseflow",
+  "name": "versebeliever",
   "version": "1.0.0",
   "private": true,
-  "description": "VerseFlow — A serene, continuous Bible verse reading web application.",
+  "description": "VerseBeliever — A serene, continuous Bible verse reading web application.",
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",

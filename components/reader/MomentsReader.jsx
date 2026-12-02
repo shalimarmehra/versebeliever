@@ -415,6 +415,10 @@ export default function MomentsReader() {
               ? Math.max(17, preferences.fontSize + 1)
               : Math.min(34, preferences.fontSize + 6);
             const glowIdx = (slide.bookOrder + slide.chapter + slide.verse) % AMBIENT_GLOWS.length;
+            const isAdventSlide = slide.categoryLabel === "Advent & Christmas";
+            const slideBackground = isAdventSlide
+              ? "radial-gradient(circle at 50% 18%, var(--vf-gold-soft), transparent 56%), radial-gradient(circle at 80% 78%, var(--vf-crimson-soft), transparent 58%)"
+              : AMBIENT_GLOWS[glowIdx];
 
             return (
               <section
@@ -425,15 +429,25 @@ export default function MomentsReader() {
                 }}
                 className="relative h-full w-full snap-start snap-always shrink-0 flex items-center justify-center pt-24 pb-10 md:py-16 overflow-hidden"
                 style={{
-                  backgroundImage: AMBIENT_GLOWS[glowIdx],
+                  backgroundImage: slideBackground,
                 }}
               >
                 <div className="w-[90%] mx-auto flex justify-center">
                   <div className="w-full max-w-2xl pr-12 sm:pr-16 md:pr-20 lg:pr-0 flex flex-col items-start md:items-center md:text-center">
                     {/* Single Subtle Topic Pill */}
                     <div className="mb-4 flex items-center md:justify-center">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-gold-soft)] px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--vf-text)]">
-                        <Sparkles className="h-3 w-3 text-[var(--vf-gold)]" />
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--vf-text)] ${
+                          isAdventSlide
+                            ? "bg-[var(--vf-crimson-soft)] border border-[var(--vf-gold)]/45"
+                            : "bg-[var(--vf-gold-soft)]"
+                        }`}
+                      >
+                        <Sparkles
+                          className={`h-3 w-3 text-[var(--vf-gold)] ${
+                            isAdventSlide ? "vf-star-twinkle" : ""
+                          }`}
+                        />
                         {slide.categoryLabel || "Scripture"}
                       </span>
                     </div>

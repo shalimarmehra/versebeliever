@@ -1,7 +1,7 @@
 /**
  * Curated Public-Domain Development Sample Dataset
  * Translation: World English Bible (WEB) — Public Domain
- * Coverage: 56 chapters across 20 books (1532 verses).
+ * Coverage: 64 chapters across 22 books (1714 verses).
  *
  * NOTE: This file is intentionally separated from the Bible Data Provider
  * (lib/bible/bibleProvider.js) so a complete Bible JSON dataset or licensed API
@@ -12,9 +12,9 @@ export const SAMPLE_DATASET_META = {
   translation: "WEB",
   translationName: "World English Bible",
   license: "Public Domain",
-  totalBooksIncluded: 20,
-  totalChaptersIncluded: 56,
-  totalVersesIncluded: 1532,
+  totalBooksIncluded: 22,
+  totalChaptersIncluded: 64,
+  totalVersesIncluded: 1714,
 };
 
 export const SAMPLE_BIBLE_CHAPTERS = {
@@ -343,6 +343,114 @@ export const SAMPLE_BIBLE_CHAPTERS = {
       {
         "verse": 24,
         "text": "So he drove out the man; and he placed cherubim at the east of the garden of Eden, and a flaming sword which turned every way, to guard the way to the tree of life."
+      }
+    ]
+  },
+  "exodus": {
+    "20": [
+      {
+        "verse": 1,
+        "text": "God spoke all these words, saying,"
+      },
+      {
+        "verse": 2,
+        "text": "“I am the LORD your God, who brought you out of the land of Egypt, out of the house of bondage."
+      },
+      {
+        "verse": 3,
+        "text": "“You shall have no other gods before me."
+      },
+      {
+        "verse": 4,
+        "text": "“You shall not make for yourselves an idol, nor any image of anything that is in the heavens above, or that is on the earth beneath, or that is in the water under the earth:"
+      },
+      {
+        "verse": 5,
+        "text": "you shall not bow yourself down to them, nor serve them, for I, the LORD your God, am a jealous God, visiting the iniquity of the fathers on the children, on the third and on the fourth generation of those who hate me,"
+      },
+      {
+        "verse": 6,
+        "text": "and showing loving kindness to thousands of those who love me and keep my commandments."
+      },
+      {
+        "verse": 7,
+        "text": "“You shall not misuse the name of the LORD your God, for the LORD will not hold him guiltless who misuses his name."
+      },
+      {
+        "verse": 8,
+        "text": "“Remember the Sabbath day, to keep it holy."
+      },
+      {
+        "verse": 9,
+        "text": "You shall labor six days, and do all your work,"
+      },
+      {
+        "verse": 10,
+        "text": "but the seventh day is a Sabbath to the LORD your God. You shall not do any work in it, you, nor your son, nor your daughter, your male servant, nor your female servant, nor your livestock, nor your stranger who is within your gates;"
+      },
+      {
+        "verse": 11,
+        "text": "for in six days the LORD made heaven and earth, the sea, and all that is in them, and rested the seventh day; therefore the LORD blessed the Sabbath day, and made it holy."
+      },
+      {
+        "verse": 12,
+        "text": "“Honor your father and your mother, that your days may be long in the land which the LORD your God gives you."
+      },
+      {
+        "verse": 13,
+        "text": "“You shall not murder."
+      },
+      {
+        "verse": 14,
+        "text": "“You shall not commit adultery."
+      },
+      {
+        "verse": 15,
+        "text": "“You shall not steal."
+      },
+      {
+        "verse": 16,
+        "text": "“You shall not give false testimony against your neighbor."
+      },
+      {
+        "verse": 17,
+        "text": "“You shall not covet your neighbor’s house. You shall not covet your neighbor’s wife, nor his male servant, nor his female servant, nor his ox, nor his donkey, nor anything that is your neighbor’s.”"
+      },
+      {
+        "verse": 18,
+        "text": "All the people perceived the thunderings, the lightnings, the sound of the trumpet, and the mountain smoking. When the people saw it, they trembled, and stayed at a distance."
+      },
+      {
+        "verse": 19,
+        "text": "They said to Moses, “Speak with us yourself, and we will listen; but don’t let God speak with us, lest we die.”"
+      },
+      {
+        "verse": 20,
+        "text": "Moses said to the people, “Don’t be afraid, for God has come to test you, and that his fear may be before you, that you won’t sin.”"
+      },
+      {
+        "verse": 21,
+        "text": "The people stayed at a distance, and Moses came near to the thick darkness where God was."
+      },
+      {
+        "verse": 22,
+        "text": "The LORD said to Moses, “This is what you shall tell the children of Israel: ‘You yourselves have seen that I have talked with you from heaven."
+      },
+      {
+        "verse": 23,
+        "text": "You shall most certainly not make gods of silver or gods of gold for yourselves to be alongside me."
+      },
+      {
+        "verse": 24,
+        "text": "You shall make an altar of earth for me, and shall sacrifice on it your burnt offerings and your peace offerings, your sheep and your cattle. In every place where I record my name I will come to you and I will bless you."
+      },
+      {
+        "verse": 25,
+        "text": "If you make me an altar of stone, you shall not build it of cut stones; for if you lift up your tool on it, you have polluted it."
+      },
+      {
+        "verse": 26,
+        "text": "You shall not go up by steps to my altar, that your nakedness may not be exposed to it.’"
       }
     ]
   },
@@ -1151,6 +1259,260 @@ export const SAMPLE_BIBLE_CHAPTERS = {
     ]
   },
   "isaiah": {
+    "7": [
+      {
+        "verse": 1,
+        "text": "In the days of Ahaz the son of Jotham, the son of Uzziah, king of Judah, Rezin the king of Syria and Pekah the son of Remaliah, king of Israel, went up to Jerusalem to war against it, but could not prevail against it."
+      },
+      {
+        "verse": 2,
+        "text": "David’s house was told, “Syria is allied with Ephraim.” His heart trembled, and the heart of his people, as the trees of the forest tremble with the wind."
+      },
+      {
+        "verse": 3,
+        "text": "Then the LORD said to Isaiah, “Go out now to meet Ahaz, you, and Shearjashub your son, at the end of the conduit of the upper pool, on the highway of the fuller’s field."
+      },
+      {
+        "verse": 4,
+        "text": "Tell him, ‘Be careful, and keep calm. Don’t be afraid, neither let your heart be faint because of these two tails of smoking torches, for the fierce anger of Rezin and Syria, and of the son of Remaliah."
+      },
+      {
+        "verse": 5,
+        "text": "Because Syria, Ephraim, and the son of Remaliah, have plotted evil against you, saying,"
+      },
+      {
+        "verse": 6,
+        "text": "“Let’s go up against Judah, and tear it apart, and let’s divide it among ourselves, and set up a king within it, even the son of Tabeel.”"
+      },
+      {
+        "verse": 7,
+        "text": "This is what the Lord GOD says: “It shall not stand, neither shall it happen.”"
+      },
+      {
+        "verse": 8,
+        "text": "For the head of Syria is Damascus, and the head of Damascus is Rezin. Within sixty-five years Ephraim shall be broken in pieces, so that it shall not be a people."
+      },
+      {
+        "verse": 9,
+        "text": "The head of Ephraim is Samaria, and the head of Samaria is Remaliah’s son. If you will not believe, surely you shall not be established.’”"
+      },
+      {
+        "verse": 10,
+        "text": "The LORD spoke again to Ahaz, saying,"
+      },
+      {
+        "verse": 11,
+        "text": "“Ask a sign of the LORD your God; ask it either in the depth, or in the height above.”"
+      },
+      {
+        "verse": 12,
+        "text": "But Ahaz said, “I won’t ask. I won’t tempt the LORD.”"
+      },
+      {
+        "verse": 13,
+        "text": "He said, “Listen now, house of David. Is it not enough for you to try the patience of men, that you will try the patience of my God also?"
+      },
+      {
+        "verse": 14,
+        "text": "Therefore the Lord himself will give you a sign. Behold, the virgin will conceive, and bear a son, and shall call his name Immanuel."
+      },
+      {
+        "verse": 15,
+        "text": "He shall eat butter and honey when he knows to refuse the evil and choose the good."
+      },
+      {
+        "verse": 16,
+        "text": "For before the child knows to refuse the evil and choose the good, the land whose two kings you abhor shall be forsaken."
+      },
+      {
+        "verse": 17,
+        "text": "The LORD will bring on you, on your people, and on your father’s house days that have not come, from the day that Ephraim departed from Judah, even the king of Assyria."
+      },
+      {
+        "verse": 18,
+        "text": "It will happen in that day that the LORD will whistle for the fly that is in the uttermost part of the rivers of Egypt, and for the bee that is in the land of Assyria."
+      },
+      {
+        "verse": 19,
+        "text": "They shall come, and shall all rest in the desolate valleys, in the clefts of the rocks, on all thorn hedges, and on all pastures."
+      },
+      {
+        "verse": 20,
+        "text": "In that day the Lord will shave with a razor that is hired in the parts beyond the River, even with the king of Assyria, the head and the hair of the feet; and it shall also consume the beard."
+      },
+      {
+        "verse": 21,
+        "text": "It shall happen in that day that a man shall keep alive a young cow, and two sheep."
+      },
+      {
+        "verse": 22,
+        "text": "It shall happen, that because of the abundance of milk which they shall give he shall eat butter, for everyone will eat butter and honey that is left within the land."
+      },
+      {
+        "verse": 23,
+        "text": "It will happen in that day that every place where there were a thousand vines worth a thousand silver shekels, will be for briers and thorns."
+      },
+      {
+        "verse": 24,
+        "text": "People will go there with arrows and with bow, because all the land will be briers and thorns."
+      },
+      {
+        "verse": 25,
+        "text": "All the hills that were cultivated with the hoe, you shall not come there for fear of briers and thorns; but it shall be for the sending out of oxen, and for sheep to tread on.”"
+      }
+    ],
+    "9": [
+      {
+        "verse": 1,
+        "text": "But there shall be no more gloom for her who was in anguish. In the former time, he brought into contempt the land of Zebulun and the land of Naphtali; but in the latter time he has made it glorious, by the way of the sea, beyond the Jordan, Galilee of the nations."
+      },
+      {
+        "verse": 2,
+        "text": "The people who walked in darkness have seen a great light. The light has shined on those who lived in the land of the shadow of death."
+      },
+      {
+        "verse": 3,
+        "text": "You have multiplied the nation. You have increased their joy. They rejoice before you according to the joy in harvest, as men rejoice when they divide the plunder."
+      },
+      {
+        "verse": 4,
+        "text": "For the yoke of his burden, and the staff of his shoulder, the rod of his oppressor, you have broken as in the day of Midian."
+      },
+      {
+        "verse": 5,
+        "text": "For all the armor of the armed man in the noisy battle, and the garments rolled in blood, will be for burning, fuel for the fire."
+      },
+      {
+        "verse": 6,
+        "text": "For a child is born to us. A son is given to us; and the government will be on his shoulders. His name will be called Wonderful Counselor, Mighty God, Everlasting Father, Prince of Peace."
+      },
+      {
+        "verse": 7,
+        "text": "Of the increase of his government and of peace there shall be no end, on David’s throne, and on his kingdom, to establish it, and to uphold it with justice and with righteousness from that time on, even forever. The zeal of the LORD of Armies will perform this."
+      },
+      {
+        "verse": 8,
+        "text": "The Lord sent a word into Jacob, and it falls on Israel."
+      },
+      {
+        "verse": 9,
+        "text": "All the people will know, including Ephraim and the inhabitants of Samaria, who say in pride and in arrogance of heart,"
+      },
+      {
+        "verse": 10,
+        "text": "“The bricks have fallen, but we will build with cut stone. The sycamore fig trees have been cut down, but we will put cedars in their place.”"
+      },
+      {
+        "verse": 11,
+        "text": "Therefore the LORD will set up on high against him the adversaries of Rezin, and will stir up his enemies,"
+      },
+      {
+        "verse": 12,
+        "text": "The Syrians in front, and the Philistines behind; and they will devour Israel with open mouth. For all this, his anger is not turned away, but his hand is stretched out still."
+      },
+      {
+        "verse": 13,
+        "text": "Yet the people have not turned to him who struck them, neither have they sought the LORD of Armies."
+      },
+      {
+        "verse": 14,
+        "text": "Therefore the LORD will cut off from Israel head and tail, palm branch and reed, in one day."
+      },
+      {
+        "verse": 15,
+        "text": "The elder and the honorable man is the head, and the prophet who teaches lies is the tail."
+      },
+      {
+        "verse": 16,
+        "text": "For those who lead this people lead them astray; and those who are led by them are destroyed."
+      },
+      {
+        "verse": 17,
+        "text": "Therefore the Lord will not rejoice over their young men, neither will he have compassion on their fatherless and widows; for everyone is profane and an evildoer, and every mouth speaks folly. For all this his anger is not turned away, but his hand is stretched out still."
+      },
+      {
+        "verse": 18,
+        "text": "For wickedness burns like a fire. It devours the briers and thorns; yes, it kindles in the thickets of the forest, and they roll upward in a column of smoke."
+      },
+      {
+        "verse": 19,
+        "text": "Through the LORD of Armies’ wrath, the land is burned up; and the people are the fuel for the fire. No one spares his brother."
+      },
+      {
+        "verse": 20,
+        "text": "One will devour on the right hand, and be hungry; and he will eat on the left hand, and they will not be satisfied. Everyone will eat the flesh of his own arm:"
+      },
+      {
+        "verse": 21,
+        "text": "Manasseh eating Ephraim and Ephraim eating Manasseh, and they together will be against Judah. For all this his anger is not turned away, but his hand is stretched out still."
+      }
+    ],
+    "11": [
+      {
+        "verse": 1,
+        "text": "A shoot will come out of the stock of Jesse, and a branch out of his roots will bear fruit."
+      },
+      {
+        "verse": 2,
+        "text": "The LORD’s Spirit will rest on him: the spirit of wisdom and understanding, the spirit of counsel and might, the spirit of knowledge and of the fear of the LORD."
+      },
+      {
+        "verse": 3,
+        "text": "His delight will be in the fear of the LORD. He will not judge by the sight of his eyes, neither decide by the hearing of his ears;"
+      },
+      {
+        "verse": 4,
+        "text": "but he will judge the poor with righteousness, and decide with equity for the humble of the earth. He will strike the earth with the rod of his mouth; and with the breath of his lips he will kill the wicked."
+      },
+      {
+        "verse": 5,
+        "text": "Righteousness will be the belt around his waist, and faithfulness the belt around his waist."
+      },
+      {
+        "verse": 6,
+        "text": "The wolf will live with the lamb, and the leopard will lie down with the young goat, the calf, the young lion, and the fattened calf together; and a little child will lead them."
+      },
+      {
+        "verse": 7,
+        "text": "The cow and the bear will graze. Their young ones will lie down together. The lion will eat straw like the ox."
+      },
+      {
+        "verse": 8,
+        "text": "The nursing child will play near a cobra’s hole, and the weaned child will put his hand on the viper’s den."
+      },
+      {
+        "verse": 9,
+        "text": "They will not hurt nor destroy in all my holy mountain; for the earth will be full of the knowledge of the LORD, as the waters cover the sea."
+      },
+      {
+        "verse": 10,
+        "text": "It will happen in that day that the nations will seek the root of Jesse, who stands as a banner of the peoples; and his resting place will be glorious."
+      },
+      {
+        "verse": 11,
+        "text": "It will happen in that day that the Lord will set his hand again the second time to recover the remnant that is left of his people from Assyria, from Egypt, from Pathros, from Cush, from Elam, from Shinar, from Hamath, and from the islands of the sea."
+      },
+      {
+        "verse": 12,
+        "text": "He will set up a banner for the nations, and will assemble the outcasts of Israel, and gather together the dispersed of Judah from the four corners of the earth."
+      },
+      {
+        "verse": 13,
+        "text": "The envy also of Ephraim will depart, and those who persecute Judah will be cut off. Ephraim won’t envy Judah, and Judah won’t persecute Ephraim."
+      },
+      {
+        "verse": 14,
+        "text": "They will fly down on the shoulders of the Philistines on the west. Together they will plunder the children of the east. They will extend their power over Edom and Moab, and the children of Ammon will obey them."
+      },
+      {
+        "verse": 15,
+        "text": "The LORD will utterly destroy the tongue of the Egyptian sea; and with his scorching wind he will wave his hand over the River, and will split it into seven streams, and cause men to march over in sandals."
+      },
+      {
+        "verse": 16,
+        "text": "There will be a highway for the remnant that is left of his people from Assyria, like there was for Israel in the day that he came up out of the land of Egypt."
+      }
+    ],
     "40": [
       {
         "verse": 1,
@@ -1901,6 +2263,68 @@ export const SAMPLE_BIBLE_CHAPTERS = {
     ]
   },
   "micah": {
+    "5": [
+      {
+        "verse": 1,
+        "text": "Now you shall gather yourself in troops, daughter of troops. He has laid siege against us. They will strike the judge of Israel with a rod on the cheek."
+      },
+      {
+        "verse": 2,
+        "text": "But you, Bethlehem Ephrathah, being small among the clans of Judah, out of you one will come out to me who is to be ruler in Israel; whose goings out are from of old, from ancient times."
+      },
+      {
+        "verse": 3,
+        "text": "Therefore he will abandon them until the time that she who is in labor gives birth. Then the rest of his brothers will return to the children of Israel."
+      },
+      {
+        "verse": 4,
+        "text": "He shall stand, and shall shepherd in the strength of the LORD, in the majesty of the name of the LORD his God. They will live, for then he will be great to the ends of the earth."
+      },
+      {
+        "verse": 5,
+        "text": "He will be our peace when Assyria invades our land and when he marches through our fortresses, then we will raise against him seven shepherds, and eight leaders of men."
+      },
+      {
+        "verse": 6,
+        "text": "They will rule the land of Assyria with the sword, and the land of Nimrod in its gates. He will deliver us from the Assyrian, when he invades our land, and when he marches within our border."
+      },
+      {
+        "verse": 7,
+        "text": "The remnant of Jacob will be among many peoples like dew from the LORD, like showers on the grass, that don’t wait for man nor wait for the sons of men."
+      },
+      {
+        "verse": 8,
+        "text": "The remnant of Jacob will be among the nations, among many peoples, like a lion among the animals of the forest, like a young lion among the flocks of sheep; who, if he goes through, treads down and tears in pieces, and there is no one to deliver."
+      },
+      {
+        "verse": 9,
+        "text": "Let your hand be lifted up above your adversaries, and let all of your enemies be cut off."
+      },
+      {
+        "verse": 10,
+        "text": "“It will happen in that day”, says the LORD, “that I will cut off your horses from among you and will destroy your chariots."
+      },
+      {
+        "verse": 11,
+        "text": "I will cut off the cities of your land and will tear down all your strongholds."
+      },
+      {
+        "verse": 12,
+        "text": "I will destroy witchcraft from your hand. You shall have no soothsayers."
+      },
+      {
+        "verse": 13,
+        "text": "I will cut off your engraved images and your pillars from among you; and you shall no more worship the work of your hands."
+      },
+      {
+        "verse": 14,
+        "text": "I will uproot your Asherah poles from among you; and I will destroy your cities."
+      },
+      {
+        "verse": 15,
+        "text": "I will execute vengeance in anger and wrath on the nations that didn’t listen.”"
+      }
+    ],
     "6": [
       {
         "verse": 1,
@@ -1969,6 +2393,202 @@ export const SAMPLE_BIBLE_CHAPTERS = {
     ]
   },
   "matthew": {
+    "1": [
+      {
+        "verse": 1,
+        "text": "The book of the genealogy of Jesus Christ, the son of David, the son of Abraham."
+      },
+      {
+        "verse": 2,
+        "text": "Abraham became the father of Isaac. Isaac became the father of Jacob. Jacob became the father of Judah and his brothers."
+      },
+      {
+        "verse": 3,
+        "text": "Judah became the father of Perez and Zerah by Tamar. Perez became the father of Hezron. Hezron became the father of Ram."
+      },
+      {
+        "verse": 4,
+        "text": "Ram became the father of Amminadab. Amminadab became the father of Nahshon. Nahshon became the father of Salmon."
+      },
+      {
+        "verse": 5,
+        "text": "Salmon became the father of Boaz by Rahab. Boaz became the father of Obed by Ruth. Obed became the father of Jesse."
+      },
+      {
+        "verse": 6,
+        "text": "Jesse became the father of King David. David the king became the father of Solomon by her who had been Uriah’s wife."
+      },
+      {
+        "verse": 7,
+        "text": "Solomon became the father of Rehoboam. Rehoboam became the father of Abijah. Abijah became the father of Asa."
+      },
+      {
+        "verse": 8,
+        "text": "Asa became the father of Jehoshaphat. Jehoshaphat became the father of Joram. Joram became the father of Uzziah."
+      },
+      {
+        "verse": 9,
+        "text": "Uzziah became the father of Jotham. Jotham became the father of Ahaz. Ahaz became the father of Hezekiah."
+      },
+      {
+        "verse": 10,
+        "text": "Hezekiah became the father of Manasseh. Manasseh became the father of Amon. Amon became the father of Josiah."
+      },
+      {
+        "verse": 11,
+        "text": "Josiah became the father of Jechoniah and his brothers at the time of the exile to Babylon."
+      },
+      {
+        "verse": 12,
+        "text": "After the exile to Babylon, Jechoniah became the father of Shealtiel. Shealtiel became the father of Zerubbabel."
+      },
+      {
+        "verse": 13,
+        "text": "Zerubbabel became the father of Abiud. Abiud became the father of Eliakim. Eliakim became the father of Azor."
+      },
+      {
+        "verse": 14,
+        "text": "Azor became the father of Zadok. Zadok became the father of Achim. Achim became the father of Eliud."
+      },
+      {
+        "verse": 15,
+        "text": "Eliud became the father of Eleazar. Eleazar became the father of Matthan. Matthan became the father of Jacob."
+      },
+      {
+        "verse": 16,
+        "text": "Jacob became the father of Joseph, the husband of Mary, from whom was born Jesus, who is called Christ."
+      },
+      {
+        "verse": 17,
+        "text": "So all the generations from Abraham to David are fourteen generations; from David to the exile to Babylon fourteen generations; and from the carrying away to Babylon to the Christ, fourteen generations."
+      },
+      {
+        "verse": 18,
+        "text": "Now the birth of Jesus Christ was like this: After his mother, Mary, was engaged to Joseph, before they came together, she was found pregnant by the Holy Spirit."
+      },
+      {
+        "verse": 19,
+        "text": "Joseph, her husband, being a righteous man, and not willing to make her a public example, intended to put her away secretly."
+      },
+      {
+        "verse": 20,
+        "text": "But when he thought about these things, behold, an angel of the Lord appeared to him in a dream, saying, “Joseph, son of David, don’t be afraid to take to yourself Mary as your wife, for that which is conceived in her is of the Holy Spirit."
+      },
+      {
+        "verse": 21,
+        "text": "She shall give birth to a son. You shall name him Jesus, for it is he who shall save his people from their sins.”"
+      },
+      {
+        "verse": 22,
+        "text": "Now all this has happened that it might be fulfilled which was spoken by the Lord through the prophet, saying,"
+      },
+      {
+        "verse": 23,
+        "text": "“Behold, the virgin shall be with child, and shall give birth to a son. They shall call his name Immanuel,” which is, being interpreted, “God with us.”"
+      },
+      {
+        "verse": 24,
+        "text": "Joseph arose from his sleep, and did as the angel of the Lord commanded him, and took his wife to himself;"
+      },
+      {
+        "verse": 25,
+        "text": "and didn’t know her sexually until she had given birth to her firstborn son. He named him Jesus."
+      }
+    ],
+    "2": [
+      {
+        "verse": 1,
+        "text": "Now when Jesus was born in Bethlehem of Judea in the days of King Herod, behold, wise men from the east came to Jerusalem, saying,"
+      },
+      {
+        "verse": 2,
+        "text": "“Where is he who is born King of the Jews? For we saw his star in the east, and have come to worship him.”"
+      },
+      {
+        "verse": 3,
+        "text": "When King Herod heard it, he was troubled, and all Jerusalem with him."
+      },
+      {
+        "verse": 4,
+        "text": "Gathering together all the chief priests and scribes of the people, he asked them where the Christ would be born."
+      },
+      {
+        "verse": 5,
+        "text": "They said to him, “In Bethlehem of Judea, for this is written through the prophet,"
+      },
+      {
+        "verse": 6,
+        "text": "‘You Bethlehem, land of Judah, are in no way least among the princes of Judah; for out of you shall come a governor who shall shepherd my people, Israel.’”"
+      },
+      {
+        "verse": 7,
+        "text": "Then Herod secretly called the wise men, and learned from them exactly what time the star appeared."
+      },
+      {
+        "verse": 8,
+        "text": "He sent them to Bethlehem, and said, “Go and search diligently for the young child. When you have found him, bring me word, so that I also may come and worship him.”"
+      },
+      {
+        "verse": 9,
+        "text": "They, having heard the king, went their way; and behold, the star, which they saw in the east, went before them until it came and stood over where the young child was."
+      },
+      {
+        "verse": 10,
+        "text": "When they saw the star, they rejoiced with exceedingly great joy."
+      },
+      {
+        "verse": 11,
+        "text": "They came into the house and saw the young child with Mary, his mother, and they fell down and worshiped him. Opening their treasures, they offered to him gifts: gold, frankincense, and myrrh."
+      },
+      {
+        "verse": 12,
+        "text": "Being warned in a dream not to return to Herod, they went back to their own country another way."
+      },
+      {
+        "verse": 13,
+        "text": "Now when they had departed, behold, an angel of the Lord appeared to Joseph in a dream, saying, “Arise and take the young child and his mother, and flee into Egypt, and stay there until I tell you, for Herod will seek the young child to destroy him.”"
+      },
+      {
+        "verse": 14,
+        "text": "He arose and took the young child and his mother by night and departed into Egypt,"
+      },
+      {
+        "verse": 15,
+        "text": "and was there until the death of Herod, that it might be fulfilled which was spoken by the Lord through the prophet, saying, “Out of Egypt I called my son.”"
+      },
+      {
+        "verse": 16,
+        "text": "Then Herod, when he saw that he was mocked by the wise men, was exceedingly angry, and sent out and killed all the male children who were in Bethlehem and in all the surrounding countryside, from two years old and under, according to the exact time which he had learned from the wise men."
+      },
+      {
+        "verse": 17,
+        "text": "Then that which was spoken by Jeremiah the prophet was fulfilled, saying,"
+      },
+      {
+        "verse": 18,
+        "text": "“A voice was heard in Ramah, lamentation, weeping and great mourning, Rachel weeping for her children; she wouldn’t be comforted, because they are no more.”"
+      },
+      {
+        "verse": 19,
+        "text": "But when Herod was dead, behold, an angel of the Lord appeared in a dream to Joseph in Egypt, saying,"
+      },
+      {
+        "verse": 20,
+        "text": "“Arise and take the young child and his mother, and go into the land of Israel, for those who sought the young child’s life are dead.”"
+      },
+      {
+        "verse": 21,
+        "text": "He arose and took the young child and his mother, and came into the land of Israel."
+      },
+      {
+        "verse": 22,
+        "text": "But when he heard that Archelaus was reigning over Judea in the place of his father, Herod, he was afraid to go there. Being warned in a dream, he withdrew into the region of Galilee,"
+      },
+      {
+        "verse": 23,
+        "text": "and came and lived in a city called Nazareth; that it might be fulfilled which was spoken through the prophets that he will be called a Nazarene."
+      }
+    ],
     "5": [
       {
         "verse": 1,
@@ -4809,6 +5429,134 @@ export const SAMPLE_BIBLE_CHAPTERS = {
       {
         "verse": 13,
         "text": "But now faith, hope, and love remain—these three. The greatest of these is love."
+      }
+    ]
+  },
+  "galatians": {
+    "4": [
+      {
+        "verse": 1,
+        "text": "But I say that so long as the heir is a child, he is no different from a bondservant, though he is lord of all,"
+      },
+      {
+        "verse": 2,
+        "text": "but is under guardians and stewards until the day appointed by the father."
+      },
+      {
+        "verse": 3,
+        "text": "So we also, when we were children, were held in bondage under the elemental principles of the world."
+      },
+      {
+        "verse": 4,
+        "text": "But when the fullness of the time came, God sent out his Son, born to a woman, born under the law,"
+      },
+      {
+        "verse": 5,
+        "text": "that he might redeem those who were under the law, that we might receive the adoption as children."
+      },
+      {
+        "verse": 6,
+        "text": "And because you are children, God sent out the Spirit of his Son into your hearts, crying, “Abba, Father!”"
+      },
+      {
+        "verse": 7,
+        "text": "So you are no longer a bondservant, but a son; and if a son, then an heir of God through Christ."
+      },
+      {
+        "verse": 8,
+        "text": "However at that time, not knowing God, you were in bondage to those who by nature are not gods."
+      },
+      {
+        "verse": 9,
+        "text": "But now that you have come to know God, or rather to be known by God, why do you turn back again to the weak and miserable elemental principles, to which you desire to be in bondage all over again?"
+      },
+      {
+        "verse": 10,
+        "text": "You observe days, months, seasons, and years."
+      },
+      {
+        "verse": 11,
+        "text": "I am afraid for you, that I might have wasted my labor for you."
+      },
+      {
+        "verse": 12,
+        "text": "I beg you, brothers, become as I am, for I also have become as you are. You did me no wrong,"
+      },
+      {
+        "verse": 13,
+        "text": "but you know that because of weakness in the flesh I preached the Good News to you the first time."
+      },
+      {
+        "verse": 14,
+        "text": "That which was a temptation to you in my flesh, you didn’t despise nor reject; but you received me as an angel of God, even as Christ Jesus."
+      },
+      {
+        "verse": 15,
+        "text": "What was the blessing you enjoyed? For I testify to you that, if possible, you would have plucked out your eyes and given them to me."
+      },
+      {
+        "verse": 16,
+        "text": "So then, have I become your enemy by telling you the truth?"
+      },
+      {
+        "verse": 17,
+        "text": "They zealously seek you in no good way. No, they desire to alienate you, that you may seek them."
+      },
+      {
+        "verse": 18,
+        "text": "But it is always good to be zealous in a good cause, and not only when I am present with you."
+      },
+      {
+        "verse": 19,
+        "text": "My little children, of whom I am again in travail until Christ is formed in you—"
+      },
+      {
+        "verse": 20,
+        "text": "but I could wish to be present with you now, and to change my tone, for I am perplexed about you."
+      },
+      {
+        "verse": 21,
+        "text": "Tell me, you that desire to be under the law, don’t you listen to the law?"
+      },
+      {
+        "verse": 22,
+        "text": "For it is written that Abraham had two sons, one by the servant, and one by the free woman."
+      },
+      {
+        "verse": 23,
+        "text": "However, the son by the servant was born according to the flesh, but the son by the free woman was born through promise."
+      },
+      {
+        "verse": 24,
+        "text": "These things contain an allegory, for these are two covenants. One is from Mount Sinai, bearing children to bondage, which is Hagar."
+      },
+      {
+        "verse": 25,
+        "text": "For this Hagar is Mount Sinai in Arabia, and answers to the Jerusalem that exists now, for she is in bondage with her children."
+      },
+      {
+        "verse": 26,
+        "text": "But the Jerusalem that is above is free, which is the mother of us all."
+      },
+      {
+        "verse": 27,
+        "text": "For it is written, “Rejoice, you barren who don’t bear. Break out and shout, you who don’t travail. For the desolate women have more children than her who has a husband.”"
+      },
+      {
+        "verse": 28,
+        "text": "Now we, brothers, as Isaac was, are children of promise."
+      },
+      {
+        "verse": 29,
+        "text": "But as then, he who was born according to the flesh persecuted him who was born according to the Spirit, so also it is now."
+      },
+      {
+        "verse": 30,
+        "text": "However, what does the Scripture say? “Throw out the servant and her son, for the son of the servant will not inherit with the son of the free woman.”"
+      },
+      {
+        "verse": 31,
+        "text": "So then, brothers, we are not children of a servant, but of the free woman."
       }
     ]
   },

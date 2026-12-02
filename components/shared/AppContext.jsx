@@ -236,13 +236,14 @@ export function AppProviders({ children }) {
   }, [restoreFocusOrigin]);
 
   const openVerseCardModal = useCallback(
-    (verses, reference) => {
+    (verses, reference, options = {}) => {
       const list = Array.isArray(verses) ? verses : [verses];
       if (!list.length || !list[0]) return;
       captureFocusOrigin();
       setCardTarget({
         verses: list,
         reference: reference || list[0].reference,
+        defaultTemplateId: options?.defaultTemplateId || null,
       });
     },
     [captureFocusOrigin]
@@ -312,6 +313,7 @@ export function AppProviders({ children }) {
         <VerseCardModal
           verses={cardTarget.verses}
           reference={cardTarget.reference}
+          defaultTemplateId={cardTarget.defaultTemplateId}
           onClose={closeVerseCardModal}
         />
       )}

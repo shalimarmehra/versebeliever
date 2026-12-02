@@ -92,6 +92,42 @@ const TEMPLATES = [
     border: "rgba(255, 255, 255, 0.16)",
     defaultOrnament: "none",
   },
+  {
+    id: "candlelight-gold",
+    name: "Candlelight Gold",
+    seasonal: "Christmas",
+    bgStart: "#FBF4E7",
+    bgEnd: "#ECD9B8",
+    text: "#2A2018",
+    accent: "#9E7132",
+    muted: "#6F5B45",
+    border: "rgba(158, 113, 50, 0.25)",
+    defaultOrnament: "hairline",
+  },
+  {
+    id: "bethlehem-night",
+    name: "Bethlehem Night",
+    seasonal: "Christmas",
+    bgStart: "#101725",
+    bgEnd: "#1B293C",
+    text: "#F5F2EA",
+    accent: "#D7BE82",
+    muted: "#A6B3C2",
+    border: "rgba(215, 190, 130, 0.28)",
+    defaultOrnament: "quote",
+  },
+  {
+    id: "winter-evergreen",
+    name: "Winter Evergreen",
+    seasonal: "Christmas",
+    bgStart: "#172A21",
+    bgEnd: "#233C30",
+    text: "#F6F2E8",
+    accent: "#CEB783",
+    muted: "#B4C4BA",
+    border: "rgba(206, 183, 131, 0.28)",
+    defaultOrnament: "botanical",
+  },
 ];
 
 const FORMATS = [
@@ -123,6 +159,12 @@ function wrapCanvasText(ctx, text, maxWidth) {
   return lines;
 }
 
+const GREETING_PRESETS = [
+  "Peace & Joy This Christmas",
+  "A Blessed Advent",
+  "Immanuel — God With Us",
+];
+
 async function renderVerseCardToBlob({
   text,
   reference,
@@ -134,6 +176,7 @@ async function renderVerseCardToBlob({
   useGradient,
   customBg,
   showOrnament,
+  greeting = "",
 }) {
   const canvas = document.createElement("canvas");
   canvas.width = format.width;
@@ -193,12 +236,38 @@ async function renderVerseCardToBlob({
   const lines = wrapCanvasText(ctx, text, maxWidth);
   const blockHeight = lines.length * lineHeight;
   const startY = format.height / 2 - blockHeight / 2 - 20;
+  const cleanGreeting = String(greeting || "").trim();
+
+  if (cleanGreeting) {
+    ctx.fillStyle = template.accent;
+    ctx.font = `600 22px system-ui, -apple-system, sans-serif`;
+    ctx.fillText(cleanGreeting.toUpperCase(), xPos, Math.max(125, startY - 118));
+  }
 
   // Optional quote mark / ornament above verse
   if (showOrnament) {
     ctx.fillStyle = template.accent;
-    ctx.font = `500 54px Georgia, serif`;
-    ctx.fillText("“", xPos, startY - 64);
+    if (template.seasonal) {
+      // Minimal 4-point Bethlehem star ornament above quote
+      const sx = xPos;
+      const sy = startY - 68;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 18);
+      ctx.lineTo(sx + 5, sy - 5);
+      ctx.lineTo(sx + 18, sy);
+      ctx.lineTo(sx + 5, sy + 5);
+      ctx.lineTo(sx, sy + 18);
+      ctx.lineTo(sx - 5, sy + 5);
+      ctx.lineTo(sx - 18, sy);
+      ctx.lineTo(sx - 5, sy - 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.font = `500 54px Georgia, serif`;
+      ctx.fillText("“", xPos, startY - 64);
+    }
   }
 
   // Scripture text
@@ -226,19 +295,24 @@ async function renderVerseCardToBlob({
   ctx.font = `600 26px system-ui, -apple-system, sans-serif`;
   ctx.fillText(`${reference.toUpperCase()}  •  ${translation}`, xPos, refY + 12);
 
-  // Subtle VerseFlow watermark at bottom
+  // Subtle VerseBeliever watermark at bottom
   ctx.fillStyle = template.muted;
   ctx.globalAlpha = 0.72;
   ctx.font = `500 20px system-ui, -apple-system, sans-serif`;
   ctx.textAlign = "center";
-  ctx.fillText("VerseFlow", format.width / 2, format.height - 96);
+  ctx.fillText("VerseBeliever", format.width / 2, format.height - 96);
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), "image/png", 1);
   });
 }
 
-export default function VerseCardModal({ verses, reference, onClose }) {
+export default function VerseCardModal({
+  verses,
+  reference,
+  defaultTemplateId = null,
+  onClose,
+}) {
   const { showToast } = useAppShell();
 
   const text = useMemo(
@@ -248,13 +322,18 @@ export default function VerseCardModal({ verses, reference, onClose }) {
   const translation = verses?.[0]?.translation || "WEB";
   const resolvedRef = reference || verses?.[0]?.reference || "";
 
-  const [templateId, setTemplateId] = useState("minimal-parchment");
+  const [templateId, setTemplateId] = useState(
+    () => defaultTemplateId || "minimal-parchment"
+  );
   const [formatId, setFormatId] = useState("portrait");
   const [typoId, setTypoId] = useState("serif");
   const [alignment, setAlignment] = useState("center");
   const [useGradient, setUseGradient] = useState(true);
   const [customBg, setCustomBg] = useState("");
   const [showOrnament, setShowOrnament] = useState(true);
+  const [greeting, setGreeting] = useState(() =>
+    defaultTemplateId === "candlelight-gold" ? "Peace & Joy This Christmas" : ""
+  );
   const [exporting, setExporting] = useState(false);
   const dialogRef = useRef(null);
 
@@ -296,12 +375,13 @@ export default function VerseCardModal({ verses, reference, onClose }) {
         useGradient,
         customBg,
         showOrnament,
+        greeting,
       });
       if (!blob) throw new Error("Canvas export failed");
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${resolvedRef.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-verseflow.png`;
+      a.download = `${resolvedRef.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-versebeliever.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -328,10 +408,11 @@ export default function VerseCardModal({ verses, reference, onClose }) {
         useGradient,
         customBg,
         showOrnament,
+        greeting,
       });
       const file =
         blob && typeof File !== "undefined"
-          ? new File([blob], "verseflow-card.png", { type: "image/png" })
+          ? new File([blob], "versebeliever-card.png", { type: "image/png" })
           : null;
 
       if (file && navigator?.canShare?.({ files: [file] })) {
@@ -431,12 +512,20 @@ export default function VerseCardModal({ verses, reference, onClose }) {
                   alignment === "center" ? "items-center text-center" : "items-start text-left"
                 }`}
               >
+                {greeting.trim() && (
+                  <span
+                    className="mb-2.5 text-[10px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: template.accent }}
+                  >
+                    {greeting.trim()}
+                  </span>
+                )}
                 {showOrnament && (
                   <span
                     className="font-serif-display text-3xl leading-none mb-2"
                     style={{ color: template.accent }}
                   >
-                    &ldquo;
+                    {template.seasonal ? "✦" : "“"}
                   </span>
                 )}
                 <p
@@ -468,7 +557,7 @@ export default function VerseCardModal({ verses, reference, onClose }) {
                 className="relative z-10 text-center text-[10px] tracking-[0.18em] uppercase opacity-75"
                 style={{ color: template.muted }}
               >
-                VerseFlow
+                VerseBeliever
               </div>
             </div>
           </div>
@@ -505,6 +594,12 @@ export default function VerseCardModal({ verses, reference, onClose }) {
                         }}
                       />
                       <span className="truncate">{tpl.name}</span>
+                      {tpl.seasonal && (
+                        <Sparkles
+                          className="h-3 w-3 shrink-0 ml-auto text-[var(--vf-gold)]"
+                          aria-label={tpl.seasonal}
+                        />
+                      )}
                     </button>
                   );
                 })}
@@ -657,6 +752,52 @@ export default function VerseCardModal({ verses, reference, onClose }) {
                   <Sparkles className="h-3 w-3" />
                   Decorative Frame: {showOrnament ? "On" : "Off"}
                 </button>
+              </div>
+            </div>
+
+            {/* Optional Greeting / Seasonal Blessing */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="vf-card-greeting"
+                  className="text-xs font-medium uppercase tracking-wider text-[var(--vf-muted)]"
+                >
+                  Seasonal Greeting (Optional)
+                </label>
+                {greeting && (
+                  <button
+                    type="button"
+                    onClick={() => setGreeting("")}
+                    className="text-[11px] text-[var(--vf-gold)] hover:underline"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              <input
+                id="vf-card-greeting"
+                type="text"
+                maxLength={48}
+                value={greeting}
+                onChange={(e) => setGreeting(e.target.value)}
+                placeholder="e.g., Peace & Joy This Christmas"
+                className="w-full min-h-[40px] rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)] px-3 py-1.5 text-base sm:text-xs text-[var(--vf-text)] placeholder:text-[var(--vf-muted)] focus:outline-none focus:border-[var(--vf-gold)]"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {GREETING_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setGreeting(preset)}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                      greeting === preset
+                        ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                        : "border-[var(--vf-border)] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
               </div>
             </div>
 

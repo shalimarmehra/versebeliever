@@ -6,6 +6,7 @@ import {
   ArrowRight,
   BookOpen,
   Bookmark,
+  CalendarDays,
   CheckCircle2,
   Compass,
   Flame,
@@ -14,6 +15,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import DailyVerseCard from "@/components/discover/DailyVerseCard";
+import AdventWreath from "@/components/discover/AdventWreath";
+import NativityStorySection from "@/components/discover/NativityStorySection";
+import TenCommandmentsSection from "@/components/discover/TenCommandmentsSection";
 import { useAppShell } from "@/components/shared/AppContext";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
@@ -106,13 +110,36 @@ export default function HomePage() {
   const recentSaved = useMemo(() => bookmarks.slice(0, 3), [bookmarks]);
   const recentHistory = useMemo(() => history.slice(0, 4), [history]);
 
+  const decemberAdvent = useMemo(() => {
+    if (!hydrated) return null;
+    const now = new Date();
+    if (now.getMonth() !== 11) return null;
+    const dom = now.getDate();
+    const adventPlan = READING_PLANS.find((p) => p.id === "advent-christmas-25");
+    if (!adventPlan) return null;
+    const clampedDay = Math.min(25, Math.max(1, dom));
+    const todayReading =
+      adventPlan.days.find((d) => d.day === clampedDay) || adventPlan.days[0];
+    const daysLeft = Math.max(0, 25 - dom);
+    let badgeText = `${daysLeft} ${daysLeft === 1 ? "day" : "days"} until Christmas`;
+    if (dom === 24) badgeText = "Christmas Eve";
+    if (dom === 25) badgeText = "Merry Christmas";
+    if (dom > 25) badgeText = "Christmas Season";
+    return {
+      dom,
+      clampedDay,
+      badgeText,
+      todayReading,
+    };
+  }, [hydrated]);
+
   return (
     <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-10">
       {/* Calm Welcome Header */}
       <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-muted)]">
-            VerseFlow Sanctuary
+            VerseBeliever Sanctuary
           </p>
           <h1 className="font-serif-display text-3xl sm:text-4xl font-medium tracking-tight text-[var(--vf-text)] mt-1">
             {hydrated ? getGreeting() : "Welcome"}
@@ -140,6 +167,66 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Subtle December Advent & Christmas Countdown Banner */}
+      {decemberAdvent && (
+        <section
+          aria-label="Advent and Christmas Countdown"
+          className="relative overflow-hidden rounded-3xl border border-[var(--vf-gold)]/55 bg-gradient-to-br from-[var(--vf-surface-elevated)] via-[var(--vf-surface)]/85 to-[var(--vf-gold-soft)]/75 p-5 sm:p-7 shadow-[var(--vf-shadow-soft)] space-y-5"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-[var(--vf-gold-soft)] blur-2xl opacity-75"
+          />
+          <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-crimson-soft)] border border-[var(--vf-crimson)]/35 px-3 py-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--vf-crimson)]">
+                  <Sparkles className="vf-star-twinkle h-3 w-3 text-[var(--vf-gold)]" />
+                  Advent Day {decemberAdvent.clampedDay} of 25
+                </span>
+                <span className="text-xs font-medium text-[var(--vf-forest)]">
+                  {decemberAdvent.badgeText}
+                </span>
+              </div>
+              <h2 className="font-serif-display text-xl sm:text-2xl font-medium text-[var(--vf-text)]">
+                Today’s Advent Reading: {decemberAdvent.todayReading.title} ({decemberAdvent.todayReading.reference})
+              </h2>
+              {decemberAdvent.todayReading.reflection && (
+                <p className="text-xs sm:text-sm text-[var(--vf-muted)] max-w-2xl leading-relaxed">
+                  {decemberAdvent.todayReading.reflection}
+                </p>
+              )}
+            </div>
+
+            <AdventWreath dayOfMonth={decemberAdvent.dom} />
+          </div>
+
+          <div className="relative flex flex-wrap items-center gap-2">
+            <Link
+              href={`/read?book=${decemberAdvent.todayReading.bookId}&chapter=${decemberAdvent.todayReading.chapter}&verse=${decemberAdvent.todayReading.verse || 1}`}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs font-medium hover:opacity-95 active:scale-[0.98] transition-all"
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Read Today’s Passage</span>
+            </Link>
+            <Link
+              href="/plans?plan=advent-christmas-25"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+            >
+              <CalendarDays className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+              <span>Advent Plan</span>
+            </Link>
+            <Link
+              href="/discover#nativity"
+              className="inline-flex min-h-[42px] items-center gap-1 rounded-full border border-[var(--vf-border)] px-3.5 py-2 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+            >
+              <span>Nativity Story</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Primary Hero: Continue Reading + Daily Verse */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -356,6 +443,12 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Seasonal Christmas & Advent Readings */}
+      <NativityStorySection variant="home" />
+
+      {/* Foundational Scripture: Ten Commandments */}
+      <TenCommandmentsSection variant="home" />
 
       {/* Discover Scripture Preview */}
       <section className="space-y-4">

@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Settings,
   ShieldCheck,
+  Sparkles,
   Sun,
   Trash2,
   Upload,
@@ -349,6 +350,57 @@ export default function SettingsPage() {
             );
           })}
         </div>
+
+        {/* Optional Seasonal Palette Accent */}
+        <div className="pt-4 border-t border-[var(--vf-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--vf-gold-soft)] text-[var(--vf-gold)] shrink-0 mt-0.5">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-sm font-medium text-[var(--vf-text)]">
+                Advent &amp; Christmas Accent (Candlelight Pine)
+              </p>
+              <p className="text-xs text-[var(--vf-muted)]">
+                Adds subtle pine evergreen and warm candlelight gold tones across light and dark modes.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
+            {[
+              { id: "auto", label: "Auto (Dec)" },
+              { id: "christmas", label: "Christmas" },
+              { id: "standard", label: "Classic" },
+            ].map((seasonOpt) => {
+              const active = (preferences.seasonalTheme || "auto") === seasonOpt.id;
+              return (
+                <button
+                  key={seasonOpt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    updatePreference("seasonalTheme", seasonOpt.id);
+                    showToast(
+                      seasonOpt.id === "christmas"
+                        ? "Candlelight Christmas accent enabled"
+                        : seasonOpt.id === "auto"
+                        ? "Seasonal accent set to Auto (active in December)"
+                        : "Classic Sanctuary palette restored"
+                    );
+                  }}
+                  className={`min-h-[38px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                    active
+                      ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                      : "border-[var(--vf-border)] bg-[var(--vf-bg)]/55 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                  }`}
+                >
+                  {seasonOpt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </section>
 
       {/* Typography & Layout */}
@@ -548,7 +600,7 @@ export default function SettingsPage() {
                 Daily Reading Reminder
               </h2>
               <p className="text-xs text-[var(--vf-muted)] mt-0.5 leading-relaxed">
-                Set a quiet daily reading time, export a recurring calendar reminder (.ics), or trigger browser alerts while VerseFlow is open.
+                Set a quiet daily reading time, export a recurring calendar reminder (.ics), or trigger browser alerts while VerseBeliever is open.
               </p>
             </div>
           </div>
@@ -990,7 +1042,7 @@ export default function SettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-medium text-[var(--vf-text)]">
-                Restore from VerseFlow Backup
+                Restore from VerseBeliever Backup
               </p>
               <p className="text-xs text-[var(--vf-muted)] mt-0.5">
                 Every file is validated first and a safety snapshot is saved automatically before

@@ -27,7 +27,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata = {
-  title: "VerseFlow — Serene Continuous Scripture Reading",
+  title: "VerseBeliever — Serene Continuous Scripture Reading",
   description:
     "A peaceful, modern digital Bible reading journal for Scripture Moments, continuous chapter scrolling, quiet reflection, bookmarks, and notes.",
   manifest: "/manifest.webmanifest",

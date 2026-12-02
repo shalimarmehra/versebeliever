@@ -13,6 +13,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import DailyVerseCard from "@/components/discover/DailyVerseCard";
+import NativityStorySection from "@/components/discover/NativityStorySection";
+import TenCommandmentsSection from "@/components/discover/TenCommandmentsSection";
 import {
   DIFFICULT_MOMENTS,
   DISCOVER_TOPICS,
@@ -154,6 +156,12 @@ export default function DiscoverPage() {
 
       {/* Daily Scripture */}
       <DailyVerseCard />
+
+      {/* Seasonal Story of Christmas / Nativity */}
+      <NativityStorySection variant="discover" />
+
+      {/* Foundational Scripture: The Ten Commandments */}
+      <TenCommandmentsSection variant="discover" />
 
       {/* Inspirational Reading Collections */}
       <section className="space-y-4">

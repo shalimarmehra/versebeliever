@@ -16,6 +16,7 @@ import {
   NotebookPen,
   Search,
   Settings,
+  Sparkles,
   Sun,
   X,
 } from "lucide-react";
@@ -44,10 +45,11 @@ const MORE_MENU_LINKS = [
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { openSearch, isDistractionFree } = useAppShell();
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const { openSearch, isDistractionFree, showToast } = useAppShell();
+  const { resolvedTheme, toggleTheme, resolvedSeason, toggleSeason, hydrated } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
   const menuRef = useRef(null);
+  const isChristmasMode = hydrated && resolvedSeason === "christmas";
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -91,10 +93,10 @@ export default function Navbar() {
             <VerseFlowLogo size={28} />
             <div className="flex flex-col leading-none">
               <span className="font-serif-display text-base sm:text-lg md:text-xl font-medium tracking-tight text-[var(--vf-text)]">
-                VerseFlow
+                VerseBeliever
               </span>
               <span className="hidden sm:block text-[9px] uppercase tracking-[0.18em] text-[var(--vf-muted)] mt-0.5">
-                Sacred Reading
+                {isChristmasMode ? "Advent & Christmas" : "Sacred Reading"}
               </span>
             </div>
           </Link>
@@ -169,6 +171,32 @@ export default function Navbar() {
               <kbd className="hidden xl:inline-block rounded bg-[var(--vf-surface)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--vf-muted)]">
                 ⌘K
               </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                toggleSeason();
+                showToast(
+                  isChristmasMode
+                    ? "Switched to Classic Sanctuary palette"
+                    : "Candlelight Christmas theme active"
+                );
+              }}
+              aria-label={
+                isChristmasMode
+                  ? "Switch to Classic Sanctuary theme"
+                  : "Enable Candlelight Christmas theme"
+              }
+              aria-pressed={isChristmasMode}
+              title={isChristmasMode ? "Candlelight Christmas active" : "Enable Christmas theme"}
+              className={`flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
+                isChristmasMode
+                  ? "border-[var(--vf-gold)]/70 bg-[var(--vf-gold-soft)] text-[var(--vf-gold)]"
+                  : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)]"
+              }`}
+            >
+              <Sparkles className="h-4 w-4" />
             </button>
 
             <button
