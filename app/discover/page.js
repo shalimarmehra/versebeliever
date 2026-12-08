@@ -14,6 +14,9 @@ import {
 } from "lucide-react";
 import DailyVerseCard from "@/components/discover/DailyVerseCard";
 import NativityStorySection from "@/components/discover/NativityStorySection";
+import NamesOfGodSection from "@/components/discover/NamesOfGodSection";
+import BibleCharactersSection from "@/components/discover/BibleCharactersSection";
+import SanctuaryToolsStrip from "@/components/discover/SanctuaryToolsStrip";
 import TenCommandmentsSection from "@/components/discover/TenCommandmentsSection";
 import {
   DIFFICULT_MOMENTS,
@@ -156,6 +159,15 @@ export default function DiscoverPage() {
 
       {/* Daily Scripture */}
       <DailyVerseCard />
+
+      {/* Names of the LORD Quick Study & Recall */}
+      <NamesOfGodSection variant="discover" />
+
+      {/* Study & Growth Sanctuary Quick Links */}
+      <SanctuaryToolsStrip />
+
+      {/* Systematic Bible Characters Atlas Preview */}
+      <BibleCharactersSection variant="discover" />
 
       {/* Seasonal Story of Christmas / Nativity */}
       <NativityStorySection variant="discover" />

@@ -6,11 +6,14 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   Bookmark,
+  Brain,
   CalendarDays,
   Compass,
+  HeartHandshake,
   History,
   Home,
   Layers,
+  Library,
   Menu,
   Moon,
   NotebookPen,
@@ -18,6 +21,7 @@ import {
   Settings,
   Sparkles,
   Sun,
+  Users,
   X,
 } from "lucide-react";
 import VerseFlowLogo from "@/components/shared/VerseFlowLogo";
@@ -37,6 +41,10 @@ const FULL_NAV = [
 const CORE_FIVE_NAV = FULL_NAV.slice(0, 5);
 
 const MORE_MENU_LINKS = [
+  { href: "/characters", label: "Bible Characters (96)", icon: Users },
+  { href: "/study", label: "Study Library (66 Books)", icon: Library },
+  { href: "/memorize", label: "Memorize & Quiz", icon: Brain },
+  { href: "/prayers", label: "Prayer Journal", icon: HeartHandshake },
   { href: "/notes", label: "Personal Notes", icon: NotebookPen },
   { href: "/plans", label: "Reading Plans", icon: CalendarDays },
   { href: "/history", label: "Reading History", icon: History },
@@ -216,6 +224,20 @@ export default function Navbar() {
             </button>
 
             <Link
+              href="/characters"
+              aria-label="Bible Characters Atlas"
+              title="Bible Characters"
+              aria-current={isActive("/characters") ? "page" : undefined}
+              className={`hidden md:flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
+                isActive("/characters")
+                  ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
+                  : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)]"
+              }`}
+            >
+              <Users className="h-4 w-4" />
+            </Link>
+
+            <Link
               href="/history"
               aria-label="Reading History"
               title="Reading History"
@@ -243,19 +265,19 @@ export default function Navbar() {
               <Settings className="h-4 w-4" />
             </Link>
 
-            {/* Mobile & Tablet More Menu (Notes, Plans, History, Settings) */}
+            {/* More Sanctuary Pages & Mobile Navigation Drawer */}
             <button
               type="button"
               onClick={() => setMoreOpen((prev) => !prev)}
-              aria-label="More pages"
+              aria-label="Study tools and more pages"
               aria-expanded={moreOpen}
-              className="flex lg:hidden h-9 w-9 items-center justify-center rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)] active:scale-95 transition-all"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)] active:scale-95 transition-all"
             >
               {moreOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
 
             {moreOpen && (
-              <div className="lg:hidden vf-animate-pop absolute right-0 top-12 w-56 rounded-2xl vf-card p-2 shadow-[var(--vf-shadow-float)] z-50 space-y-0.5">
+              <div className="vf-animate-pop absolute right-0 top-12 w-64 rounded-2xl vf-card p-2 shadow-[var(--vf-shadow-float)] z-50 space-y-0.5">
                 {MORE_MENU_LINKS.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.href);

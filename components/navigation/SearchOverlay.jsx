@@ -12,9 +12,11 @@ import {
   Search,
   Sparkles,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import { BIBLE_BOOKS } from "@/data/bibleBooks";
+import { searchBibleCharacters } from "@/data/bibleCharacters";
 import { searchBibleRemote, searchScripture } from "@/lib/bible/bibleProvider";
 import { parseSearchQuery } from "@/lib/utils/verseKey";
 import { getTranslationMeta, resolveTranslationId } from "@/lib/bible/bibleTranslations";
@@ -254,9 +256,16 @@ export default function SearchOverlay({ onClose }) {
 
   const hasQuery = query.trim().length > 0;
   const recentFourPassages = useMemo(() => recentPassages.slice(0, 4), [recentPassages]);
+  const characterMatches = useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed || (scope !== "all" && scope !== "scripture")) return [];
+    return searchBibleCharacters(trimmed).slice(0, 4);
+  }, [query, scope]);
+
   const totalMatches =
     (results.referenceMatch ? 1 : 0) +
     results.bookMatches.length +
+    characterMatches.length +
     results.verseMatches.length +
     results.bookmarkMatches.length +
     results.noteMatches.length;
@@ -538,6 +547,35 @@ export default function SearchOverlay({ onClose }) {
                       >
                         <BookOpen className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
                         <span>{book.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Bible Character Matches */}
+              {characterMatches.length > 0 && (
+                <div>
+                  <h3 className="text-[11px] font-medium uppercase tracking-wider text-[var(--vf-muted)] mb-2">
+                    Bible Characters ({characterMatches.length})
+                  </h3>
+                  <div className="flex flex-wrap gap-2">
+                    {characterMatches.map((char) => (
+                      <button
+                        key={char.id}
+                        type="button"
+                        onClick={() => {
+                          persistQuery(query);
+                          onClose?.();
+                          router.push(`/characters?focus=${char.id}`);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/50 px-3 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+                      >
+                        <Users className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+                        <span>{char.name}</span>
+                        <span className="text-[10px] text-[var(--vf-muted)]">
+                          ({char.nameMeaning.split("/")[0].trim()})
+                        </span>
                       </button>
                     ))}
                   </div>

@@ -467,6 +467,43 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {/* Reading Layout Mode */}
+        <div className="space-y-2 pt-2 border-t border-[var(--vf-border)]">
+          <span className="block text-xs text-[var(--vf-muted)]">Chapter Text Flow</span>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              {
+                id: "verses",
+                title: "Verse-by-Verse",
+                desc: "Each verse starts on its own calm line",
+              },
+              {
+                id: "prose",
+                title: "Continuous Prose Flow",
+                desc: "Flowing print-Bible paragraphs with drop cap",
+              },
+            ].map((layoutOpt) => {
+              const active = (preferences.readingLayout || "verses") === layoutOpt.id;
+              return (
+                <button
+                  key={layoutOpt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => updatePreference("readingLayout", layoutOpt.id)}
+                  className={`rounded-2xl border p-3.5 text-left transition-colors ${
+                    active
+                      ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)]"
+                      : "border-[var(--vf-border)] bg-[var(--vf-bg)]/50 hover:border-[var(--vf-border-strong)]"
+                  }`}
+                >
+                  <p className="text-sm font-medium text-[var(--vf-text)]">{layoutOpt.title}</p>
+                  <p className="text-xs text-[var(--vf-muted)] mt-0.5">{layoutOpt.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Line Height & Reading Width */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
@@ -553,6 +590,16 @@ export default function SettingsPage() {
               key: "showChapterHeadings",
               title: "Show Chapter Headings",
               desc: "Display book labels, chapter titles, and completion controls above each chapter.",
+            },
+            {
+              key: "redLetter",
+              title: "Red-Letter (Words of Jesus)",
+              desc: "Highlight words spoken by Jesus in a subtle warm crimson tone.",
+            },
+            {
+              key: "showFootnotes",
+              title: "Study & Translator Footnotes",
+              desc: "Display inline translator note markers and expandable chapter notes.",
             },
           ].map((item) => (
             <div

@@ -1,7 +1,7 @@
 /**
  * Curated Public-Domain Development Sample Dataset
  * Translation: World English Bible (WEB) — Public Domain
- * Coverage: 64 chapters across 22 books (1714 verses).
+ * Coverage: 72 chapters across 23 books (1921 verses).
  *
  * NOTE: This file is intentionally separated from the Bible Data Provider
  * (lib/bible/bibleProvider.js) so a complete Bible JSON dataset or licensed API
@@ -12,9 +12,9 @@ export const SAMPLE_DATASET_META = {
   translation: "WEB",
   translationName: "World English Bible",
   license: "Public Domain",
-  totalBooksIncluded: 22,
-  totalChaptersIncluded: 64,
-  totalVersesIncluded: 1714,
+  totalBooksIncluded: 23,
+  totalChaptersIncluded: 72,
+  totalVersesIncluded: 1921,
 };
 
 export const SAMPLE_BIBLE_CHAPTERS = {
@@ -344,9 +344,491 @@ export const SAMPLE_BIBLE_CHAPTERS = {
         "verse": 24,
         "text": "So he drove out the man; and he placed cherubim at the east of the garden of Eden, and a flaming sword which turned every way, to guard the way to the tree of life."
       }
+    ],
+    "14": [
+      {
+        "verse": 1,
+        "text": "In the days of Amraphel, king of Shinar; Arioch, king of Ellasar; Chedorlaomer, king of Elam; and Tidal, king of Goiim,"
+      },
+      {
+        "verse": 2,
+        "text": "they made war with Bera, king of Sodom; Birsha, king of Gomorrah; Shinab, king of Admah; Shemeber, king of Zeboiim; and the king of Bela (also called Zoar)."
+      },
+      {
+        "verse": 3,
+        "text": "All these joined together in the valley of Siddim (also called the Salt Sea)."
+      },
+      {
+        "verse": 4,
+        "text": "They served Chedorlaomer for twelve years, and in the thirteenth year they rebelled."
+      },
+      {
+        "verse": 5,
+        "text": "In the fourteenth year Chedorlaomer and the kings who were with him came and struck the Rephaim in Ashteroth Karnaim, the Zuzim in Ham, the Emim in Shaveh Kiriathaim,"
+      },
+      {
+        "verse": 6,
+        "text": "and the Horites in their Mount Seir, to El Paran, which is by the wilderness."
+      },
+      {
+        "verse": 7,
+        "text": "They returned, and came to En Mishpat (also called Kadesh), and struck all the country of the Amalekites, and also the Amorites, that lived in Hazazon Tamar."
+      },
+      {
+        "verse": 8,
+        "text": "The king of Sodom, and the king of Gomorrah, the king of Admah, the king of Zeboiim, and the king of Bela (also called Zoar) went out; and they set the battle in array against them in the valley of Siddim"
+      },
+      {
+        "verse": 9,
+        "text": "against Chedorlaomer king of Elam, Tidal king of Goiim, Amraphel king of Shinar, and Arioch king of Ellasar; four kings against the five."
+      },
+      {
+        "verse": 10,
+        "text": "Now the valley of Siddim was full of tar pits; and the kings of Sodom and Gomorrah fled, and some fell there. Those who remained fled to the hills."
+      },
+      {
+        "verse": 11,
+        "text": "They took all the goods of Sodom and Gomorrah, and all their food, and went their way."
+      },
+      {
+        "verse": 12,
+        "text": "They took Lot, Abram’s brother’s son, who lived in Sodom, and his goods, and departed."
+      },
+      {
+        "verse": 13,
+        "text": "One who had escaped came and told Abram, the Hebrew. At that time, he lived by the oaks of Mamre, the Amorite, brother of Eshcol and brother of Aner. They were allies of Abram."
+      },
+      {
+        "verse": 14,
+        "text": "When Abram heard that his relative was taken captive, he led out his three hundred eighteen trained men, born in his house, and pursued as far as Dan."
+      },
+      {
+        "verse": 15,
+        "text": "He divided himself against them by night, he and his servants, and struck them, and pursued them to Hobah, which is on the left hand of Damascus."
+      },
+      {
+        "verse": 16,
+        "text": "He brought back all the goods, and also brought back his relative Lot and his goods, and the women also, and the other people."
+      },
+      {
+        "verse": 17,
+        "text": "The king of Sodom went out to meet him after his return from the slaughter of Chedorlaomer and the kings who were with him, at the valley of Shaveh (that is, the King’s Valley)."
+      },
+      {
+        "verse": 18,
+        "text": "Melchizedek king of Salem brought out bread and wine. He was priest of God Most High."
+      },
+      {
+        "verse": 19,
+        "text": "He blessed him, and said, “Blessed be Abram of God Most High, possessor of heaven and earth."
+      },
+      {
+        "verse": 20,
+        "text": "Blessed be God Most High, who has delivered your enemies into your hand.” Abram gave him a tenth of all."
+      },
+      {
+        "verse": 21,
+        "text": "The king of Sodom said to Abram, “Give me the people, and take the goods for yourself.”"
+      },
+      {
+        "verse": 22,
+        "text": "Abram said to the king of Sodom, “I have lifted up my hand to the LORD, God Most High, possessor of heaven and earth,"
+      },
+      {
+        "verse": 23,
+        "text": "that I will not take a thread nor a sandal strap nor anything that is yours, lest you should say, ‘I have made Abram rich.’"
+      },
+      {
+        "verse": 24,
+        "text": "I will accept nothing from you except that which the young men have eaten, and the portion of the men who went with me: Aner, Eshcol, and Mamre. Let them take their portion.”"
+      }
+    ],
+    "17": [
+      {
+        "verse": 1,
+        "text": "When Abram was ninety-nine years old, the LORD appeared to Abram and said to him, “I am God Almighty. Walk before me and be blameless."
+      },
+      {
+        "verse": 2,
+        "text": "I will make my covenant between me and you, and will multiply you exceedingly.”"
+      },
+      {
+        "verse": 3,
+        "text": "Abram fell on his face. God talked with him, saying,"
+      },
+      {
+        "verse": 4,
+        "text": "“As for me, behold, my covenant is with you. You will be the father of a multitude of nations."
+      },
+      {
+        "verse": 5,
+        "text": "Your name will no more be called Abram, but your name will be Abraham; for I have made you the father of a multitude of nations."
+      },
+      {
+        "verse": 6,
+        "text": "I will make you exceedingly fruitful, and I will make nations of you. Kings will come out of you."
+      },
+      {
+        "verse": 7,
+        "text": "I will establish my covenant between me and you and your offspring after you throughout their generations for an everlasting covenant, to be a God to you and to your offspring after you."
+      },
+      {
+        "verse": 8,
+        "text": "I will give to you, and to your offspring after you, the land where you are traveling, all the land of Canaan, for an everlasting possession. I will be their God.”"
+      },
+      {
+        "verse": 9,
+        "text": "God said to Abraham, “As for you, you shall keep my covenant, you and your offspring after you throughout their generations."
+      },
+      {
+        "verse": 10,
+        "text": "This is my covenant, which you shall keep, between me and you and your offspring after you. Every male among you shall be circumcised."
+      },
+      {
+        "verse": 11,
+        "text": "You shall be circumcised in the flesh of your foreskin. It will be a token of the covenant between me and you."
+      },
+      {
+        "verse": 12,
+        "text": "He who is eight days old shall be circumcised among you, every male throughout your generations, he who is born in the house, or bought with money from any foreigner who is not of your offspring."
+      },
+      {
+        "verse": 13,
+        "text": "He who is born in your house, and he who is bought with your money, must be circumcised. My covenant shall be in your flesh for an everlasting covenant."
+      },
+      {
+        "verse": 14,
+        "text": "The uncircumcised male who is not circumcised in the flesh of his foreskin, that soul shall be cut off from his people. He has broken my covenant.”"
+      },
+      {
+        "verse": 15,
+        "text": "God said to Abraham, “As for Sarai your wife, you shall not call her name Sarai, but her name shall be Sarah."
+      },
+      {
+        "verse": 16,
+        "text": "I will bless her, and moreover I will give you a son by her. Yes, I will bless her, and she will be a mother of nations. Kings of peoples will come from her.”"
+      },
+      {
+        "verse": 17,
+        "text": "Then Abraham fell on his face, and laughed, and said in his heart, “Will a child be born to him who is one hundred years old? Will Sarah, who is ninety years old, give birth?”"
+      },
+      {
+        "verse": 18,
+        "text": "Abraham said to God, “Oh that Ishmael might live before you!”"
+      },
+      {
+        "verse": 19,
+        "text": "God said, “No, but Sarah, your wife, will bear you a son. You shall call his name Isaac. I will establish my covenant with him for an everlasting covenant for his offspring after him."
+      },
+      {
+        "verse": 20,
+        "text": "As for Ishmael, I have heard you. Behold, I have blessed him, and will make him fruitful, and will multiply him exceedingly. He will become the father of twelve princes, and I will make him a great nation."
+      },
+      {
+        "verse": 21,
+        "text": "But I will establish my covenant with Isaac, whom Sarah will bear to you at this set time next year.”"
+      },
+      {
+        "verse": 22,
+        "text": "When he finished talking with him, God went up from Abraham."
+      },
+      {
+        "verse": 23,
+        "text": "Abraham took Ishmael his son, all who were born in his house, and all who were bought with his money: every male among the men of Abraham’s house, and circumcised the flesh of their foreskin in the same day, as God had said to him."
+      },
+      {
+        "verse": 24,
+        "text": "Abraham was ninety-nine years old when he was circumcised in the flesh of his foreskin."
+      },
+      {
+        "verse": 25,
+        "text": "Ishmael, his son, was thirteen years old when he was circumcised in the flesh of his foreskin."
+      },
+      {
+        "verse": 26,
+        "text": "In the same day both Abraham and Ishmael, his son, were circumcised."
+      },
+      {
+        "verse": 27,
+        "text": "All the men of his house, those born in the house, and those bought with money from a foreigner, were circumcised with him."
+      }
+    ],
+    "22": [
+      {
+        "verse": 1,
+        "text": "After these things, God tested Abraham, and said to him, “Abraham!” He said, “Here I am.”"
+      },
+      {
+        "verse": 2,
+        "text": "He said, “Now take your son, your only son, Isaac, whom you love, and go into the land of Moriah. Offer him there as a burnt offering on one of the mountains which I will tell you of.”"
+      },
+      {
+        "verse": 3,
+        "text": "Abraham rose early in the morning, and saddled his donkey; and took two of his young men with him, and Isaac his son. He split the wood for the burnt offering, and rose up, and went to the place of which God had told him."
+      },
+      {
+        "verse": 4,
+        "text": "On the third day Abraham lifted up his eyes, and saw the place far off."
+      },
+      {
+        "verse": 5,
+        "text": "Abraham said to his young men, “Stay here with the donkey. The boy and I will go over there. We will worship, and come back to you.”"
+      },
+      {
+        "verse": 6,
+        "text": "Abraham took the wood of the burnt offering and laid it on Isaac his son. He took in his hand the fire and the knife. They both went together."
+      },
+      {
+        "verse": 7,
+        "text": "Isaac spoke to Abraham his father, and said, “My father?” He said, “Here I am, my son.” He said, “Here is the fire and the wood, but where is the lamb for a burnt offering?”"
+      },
+      {
+        "verse": 8,
+        "text": "Abraham said, “God will provide himself the lamb for a burnt offering, my son.” So they both went together."
+      },
+      {
+        "verse": 9,
+        "text": "They came to the place which God had told him of. Abraham built the altar there, and laid the wood in order, bound Isaac his son, and laid him on the altar, on the wood."
+      },
+      {
+        "verse": 10,
+        "text": "Abraham stretched out his hand, and took the knife to kill his son."
+      },
+      {
+        "verse": 11,
+        "text": "The LORD’s angel called to him out of the sky, and said, “Abraham, Abraham!” He said, “Here I am.”"
+      },
+      {
+        "verse": 12,
+        "text": "He said, “Don’t lay your hand on the boy or do anything to him. For now I know that you fear God, since you have not withheld your son, your only son, from me.”"
+      },
+      {
+        "verse": 13,
+        "text": "Abraham lifted up his eyes, and looked, and saw that behind him was a ram caught in the thicket by his horns. Abraham went and took the ram, and offered him up for a burnt offering instead of his son."
+      },
+      {
+        "verse": 14,
+        "text": "Abraham called the name of that place “The LORD Will Provide”. As it is said to this day, “On the LORD’s mountain, it will be provided.”"
+      },
+      {
+        "verse": 15,
+        "text": "The LORD’s angel called to Abraham a second time out of the sky,"
+      },
+      {
+        "verse": 16,
+        "text": "and said, “‘I have sworn by myself,’ says the LORD, ‘because you have done this thing, and have not withheld your son, your only son,"
+      },
+      {
+        "verse": 17,
+        "text": "that I will bless you greatly, and I will multiply your offspring greatly like the stars of the heavens, and like the sand which is on the seashore. Your offspring will possess the gate of his enemies."
+      },
+      {
+        "verse": 18,
+        "text": "All the nations of the earth will be blessed by your offspring, because you have obeyed my voice.’”"
+      },
+      {
+        "verse": 19,
+        "text": "So Abraham returned to his young men, and they rose up and went together to Beersheba. Abraham lived at Beersheba."
+      },
+      {
+        "verse": 20,
+        "text": "After these things, Abraham was told, “Behold, Milcah, she also has borne children to your brother Nahor:"
+      },
+      {
+        "verse": 21,
+        "text": "Uz his firstborn, Buz his brother, Kemuel the father of Aram,"
+      },
+      {
+        "verse": 22,
+        "text": "Chesed, Hazo, Pildash, Jidlaph, and Bethuel.”"
+      },
+      {
+        "verse": 23,
+        "text": "Bethuel became the father of Rebekah. These eight Milcah bore to Nahor, Abraham’s brother."
+      },
+      {
+        "verse": 24,
+        "text": "His concubine, whose name was Reumah, also bore Tebah, Gaham, Tahash, and Maacah."
+      }
     ]
   },
   "exodus": {
+    "15": [
+      {
+        "verse": 1,
+        "text": "Then Moses and the children of Israel sang this song to the LORD, and said, “I will sing to the LORD, for he has triumphed gloriously. He has thrown the horse and his rider into the sea."
+      },
+      {
+        "verse": 2,
+        "text": "The LORD is my strength and song. He has become my salvation. This is my God, and I will praise him; my father’s God, and I will exalt him."
+      },
+      {
+        "verse": 3,
+        "text": "The LORD is a man of war. The LORD is his name."
+      },
+      {
+        "verse": 4,
+        "text": "He has cast Pharaoh’s chariots and his army into the sea. His chosen captains are sunk in the Red Sea."
+      },
+      {
+        "verse": 5,
+        "text": "The deeps cover them. They went down into the depths like a stone."
+      },
+      {
+        "verse": 6,
+        "text": "Your right hand, LORD, is glorious in power. Your right hand, LORD, dashes the enemy in pieces."
+      },
+      {
+        "verse": 7,
+        "text": "In the greatness of your excellency, you overthrow those who rise up against you. You send out your wrath. It consumes them as stubble."
+      },
+      {
+        "verse": 8,
+        "text": "With the blast of your nostrils, the waters were piled up. The floods stood upright as a heap. The deeps were congealed in the heart of the sea."
+      },
+      {
+        "verse": 9,
+        "text": "The enemy said, ‘I will pursue. I will overtake. I will divide the plunder. My desire will be satisfied on them. I will draw my sword. My hand will destroy them.’"
+      },
+      {
+        "verse": 10,
+        "text": "You blew with your wind. The sea covered them. They sank like lead in the mighty waters."
+      },
+      {
+        "verse": 11,
+        "text": "Who is like you, LORD, among the gods? Who is like you, glorious in holiness, fearful in praises, doing wonders?"
+      },
+      {
+        "verse": 12,
+        "text": "You stretched out your right hand. The earth swallowed them."
+      },
+      {
+        "verse": 13,
+        "text": "“You, in your loving kindness, have led the people that you have redeemed. You have guided them in your strength to your holy habitation."
+      },
+      {
+        "verse": 14,
+        "text": "The peoples have heard. They tremble. Pangs have taken hold of the inhabitants of Philistia."
+      },
+      {
+        "verse": 15,
+        "text": "Then the chiefs of Edom were dismayed. Trembling takes hold of the mighty men of Moab. All the inhabitants of Canaan have melted away."
+      },
+      {
+        "verse": 16,
+        "text": "Terror and dread falls on them. By the greatness of your arm they are as still as a stone, until your people pass over, LORD, until the people you have purchased pass over."
+      },
+      {
+        "verse": 17,
+        "text": "You will bring them in, and plant them in the mountain of your inheritance, the place, LORD, which you have made for yourself to dwell in: the sanctuary, Lord, which your hands have established."
+      },
+      {
+        "verse": 18,
+        "text": "The LORD will reign forever and ever.”"
+      },
+      {
+        "verse": 19,
+        "text": "For the horses of Pharaoh went in with his chariots and with his horsemen into the sea, and the LORD brought back the waters of the sea on them; but the children of Israel walked on dry land in the middle of the sea."
+      },
+      {
+        "verse": 20,
+        "text": "Miriam the prophetess, the sister of Aaron, took a tambourine in her hand; and all the women went out after her with tambourines and with dances."
+      },
+      {
+        "verse": 21,
+        "text": "Miriam answered them, “Sing to the LORD, for he has triumphed gloriously. He has thrown the horse and his rider into the sea.”"
+      },
+      {
+        "verse": 22,
+        "text": "Moses led Israel onward from the Red Sea, and they went out into the wilderness of Shur; and they went three days in the wilderness, and found no water."
+      },
+      {
+        "verse": 23,
+        "text": "When they came to Marah, they couldn’t drink from the waters of Marah, for they were bitter. Therefore its name was called Marah."
+      },
+      {
+        "verse": 24,
+        "text": "The people murmured against Moses, saying, “What shall we drink?”"
+      },
+      {
+        "verse": 25,
+        "text": "Then he cried to the LORD. The LORD showed him a tree, and he threw it into the waters, and the waters were made sweet. There he made a statute and an ordinance for them, and there he tested them."
+      },
+      {
+        "verse": 26,
+        "text": "He said, “If you will diligently listen to the LORD your God’s voice, and will do that which is right in his eyes, and will pay attention to his commandments, and keep all his statutes, I will put none of the diseases on you which I have put on the Egyptians; for I am the LORD who heals you.”"
+      },
+      {
+        "verse": 27,
+        "text": "They came to Elim, where there were twelve springs of water and seventy palm trees. They encamped there by the waters."
+      }
+    ],
+    "17": [
+      {
+        "verse": 1,
+        "text": "All the congregation of the children of Israel traveled from the wilderness of Sin, starting according to the LORD’s commandment, and encamped in Rephidim; but there was no water for the people to drink."
+      },
+      {
+        "verse": 2,
+        "text": "Therefore the people quarreled with Moses, and said, “Give us water to drink.” Moses said to them, “Why do you quarrel with me? Why do you test the LORD?”"
+      },
+      {
+        "verse": 3,
+        "text": "The people were thirsty for water there; so the people murmured against Moses, and said, “Why have you brought us up out of Egypt, to kill us, our children, and our livestock with thirst?”"
+      },
+      {
+        "verse": 4,
+        "text": "Moses cried to the LORD, saying, “What shall I do with these people? They are almost ready to stone me.”"
+      },
+      {
+        "verse": 5,
+        "text": "The LORD said to Moses, “Walk on before the people, and take the elders of Israel with you, and take the rod in your hand with which you struck the Nile, and go."
+      },
+      {
+        "verse": 6,
+        "text": "Behold, I will stand before you there on the rock in Horeb. You shall strike the rock, and water will come out of it, that the people may drink.” Moses did so in the sight of the elders of Israel."
+      },
+      {
+        "verse": 7,
+        "text": "He called the name of the place Massah, and Meribah, because the children of Israel quarreled, and because they tested the LORD, saying, “Is the LORD among us, or not?”"
+      },
+      {
+        "verse": 8,
+        "text": "Then Amalek came and fought with Israel in Rephidim."
+      },
+      {
+        "verse": 9,
+        "text": "Moses said to Joshua, “Choose men for us, and go out to fight with Amalek. Tomorrow I will stand on the top of the hill with God’s rod in my hand.”"
+      },
+      {
+        "verse": 10,
+        "text": "So Joshua did as Moses had told him, and fought with Amalek; and Moses, Aaron, and Hur went up to the top of the hill."
+      },
+      {
+        "verse": 11,
+        "text": "When Moses held up his hand, Israel prevailed. When he let down his hand, Amalek prevailed."
+      },
+      {
+        "verse": 12,
+        "text": "But Moses’ hands were heavy; so they took a stone, and put it under him, and he sat on it. Aaron and Hur held up his hands, the one on the one side, and the other on the other side. His hands were steady until sunset."
+      },
+      {
+        "verse": 13,
+        "text": "Joshua defeated Amalek and his people with the edge of the sword."
+      },
+      {
+        "verse": 14,
+        "text": "The LORD said to Moses, “Write this for a memorial in a book, and rehearse it in the ears of Joshua: that I will utterly blot out the memory of Amalek from under the sky.”"
+      },
+      {
+        "verse": 15,
+        "text": "Moses built an altar, and called its name “The LORD our Banner”."
+      },
+      {
+        "verse": 16,
+        "text": "He said, “The LORD has sworn: ‘The LORD will have war with Amalek from generation to generation.’”"
+      }
+    ],
     "20": [
       {
         "verse": 1,
@@ -454,6 +936,170 @@ export const SAMPLE_BIBLE_CHAPTERS = {
       }
     ]
   },
+  "judges": {
+    "6": [
+      {
+        "verse": 1,
+        "text": "The children of Israel did that which was evil in the LORD’s sight, so the LORD delivered them into the hand of Midian seven years."
+      },
+      {
+        "verse": 2,
+        "text": "The hand of Midian prevailed against Israel; and because of Midian the children of Israel made themselves the dens which are in the mountains, the caves, and the strongholds."
+      },
+      {
+        "verse": 3,
+        "text": "So it was, when Israel had sown, that the Midianites, the Amalekites, and the children of the east came up against them."
+      },
+      {
+        "verse": 4,
+        "text": "They encamped against them, and destroyed the increase of the earth, until you come to Gaza. They left no sustenance in Israel, and no sheep, ox, or donkey."
+      },
+      {
+        "verse": 5,
+        "text": "For they came up with their livestock and their tents. They came in as locusts for multitude. Both they and their camels were without number; and they came into the land to destroy it."
+      },
+      {
+        "verse": 6,
+        "text": "Israel was brought very low because of Midian; and the children of Israel cried to the LORD."
+      },
+      {
+        "verse": 7,
+        "text": "When the children of Israel cried to the LORD because of Midian,"
+      },
+      {
+        "verse": 8,
+        "text": "The LORD sent a prophet to the children of Israel; and he said to them, “The LORD, the God of Israel, says, ‘I brought you up from Egypt, and brought you out of the house of bondage."
+      },
+      {
+        "verse": 9,
+        "text": "I delivered you out of the hand of the Egyptians and out of the hand of all who oppressed you, and drove them out from before you, and gave you their land."
+      },
+      {
+        "verse": 10,
+        "text": "I said to you, “I am the LORD your God. You shall not fear the gods of the Amorites, in whose land you dwell.” But you have not listened to my voice.’”"
+      },
+      {
+        "verse": 11,
+        "text": "The LORD’s angel came and sat under the oak which was in Ophrah, that belonged to Joash the Abiezrite. His son Gideon was beating out wheat in the wine press, to hide it from the Midianites."
+      },
+      {
+        "verse": 12,
+        "text": "The LORD’s angel appeared to him, and said to him, “The LORD is with you, you mighty man of valor!”"
+      },
+      {
+        "verse": 13,
+        "text": "Gideon said to him, “Oh, my lord, if the LORD is with us, why then has all this happened to us? Where are all his wondrous works which our fathers told us of, saying, ‘Didn’t the LORD bring us up from Egypt?’ But now the LORD has cast us off, and delivered us into the hand of Midian.”"
+      },
+      {
+        "verse": 14,
+        "text": "The LORD looked at him, and said, “Go in this your might, and save Israel from the hand of Midian. Haven’t I sent you?”"
+      },
+      {
+        "verse": 15,
+        "text": "He said to him, “O Lord, how shall I save Israel? Behold, my family is the poorest in Manasseh, and I am the least in my father’s house.”"
+      },
+      {
+        "verse": 16,
+        "text": "The LORD said to him, “Surely I will be with you, and you shall strike the Midianites as one man.”"
+      },
+      {
+        "verse": 17,
+        "text": "He said to him, “If now I have found favor in your sight, then show me a sign that it is you who talk with me."
+      },
+      {
+        "verse": 18,
+        "text": "Please don’t go away until I come to you, and bring out my present, and lay it before you.” He said, “I will wait until you come back.”"
+      },
+      {
+        "verse": 19,
+        "text": "Gideon went in and prepared a young goat and unleavened cakes of an ephah of meal. He put the meat in a basket and he put the broth in a pot, and brought it out to him under the oak, and presented it."
+      },
+      {
+        "verse": 20,
+        "text": "The angel of God said to him, “Take the meat and the unleavened cakes, and lay them on this rock, and pour out the broth.” He did so."
+      },
+      {
+        "verse": 21,
+        "text": "Then the LORD’s angel stretched out the end of the staff that was in his hand, and touched the meat and the unleavened cakes; and fire went up out of the rock and consumed the meat and the unleavened cakes. Then the LORD’s angel departed out of his sight."
+      },
+      {
+        "verse": 22,
+        "text": "Gideon saw that he was the LORD’s angel; and Gideon said, “Alas, Lord GOD! Because I have seen the LORD’s angel face to face!”"
+      },
+      {
+        "verse": 23,
+        "text": "The LORD said to him, “Peace be to you! Don’t be afraid. You shall not die.”"
+      },
+      {
+        "verse": 24,
+        "text": "Then Gideon built an altar there to the LORD, and called it “The LORD is Peace.” To this day it is still in Ophrah of the Abiezrites."
+      },
+      {
+        "verse": 25,
+        "text": "That same night, the LORD said to him, “Take your father’s bull, even the second bull seven years old, and throw down the altar of Baal that your father has, and cut down the Asherah that is by it."
+      },
+      {
+        "verse": 26,
+        "text": "Then build an altar to the LORD your God on the top of this stronghold, in an orderly way, and take the second bull, and offer a burnt offering with the wood of the Asherah which you shall cut down.”"
+      },
+      {
+        "verse": 27,
+        "text": "Then Gideon took ten men of his servants, and did as the LORD had spoken to him. Because he feared his father’s household and the men of the city, he could not do it by day, but he did it by night."
+      },
+      {
+        "verse": 28,
+        "text": "When the men of the city arose early in the morning, behold, the altar of Baal was broken down, and the Asherah was cut down that was by it, and the second bull was offered on the altar that was built."
+      },
+      {
+        "verse": 29,
+        "text": "They said to one another, “Who has done this thing?” When they inquired and asked, they said, “Gideon the son of Joash has done this thing.”"
+      },
+      {
+        "verse": 30,
+        "text": "Then the men of the city said to Joash, “Bring out your son, that he may die, because he has broken down the altar of Baal, and because he has cut down the Asherah that was by it.”"
+      },
+      {
+        "verse": 31,
+        "text": "Joash said to all who stood against him, “Will you contend for Baal? Or will you save him? He who will contend for him, let him be put to death by morning! If he is a god, let him contend for himself, because someone has broken down his altar!”"
+      },
+      {
+        "verse": 32,
+        "text": "Therefore on that day he named him Jerub-Baal, saying, “Let Baal contend against him, because he has broken down his altar.”"
+      },
+      {
+        "verse": 33,
+        "text": "Then all the Midianites and the Amalekites and the children of the east assembled themselves together; and they passed over, and encamped in the valley of Jezreel."
+      },
+      {
+        "verse": 34,
+        "text": "But the LORD’s Spirit came on Gideon, and he blew a trumpet; and Abiezer was gathered together to follow him."
+      },
+      {
+        "verse": 35,
+        "text": "He sent messengers throughout all Manasseh, and they also were gathered together to follow him. He sent messengers to Asher, to Zebulun, and to Naphtali; and they came up to meet them."
+      },
+      {
+        "verse": 36,
+        "text": "Gideon said to God, “If you will save Israel by my hand, as you have spoken,"
+      },
+      {
+        "verse": 37,
+        "text": "behold, I will put a fleece of wool on the threshing floor. If there is dew on the fleece only, and it is dry on all the ground, then I’ll know that you will save Israel by my hand, as you have spoken.”"
+      },
+      {
+        "verse": 38,
+        "text": "It was so; for he rose up early on the next day, and pressed the fleece together, and wrung the dew out of the fleece, a bowl full of water."
+      },
+      {
+        "verse": 39,
+        "text": "Gideon said to God, “Don’t let your anger be kindled against me, and I will speak but this once. Please let me make a trial just this once with the fleece. Let it now be dry only on the fleece, and on all the ground let there be dew.”"
+      },
+      {
+        "verse": 40,
+        "text": "God did so that night; for it was dry on the fleece only, and there was dew on all the ground."
+      }
+    ]
+  },
   "psalms": {
     "1": [
       {
@@ -479,6 +1125,44 @@ export const SAMPLE_BIBLE_CHAPTERS = {
       {
         "verse": 6,
         "text": "For Yahweh knows the way of the righteous, but the way of the wicked shall perish."
+      }
+    ],
+    "8": [
+      {
+        "verse": 1,
+        "text": "LORD, our Lord, how majestic is your name in all the earth! You have set your glory above the heavens!"
+      },
+      {
+        "verse": 2,
+        "text": "From the lips of babes and infants you have established strength, because of your adversaries, that you might silence the enemy and the avenger."
+      },
+      {
+        "verse": 3,
+        "text": "When I consider your heavens, the work of your fingers, the moon and the stars, which you have ordained,"
+      },
+      {
+        "verse": 4,
+        "text": "what is man, that you think of him? What is the son of man, that you care for him?"
+      },
+      {
+        "verse": 5,
+        "text": "For you have made him a little lower than the angels, and crowned him with glory and honor."
+      },
+      {
+        "verse": 6,
+        "text": "You make him ruler over the works of your hands. You have put all things under his feet:"
+      },
+      {
+        "verse": 7,
+        "text": "All sheep and cattle, yes, and the animals of the field,"
+      },
+      {
+        "verse": 8,
+        "text": "the birds of the sky, the fish of the sea, and whatever passes through the paths of the seas."
+      },
+      {
+        "verse": 9,
+        "text": "LORD, our Lord, how majestic is your name in all the earth!"
       }
     ],
     "19": [
@@ -1863,6 +2547,168 @@ export const SAMPLE_BIBLE_CHAPTERS = {
     ]
   },
   "jeremiah": {
+    "23": [
+      {
+        "verse": 1,
+        "text": "“Woe to the shepherds who destroy and scatter the sheep of my pasture!” says the LORD."
+      },
+      {
+        "verse": 2,
+        "text": "Therefore the LORD, the God of Israel, says against the shepherds who feed my people: “You have scattered my flock, driven them away, and have not visited them. Behold, I will visit on you the evil of your doings,” says the LORD."
+      },
+      {
+        "verse": 3,
+        "text": "“I will gather the remnant of my flock out of all the countries where I have driven them, and will bring them again to their folds; and they will be fruitful and multiply."
+      },
+      {
+        "verse": 4,
+        "text": "I will set up shepherds over them who will feed them. They will no longer be afraid or dismayed, neither will any be lacking,” says the LORD."
+      },
+      {
+        "verse": 5,
+        "text": "“Behold, the days come,” says the LORD, “that I will raise to David a righteous Branch; and he will reign as king and deal wisely, and will execute justice and righteousness in the land."
+      },
+      {
+        "verse": 6,
+        "text": "In his days Judah will be saved, and Israel will dwell safely. This is his name by which he will be called: The LORD our righteousness."
+      },
+      {
+        "verse": 7,
+        "text": "“Therefore, behold, the days come,” says the LORD, “that they will no more say, ‘As the LORD lives, who brought up the children of Israel out of the land of Egypt;’"
+      },
+      {
+        "verse": 8,
+        "text": "but, ‘As the LORD lives, who brought up and who led the offspring of the house of Israel out of the north country, and from all the countries where I had driven them.’ Then they will dwell in their own land.”"
+      },
+      {
+        "verse": 9,
+        "text": "Concerning the prophets: My heart within me is broken. All my bones shake. I am like a drunken man, and like a man whom wine has overcome, because of the LORD, and because of his holy words."
+      },
+      {
+        "verse": 10,
+        "text": "“For the land is full of adulterers; for because of the curse the land mourns. The pastures of the wilderness have dried up. Their course is evil, and their might is not right;"
+      },
+      {
+        "verse": 11,
+        "text": "for both prophet and priest are profane. Yes, in my house I have found their wickedness,” says the LORD."
+      },
+      {
+        "verse": 12,
+        "text": "Therefore their way will be to them as slippery places in the darkness. They will be driven on, and fall therein; for I will bring evil on them, even the year of their visitation,” says the LORD."
+      },
+      {
+        "verse": 13,
+        "text": "“I have seen folly in the prophets of Samaria. They prophesied by Baal, and caused my people Israel to err."
+      },
+      {
+        "verse": 14,
+        "text": "In the prophets of Jerusalem I have also seen a horrible thing: they commit adultery and walk in lies. They strengthen the hands of evildoers, so that no one returns from his wickedness. They have all become to me as Sodom, and its inhabitants as Gomorrah.”"
+      },
+      {
+        "verse": 15,
+        "text": "Therefore the LORD of Armies says concerning the prophets: “Behold, I will feed them with wormwood, and make them drink poisoned water; for from the prophets of Jerusalem ungodliness has gone out into all the land.”"
+      },
+      {
+        "verse": 16,
+        "text": "The LORD of Armies says, “Don’t listen to the words of the prophets who prophesy to you. They teach you vanity. They speak a vision of their own heart, and not out of the mouth of the LORD."
+      },
+      {
+        "verse": 17,
+        "text": "They say continually to those who despise me, ‘The LORD has said, “You will have peace;”’ and to everyone who walks in the stubbornness of his own heart they say, ‘No evil will come on you.’"
+      },
+      {
+        "verse": 18,
+        "text": "For who has stood in the council of the LORD, that he should perceive and hear his word? Who has listened to my word, and heard it?"
+      },
+      {
+        "verse": 19,
+        "text": "Behold, the LORD’s storm, his wrath, has gone out. Yes, a whirling storm! It will burst on the head of the wicked."
+      },
+      {
+        "verse": 20,
+        "text": "The LORD’s anger will not return until he has executed and performed the intents of his heart. In the latter days, you will understand it perfectly."
+      },
+      {
+        "verse": 21,
+        "text": "I didn’t send these prophets, yet they ran. I didn’t speak to them, yet they prophesied."
+      },
+      {
+        "verse": 22,
+        "text": "But if they had stood in my council, then they would have caused my people to hear my words, and would have turned them from their evil way, and from the evil of their doings."
+      },
+      {
+        "verse": 23,
+        "text": "“Am I a God at hand,” says the LORD, “and not a God afar off?"
+      },
+      {
+        "verse": 24,
+        "text": "Can anyone hide himself in secret places so that I can’t see him?” says the LORD. “Don’t I fill heaven and earth?” says the LORD."
+      },
+      {
+        "verse": 25,
+        "text": "“I have heard what the prophets have said, who prophesy lies in my name, saying, ‘I had a dream! I had a dream!’"
+      },
+      {
+        "verse": 26,
+        "text": "How long will this be in the heart of the prophets who prophesy lies, even the prophets of the deceit of their own heart?"
+      },
+      {
+        "verse": 27,
+        "text": "They intend to cause my people to forget my name by their dreams which they each tell his neighbor, as their fathers forgot my name because of Baal."
+      },
+      {
+        "verse": 28,
+        "text": "The prophet who has a dream, let him tell a dream; and he who has my word, let him speak my word faithfully. What is the straw to the wheat?” says the LORD."
+      },
+      {
+        "verse": 29,
+        "text": "“Isn’t my word like fire?” says the LORD; “and like a hammer that breaks the rock in pieces?"
+      },
+      {
+        "verse": 30,
+        "text": "“Therefore behold, I am against the prophets,” says the LORD, “who each steal my words from his neighbor."
+      },
+      {
+        "verse": 31,
+        "text": "Behold, I am against the prophets,” says the LORD, “who use their tongues, and say, ‘He says.’"
+      },
+      {
+        "verse": 32,
+        "text": "Behold, I am against those who prophesy lying dreams,” says the LORD, “who tell them, and cause my people to err by their lies, and by their vain boasting; yet I didn’t send them or command them. They don’t profit this people at all,” says the LORD."
+      },
+      {
+        "verse": 33,
+        "text": "“When this people, or the prophet, or a priest, asks you, saying, ‘What is the message from the LORD?’ Then you shall tell them, ‘“What message? I will cast you off,” says the LORD.’"
+      },
+      {
+        "verse": 34,
+        "text": "As for the prophet, the priest, and the people, who say, ‘The message from the LORD,’ I will even punish that man and his household."
+      },
+      {
+        "verse": 35,
+        "text": "You will say everyone to his neighbor, and everyone to his brother, ‘What has the LORD answered?’ and, ‘What has the LORD said?’"
+      },
+      {
+        "verse": 36,
+        "text": "You will mention the message from the LORD no more, for every man’s own word has become his message; for you have perverted the words of the living God, of the LORD of Armies, our God."
+      },
+      {
+        "verse": 37,
+        "text": "You will say to the prophet, ‘What has the LORD answered you?’ and, ‘What has the LORD spoken?’"
+      },
+      {
+        "verse": 38,
+        "text": "Although you say, ‘The message from the LORD,’ therefore the LORD says: ‘Because you say this word, “The message from the LORD,” and I have sent to you, telling you not to say, “The message from the LORD,”"
+      },
+      {
+        "verse": 39,
+        "text": "therefore behold, I will utterly forget you, and I will cast you off with the city that I gave to you and to your fathers, away from my presence."
+      },
+      {
+        "verse": 40,
+        "text": "I will bring an everlasting reproach on you, and a perpetual shame, which will not be forgotten.’”"
+      }
+    ],
     "29": [
       {
         "verse": 1,

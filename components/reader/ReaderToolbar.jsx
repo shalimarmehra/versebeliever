@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Columns2,
   Eye,
   Maximize2,
   Minimize2,
@@ -12,6 +13,7 @@ import {
   SlidersHorizontal,
   Sun,
   Type,
+  Volume2,
   X,
 } from "lucide-react";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
@@ -35,6 +37,9 @@ export default function ReaderToolbar({
   onPrevChapter,
   onNextChapter,
   onJumpToVerse,
+  isAudioOpen = false,
+  onToggleAudio,
+  onOpenCompare,
 }) {
   const { preferences, updatePreference } = useReadingPreferences();
   const { theme, setTheme } = useTheme();
@@ -325,10 +330,29 @@ export default function ReaderToolbar({
                     setTheme={setTheme}
                     updatePreference={updatePreference}
                     onClose={() => setShowSettingsMenu(false)}
+                    onToggleAudio={onToggleAudio}
+                    onOpenCompare={onOpenCompare}
                   />
                 </div>
               )}
             </div>
+
+            {onToggleAudio && (
+              <button
+                type="button"
+                onClick={onToggleAudio}
+                aria-label={isAudioOpen ? "Close audio reader" : "Listen to chapter"}
+                aria-pressed={isAudioOpen}
+                title="Listen to chapter"
+                className={`hidden sm:flex h-8 w-8 items-center justify-center rounded-full active:scale-95 transition-all ${
+                  isAudioOpen
+                    ? "bg-[var(--vf-gold-soft)] text-[var(--vf-gold)]"
+                    : "text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)]/80"
+                }`}
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+              </button>
+            )}
 
             <button
               type="button"
@@ -473,6 +497,8 @@ export default function ReaderToolbar({
               setTheme={setTheme}
               updatePreference={updatePreference}
               onClose={() => setShowSettingsMenu(false)}
+              onToggleAudio={onToggleAudio}
+              onOpenCompare={onOpenCompare}
             />
           </div>
         </div>
@@ -487,6 +513,8 @@ function AppearanceControls({
   setTheme,
   updatePreference,
   onClose,
+  onToggleAudio,
+  onOpenCompare,
 }) {
   return (
     <div className="space-y-4">
@@ -639,8 +667,45 @@ function AppearanceControls({
         </div>
       </div>
 
-      {/* Toggles */}
-      <div className="space-y-2.5 pt-2 border-t border-[var(--vf-border)]">
+      {/* Scriptural Style & Quick Chapter Tools */}
+      <div className="space-y-3 pt-2 border-t border-[var(--vf-border)]">
+        <div>
+          <span className="block text-xs text-[var(--vf-muted)] mb-1.5">Reading Layout</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            {[
+              { id: "verses", label: "Verse Lines" },
+              { id: "prose", label: "Prose Flow" },
+            ].map((layoutOpt) => {
+              const active = (preferences.readingLayout || "verses") === layoutOpt.id;
+              return (
+                <button
+                  key={layoutOpt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => updatePreference("readingLayout", layoutOpt.id)}
+                  className={`min-h-[36px] rounded-xl border text-xs transition-colors ${
+                    active
+                      ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent font-medium"
+                      : "border-[var(--vf-border)] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                  }`}
+                >
+                  {layoutOpt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <ToggleRow
+          label="Red-letter (Words of Jesus)"
+          checked={preferences.redLetter !== false}
+          onChange={(val) => updatePreference("redLetter", val)}
+        />
+        <ToggleRow
+          label="Show study & translator notes"
+          checked={preferences.showFootnotes !== false}
+          onChange={(val) => updatePreference("showFootnotes", val)}
+        />
         <ToggleRow
           label="Auto-load next chapter"
           checked={preferences.autoLoadNextChapter}
@@ -656,6 +721,37 @@ function AppearanceControls({
           checked={preferences.showChapterHeadings}
           onChange={(val) => updatePreference("showChapterHeadings", val)}
         />
+
+        {(onToggleAudio || onOpenCompare) && (
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--vf-border)]">
+            {onToggleAudio && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose?.();
+                  onToggleAudio();
+                }}
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/65 px-3 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+              >
+                <Volume2 className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+                <span>Listen</span>
+              </button>
+            )}
+            {onOpenCompare && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose?.();
+                  onOpenCompare();
+                }}
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/65 px-3 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+              >
+                <Columns2 className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
+                <span>Compare</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -19,6 +19,9 @@ export const DEFAULT_PREFERENCES = {
   distractionFree: false,
   showReadingProgress: true,
   showChapterHeadings: true,
+  readingLayout: "verses", // "verses" | "prose"
+  redLetter: true,
+  showFootnotes: true,
   translation: DEFAULT_TRANSLATION_ID, // Verified Public Domain Free Use Bible API ID ("ENGWEBP")
   dataSourceMode: "auto", // "auto" (complete local + API) | "local" (offline only) | "api" (live HelloAO API)
   onlineSourceEnabled: true,
@@ -51,6 +54,13 @@ function normalizePreferences(candidate, fallback) {
   if (!["auto", "standard", "christmas"].includes(merged.seasonalTheme)) {
     merged.seasonalTheme = "auto";
   }
+
+  if (!["verses", "prose"].includes(merged.readingLayout)) {
+    merged.readingLayout = "verses";
+  }
+
+  merged.redLetter = merged.redLetter !== false;
+  merged.showFootnotes = merged.showFootnotes !== false;
 
   return merged;
 }

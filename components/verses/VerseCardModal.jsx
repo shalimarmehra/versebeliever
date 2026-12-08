@@ -134,6 +134,7 @@ const FORMATS = [
   { id: "portrait", label: "Instagram (4:5)", width: 1080, height: 1350, aspectClass: "aspect-[4/5]" },
   { id: "square", label: "Square (1:1)", width: 1080, height: 1080, aspectClass: "aspect-square" },
   { id: "pinterest", label: "Story / Pin (2:3)", width: 1080, height: 1620, aspectClass: "aspect-[2/3]" },
+  { id: "wallpaper", label: "Phone Wallpaper (9:16)", width: 1080, height: 1920, aspectClass: "aspect-[9/16]" },
 ];
 
 const TYPOGRAPHY_OPTIONS = [

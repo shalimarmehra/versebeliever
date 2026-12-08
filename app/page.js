@@ -17,6 +17,9 @@ import {
 import DailyVerseCard from "@/components/discover/DailyVerseCard";
 import AdventWreath from "@/components/discover/AdventWreath";
 import NativityStorySection from "@/components/discover/NativityStorySection";
+import NamesOfGodSection from "@/components/discover/NamesOfGodSection";
+import BibleCharactersSection from "@/components/discover/BibleCharactersSection";
+import SanctuaryToolsStrip from "@/components/discover/SanctuaryToolsStrip";
 import TenCommandmentsSection from "@/components/discover/TenCommandmentsSection";
 import { useAppShell } from "@/components/shared/AppContext";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
@@ -446,6 +449,15 @@ export default function HomePage() {
 
       {/* Seasonal Christmas & Advent Readings */}
       <NativityStorySection variant="home" />
+
+      {/* Names of God Quick Recognition & Memory Guide */}
+      <NamesOfGodSection variant="home" />
+
+      {/* Study & Growth Sanctuary Quick Links */}
+      <SanctuaryToolsStrip />
+
+      {/* Bible Characters Systematic Preview */}
+      <BibleCharactersSection variant="home" />
 
       {/* Foundational Scripture: Ten Commandments */}
       <TenCommandmentsSection variant="home" />

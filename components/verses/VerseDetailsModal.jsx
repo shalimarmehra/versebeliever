@@ -20,6 +20,8 @@ import { useAppShell } from "@/components/shared/AppContext";
 import { copyToClipboard, shareContent } from "@/lib/utils/share";
 import { formatRelativeDate } from "@/lib/utils/verseKey";
 import { getTranslationMeta } from "@/lib/bible/bibleTranslations";
+import { getCrossReferencesForVerse } from "@/data/crossReferences";
+import LiveScriptureSnippet from "@/components/study/LiveScriptureSnippet";
 
 export default function VerseDetailsModal({ verse, onClose }) {
   const {
@@ -61,6 +63,7 @@ export default function VerseDetailsModal({ verse, onClose }) {
   const highlight = getHighlight(verse.key);
   const verseNotes = getNotesForVerse(verse.key);
   const txMeta = getTranslationMeta(verse.translationId || verse.translation);
+  const crossRefs = getCrossReferencesForVerse(verse.bookId, verse.chapter, verse.verse);
 
   const handleToggleBookmark = () => {
     if (bookmark) {
@@ -399,6 +402,30 @@ export default function VerseDetailsModal({ verse, onClose }) {
               </div>
             )}
           </div>
+
+          {/* Connected Scripture (Cross-References) */}
+          {crossRefs.length > 0 && (
+            <div className="space-y-2.5 pt-2 border-t border-[var(--vf-border)]">
+              <div>
+                <span className="text-xs font-medium uppercase tracking-wider text-[var(--vf-muted)]">
+                  Connected Scripture ({crossRefs.length})
+                </span>
+                <p className="text-[11px] text-[var(--vf-muted)] mt-0.5">
+                  Theme: <strong className="text-[var(--vf-text)]">{crossRefs[0].theme}</strong>
+                </p>
+              </div>
+              <div className="space-y-2">
+                {crossRefs.map((xref) => (
+                  <div key={`${xref.bookId}:${xref.chapter}:${xref.verse}`} className="space-y-1">
+                    <span className="text-[11px] font-medium text-[var(--vf-gold)]">
+                      {xref.label}
+                    </span>
+                    <LiveScriptureSnippet spec={xref} compact />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

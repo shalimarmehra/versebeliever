@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   Bookmark,
+  Columns2,
   Copy,
   Highlighter,
   Image as ImageIcon,
@@ -30,6 +31,7 @@ export default function VerseActionBar({
   onShare,
   onCreateCard,
   onOpenDetails,
+  onCompare,
 }) {
   const [showHighlightPalette, setShowHighlightPalette] = useState(false);
 
@@ -117,6 +119,7 @@ export default function VerseActionBar({
             onClick={() => onAddNote(primaryVerse)}
           />
           <ActionBtn icon={ImageIcon} label="Card" onClick={onCreateCard} />
+          {onCompare && <ActionBtn icon={Columns2} label="Compare" onClick={onCompare} />}
           <ActionBtn icon={Share2} label="Share" onClick={onShare} />
           {count === 1 && (
             <ActionBtn
@@ -163,17 +166,29 @@ export default function VerseActionBar({
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setShowHighlightPalette(false);
-                onClearSelection();
-              }}
-              aria-label="Clear selection"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)]"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {onCompare && (
+                <button
+                  type="button"
+                  onClick={onCompare}
+                  className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-2.5 text-[11px] font-medium text-[var(--vf-text-soft)] hover:border-[var(--vf-gold)]"
+                >
+                  <Columns2 className="h-3 w-3 text-[var(--vf-sage)]" />
+                  <span>Compare</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowHighlightPalette(false);
+                  onClearSelection();
+                }}
+                aria-label="Clear selection"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           {showHighlightPalette && (

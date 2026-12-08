@@ -178,6 +178,25 @@
   hanging-punctuation: first last;
 }
 
+.vf-jesus-words {
+  color: #962c34;
+}
+
+[data-theme="dark"] .vf-jesus-words {
+  color: #eb9a9e;
+}
+
+.vf-drop-cap::first-letter {
+  float: left;
+  font-family: var(--font-newsreader), Georgia, serif;
+  font-size: 2.9em;
+  line-height: 0.86;
+  padding-top: 0.06em;
+  padding-right: 0.14em;
+  font-weight: 500;
+  color: var(--vf-gold);
+}
+
 .vf-card {
   background-color: var(--vf-surface-elevated);
   border: 1px solid var(--vf-border);

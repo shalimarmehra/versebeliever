@@ -48,6 +48,14 @@ const VerseDetailsModal = dynamic(
   () => import("@/components/verses/VerseDetailsModal"),
   { ssr: false }
 );
+const ReaderAudioBar = dynamic(
+  () => import("@/components/reader/ReaderAudioBar"),
+  { ssr: false }
+);
+const ParallelCompareModal = dynamic(
+  () => import("@/components/verses/ParallelCompareModal"),
+  { ssr: false }
+);
 
 export default function ContinuousReader() {
   const router = useRouter();
@@ -111,6 +119,9 @@ export default function ContinuousReader() {
   const [highlightedVerseKey, setHighlightedVerseKey] = useState(null);
   const [selectedVersesMap, setSelectedVersesMap] = useState({});
   const [detailsVerse, setDetailsVerse] = useState(null);
+  const [audioSession, setAudioSession] = useState(null);
+  const [audioActiveVerse, setAudioActiveVerse] = useState(null);
+  const [compareTarget, setCompareTarget] = useState(null);
 
   const streamContainerRef = useRef(null);
   const bottomSentinelRef = useRef(null);
@@ -783,6 +794,39 @@ export default function ContinuousReader() {
       s.chapter === activePosition.chapter
   );
 
+  const handleToggleAudio = useCallback(() => {
+    if (audioSession) {
+      setAudioSession(null);
+      setAudioActiveVerse(null);
+      return;
+    }
+    const target = activeSectionObj || sections[0];
+    if (target) {
+      setAudioSession({
+        section: target,
+        startVerseNum: activePosition.verse || 1,
+      });
+    }
+  }, [activePosition.verse, activeSectionObj, audioSession, sections]);
+
+  const handleStartAudioForSection = useCallback((section) => {
+    if (!section) return;
+    setAudioSession({ section, startVerseNum: 1 });
+  }, []);
+
+  const handleOpenCompare = useCallback(
+    (section, selectedList = []) => {
+      if (!section) return;
+      setCompareTarget({
+        book: section.book,
+        chapter: section.chapter,
+        primaryVerses: section.verses,
+        selectedVerses: selectedList,
+      });
+    },
+    []
+  );
+
   return (
     <div className="min-h-screen">
       <ReaderToolbar
@@ -805,6 +849,13 @@ export default function ContinuousReader() {
         onPrevChapter={() => handleToolbarStep("prev")}
         onNextChapter={() => handleToolbarStep("next")}
         onJumpToVerse={handleJumpToVerse}
+        isAudioOpen={Boolean(audioSession)}
+        onToggleAudio={sections.length > 0 ? handleToggleAudio : undefined}
+        onOpenCompare={
+          sections.length > 0
+            ? () => handleOpenCompare(activeSectionObj || sections[0], selectedVerses)
+            : undefined
+        }
       />
 
       <div className="w-[90%] mx-auto pb-36 md:pb-24">
@@ -1008,6 +1059,7 @@ export default function ContinuousReader() {
                 preferences={preferences}
                 selectedKeys={selectedKeys}
                 highlightedVerseKey={highlightedVerseKey}
+                audioActiveVerseKey={audioActiveVerse?.key || null}
                 isBookmarked={isBookmarked}
                 getHighlight={getHighlight}
                 hasNotesForVerse={hasNotesForVerse}
@@ -1017,6 +1069,8 @@ export default function ContinuousReader() {
                 onQuickBookmark={handleQuickBookmark}
                 onQuickCopy={handleQuickCopy}
                 onOpenNote={handleOpenNote}
+                onStartAudio={handleStartAudioForSection}
+                onOpenCompareChapter={(s) => handleOpenCompare(s)}
               />
             ))}
 
@@ -1152,7 +1206,42 @@ export default function ContinuousReader() {
           onCreateCard={() =>
             openVerseCardModal(selectedVerses, formatSelectionReference(selectedVerses))
           }
+          onCompare={() => {
+            const firstSel = selectedVerses[0];
+            const sec =
+              sections.find(
+                (s) => s.book.id === firstSel.bookId && s.chapter === firstSel.chapter
+              ) ||
+              activeSectionObj ||
+              sections[0];
+            if (sec) handleOpenCompare(sec, selectedVerses);
+          }}
           onOpenDetails={(v) => setDetailsVerse(v)}
+        />
+      )}
+
+      {selectedVerses.length === 0 && audioSession && (
+        <ReaderAudioBar
+          section={audioSession.section}
+          startVerseNum={audioSession.startVerseNum}
+          distractionFree={preferences.distractionFree}
+          onActiveVerseChange={setAudioActiveVerse}
+          onClose={() => {
+            setAudioSession(null);
+            setAudioActiveVerse(null);
+          }}
+        />
+      )}
+
+      {compareTarget && (
+        <ParallelCompareModal
+          book={compareTarget.book}
+          chapter={compareTarget.chapter}
+          selectedVerses={compareTarget.selectedVerses}
+          primaryVerses={compareTarget.primaryVerses}
+          primaryTxId={activeTranslationId}
+          sourceMode={activeSourceMode}
+          onClose={() => setCompareTarget(null)}
         />
       )}
 
