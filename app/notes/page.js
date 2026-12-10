@@ -54,7 +54,7 @@ export default function NotesPage() {
   }, [notes, query, selectedTag]);
 
   return (
-    <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-7">
+    <div className="vf-container vf-page-shell space-y-6 sm:space-y-7">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-muted)]">

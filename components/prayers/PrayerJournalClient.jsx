@@ -108,9 +108,9 @@ export default function PrayerJournalClient() {
   }, [hydrated, prayers, tab]);
 
   return (
-    <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-8">
+    <div className="vf-container vf-page-shell space-y-6 sm:space-y-8">
       {/* Header */}
-      <section className="rounded-3xl vf-card p-6 sm:p-8 border border-[var(--vf-gold)]/40 space-y-4">
+      <section className="rounded-3xl vf-card p-5 sm:p-8 border border-[var(--vf-gold)]/40 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-gold)]">

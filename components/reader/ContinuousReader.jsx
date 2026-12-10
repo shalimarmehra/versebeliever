@@ -858,7 +858,7 @@ export default function ContinuousReader() {
         }
       />
 
-      <div className="w-[90%] mx-auto pb-36 md:pb-24">
+      <div className="vf-container pb-36 md:pb-24">
         <div
           ref={streamContainerRef}
           className={`mx-auto ${widthClass} transition-[max-width] duration-300`}

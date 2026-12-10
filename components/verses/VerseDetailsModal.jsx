@@ -5,6 +5,7 @@ import {
   Bookmark,
   Check,
   Copy,
+  Heart,
   Image as ImageIcon,
   NotebookPen,
   Plus,
@@ -14,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useBookmarks } from "@/hooks/useBookmarks";
+import { useMomentLikes } from "@/hooks/useMomentLikes";
 import { HIGHLIGHT_COLORS, useHighlights } from "@/hooks/useHighlights";
 import { useNotes } from "@/hooks/useNotes";
 import { useAppShell } from "@/components/shared/AppContext";
@@ -32,10 +34,12 @@ export default function VerseDetailsModal({ verse, onClose }) {
     updateBookmark,
   } = useBookmarks();
   const { getHighlight, setHighlight, removeHighlight } = useHighlights();
+  const { isLiked, toggleLike } = useMomentLikes();
   const { getNotesForVerse, deleteNote } = useNotes();
   const { openNoteModal, openVerseCardModal, showToast } = useAppShell();
 
   const [newLabel, setNewLabel] = useState("");
+  const [likePopNonce, setLikePopNonce] = useState(0);
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -60,6 +64,7 @@ export default function VerseDetailsModal({ verse, onClose }) {
   if (!verse) return null;
 
   const bookmark = getBookmark(verse.key);
+  const liked = isLiked(verse);
   const highlight = getHighlight(verse.key);
   const verseNotes = getNotesForVerse(verse.key);
   const txMeta = getTranslationMeta(verse.translationId || verse.translation);
@@ -148,8 +153,31 @@ export default function VerseDetailsModal({ verse, onClose }) {
             {verse.text}
           </blockquote>
 
-          {/* Quick Share / Copy / Card Actions */}
+          {/* Quick Share / Like / Copy / Card Actions */}
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-pressed={liked}
+              onClick={() => {
+                const res = toggleLike(verse);
+                if (res.liked) setLikePopNonce((n) => n + 1);
+                showToast(
+                  res.liked ? `Liked ${verse.reference}` : "Removed from Liked Moments"
+                );
+              }}
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium active:scale-[0.97] transition-all ${
+                liked
+                  ? "border-[var(--vf-crimson)] bg-[var(--vf-crimson-soft)] text-[var(--vf-crimson)]"
+                  : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] text-[var(--vf-text)] hover:border-[var(--vf-crimson)]"
+              }`}
+            >
+              <Heart
+                key={likePopNonce}
+                className={`h-3.5 w-3.5 ${likePopNonce > 0 && liked ? "vf-animate-heart-pop" : ""}`}
+                fill={liked ? "currentColor" : "none"}
+              />
+              <span>{liked ? "Liked" : "Like"}</span>
+            </button>
             <button
               type="button"
               onClick={async () => {

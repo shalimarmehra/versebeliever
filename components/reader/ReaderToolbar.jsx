@@ -165,7 +165,7 @@ export default function ReaderToolbar({
   return (
     <>
       <div className="sticky top-14 md:top-16 z-20 vf-glass border-b border-[var(--vf-border)]/70">
-        <div className="w-[90%] mx-auto flex h-11 items-center justify-between gap-1.5">
+        <div className="vf-container flex h-11 sm:h-12 items-center justify-between gap-1.5 sm:gap-3">
           {/* Left: Calm Editorial Chapter & Verse Locator */}
           <div className="flex items-center gap-0.5 sm:gap-1 min-w-0">
             <button
@@ -186,7 +186,7 @@ export default function ReaderToolbar({
                   chapter: activeChapter || 1,
                 })
               }
-              className="inline-flex min-w-0 max-w-[116px] sm:max-w-[200px] md:max-w-none items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-medium text-[var(--vf-text)] hover:bg-[var(--vf-surface)]/80 transition-colors"
+              className="inline-flex min-w-0 max-w-[132px] sm:max-w-[220px] md:max-w-none items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-xs sm:text-sm font-medium text-[var(--vf-text)] hover:bg-[var(--vf-surface)]/80 transition-colors"
             >
               <span className="font-serif-display text-sm sm:text-base tracking-tight truncate">
                 {activeBook?.name || "John"} {activeChapter}
@@ -344,7 +344,7 @@ export default function ReaderToolbar({
                 aria-label={isAudioOpen ? "Close audio reader" : "Listen to chapter"}
                 aria-pressed={isAudioOpen}
                 title="Listen to chapter"
-                className={`hidden sm:flex h-8 w-8 items-center justify-center rounded-full active:scale-95 transition-all ${
+                className={`flex h-8 w-8 items-center justify-center rounded-full active:scale-95 transition-all ${
                   isAudioOpen
                     ? "bg-[var(--vf-gold-soft)] text-[var(--vf-gold)]"
                     : "text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)]/80"

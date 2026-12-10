@@ -1,13 +1,16 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
+import { SessionProvider } from "next-auth/react";
 import { Check, WifiOff, X } from "lucide-react";
+import AccountSyncBridge from "@/components/shared/AccountSyncBridge";
 import { useTheme } from "@/hooks/useTheme";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { subscribeStorageErrors } from "@/lib/storage/localStorage";
+import { fetchTranslations } from "@/lib/bible/bibleProvider";
 import { getLocalDateStamp } from "@/lib/utils/verseKey";
 import { parseReminderTime, showGentleReminderNotification } from "@/lib/utils/reminders";
 
@@ -41,7 +44,11 @@ export function MainShell({ children }) {
     pathname === "/moments" ||
     pathname?.startsWith("/moments/") ||
     pathname === "/reels";
-  return <main className={isMoments ? "" : "pb-24 md:pb-12"}>{children}</main>;
+  return (
+    <main className={isMoments ? "" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12"}>
+      {children}
+    </main>
+  );
 }
 
 export function AppProviders({ children }) {
@@ -134,6 +141,20 @@ export function AppProviders({ children }) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
   }, []);
+
+  // Warm translations metadata quietly during browser idle so picker modals open instantly
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const warm = () => {
+      fetchTranslations({ sourceMode: preferences.dataSourceMode || "auto" }).catch(() => {});
+    };
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(warm, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(warm, 1200);
+    return () => clearTimeout(timer);
+  }, [preferences.dataSourceMode]);
 
   // Global Cmd+K / Ctrl+K shortcut for Search
   useEffect(() => {
@@ -257,29 +278,46 @@ export function AppProviders({ children }) {
   const isReaderRoute = pathname?.startsWith("/read");
   const isDistractionFree = Boolean(isReaderRoute && preferences.distractionFree);
 
+  const contextValue = useMemo(
+    () => ({
+      openSearch,
+      closeSearch,
+      openBookSelector,
+      closeBookSelector,
+      openNoteModal,
+      closeNoteModal,
+      openVerseCardModal,
+      closeVerseCardModal,
+      showToast,
+      isDistractionFree,
+      isOnline,
+    }),
+    [
+      openSearch,
+      closeSearch,
+      openBookSelector,
+      closeBookSelector,
+      openNoteModal,
+      closeNoteModal,
+      openVerseCardModal,
+      closeVerseCardModal,
+      showToast,
+      isDistractionFree,
+      isOnline,
+    ]
+  );
+
   return (
-    <AppContext.Provider
-      value={{
-        openSearch,
-        closeSearch,
-        openBookSelector,
-        closeBookSelector,
-        openNoteModal,
-        closeNoteModal,
-        openVerseCardModal,
-        closeVerseCardModal,
-        showToast,
-        isDistractionFree,
-        isOnline,
-      }}
-    >
-      {children}
+    <SessionProvider basePath="/api/auth" refetchOnWindowFocus={false}>
+      <AccountSyncBridge>
+        <AppContext.Provider value={contextValue}>
+          {children}
 
       {!isOnline && !offlineDismissed && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 md:bottom-6 left-4 sm:left-6 z-40 vf-animate-pop flex items-center gap-2 rounded-full border border-[var(--vf-gold)]/55 vf-glass px-3.5 py-2 text-xs text-[var(--vf-text)] shadow-[var(--vf-shadow-soft)] max-w-[88vw]"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 left-4 sm:left-6 z-40 vf-animate-pop flex items-center gap-2 rounded-full border border-[var(--vf-gold)]/55 vf-glass px-3.5 py-2 text-xs text-[var(--vf-text)] shadow-[var(--vf-shadow-soft)] max-w-[calc(100vw-2rem)]"
         >
           <WifiOff className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0" />
           <span className="truncate">Offline — reading cached Scripture &amp; local library</span>
@@ -322,7 +360,7 @@ export function AppProviders({ children }) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 vf-animate-pop flex items-center gap-2.5 px-4 py-2.5 rounded-full vf-glass shadow-[var(--vf-shadow-float)] text-sm font-medium text-[var(--vf-text)] max-w-[90vw]"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 vf-animate-pop flex items-center gap-2.5 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full vf-glass shadow-[var(--vf-shadow-float)] text-xs sm:text-sm font-medium text-[var(--vf-text)] max-w-[calc(100vw-2rem)]"
         >
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)]">
             <Check className="h-3 w-3" />
@@ -338,6 +376,8 @@ export function AppProviders({ children }) {
           </button>
         </div>
       )}
-    </AppContext.Provider>
+        </AppContext.Provider>
+      </AccountSyncBridge>
+    </SessionProvider>
   );
 }

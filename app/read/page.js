@@ -7,7 +7,7 @@ export const metadata = {
 
 function ReaderFallback() {
   return (
-    <div className="w-[90%] mx-auto py-16 animate-pulse">
+    <div className="vf-container py-10 sm:py-16 animate-pulse">
       <div className="mx-auto w-full max-w-[650px] space-y-6">
         <div className="h-3 w-28 rounded-full bg-[var(--vf-surface)]" />
         <div className="h-9 w-44 rounded-lg bg-[var(--vf-surface)]" />

@@ -147,8 +147,8 @@ export default function VerseActionBar({
       <div
         role="region"
         aria-label={`Mobile actions for ${reference}`}
-        className={`md:hidden vf-animate-sheet fixed inset-x-0 z-40 px-3 pb-2 ${
-          distractionFree ? "bottom-3" : "bottom-[4.25rem]"
+        className={`md:hidden vf-animate-sheet fixed inset-x-0 z-40 px-3 sm:px-4 pb-2 ${
+          distractionFree ? "bottom-3" : "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]"
         }`}
       >
         <div className="mx-auto w-full max-w-md rounded-3xl vf-glass shadow-[var(--vf-shadow-float)] p-3.5 space-y-3">

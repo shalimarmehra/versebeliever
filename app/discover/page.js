@@ -141,7 +141,7 @@ export default function DiscoverPage() {
   };
 
   return (
-    <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-12">
+    <div className="vf-container vf-page-shell space-y-8 sm:space-y-12">
       {/* Header */}
       <section className="space-y-2">
         <p className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-muted)]">

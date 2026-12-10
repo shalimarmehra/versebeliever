@@ -14,6 +14,8 @@ import {
   Home,
   Layers,
   Library,
+  LogIn,
+  LogOut,
   Menu,
   Moon,
   NotebookPen,
@@ -25,7 +27,9 @@ import {
   X,
 } from "lucide-react";
 import VerseFlowLogo from "@/components/shared/VerseFlowLogo";
+import UserAvatar from "@/components/shared/UserAvatar";
 import { useAppShell } from "@/components/shared/AppContext";
+import { useAccount } from "@/components/shared/AccountSyncBridge";
 import { useTheme } from "@/hooks/useTheme";
 
 const FULL_NAV = [
@@ -54,6 +58,7 @@ const MORE_MENU_LINKS = [
 export default function Navbar() {
   const pathname = usePathname();
   const { openSearch, isDistractionFree, showToast } = useAppShell();
+  const { user, isAuthenticated, signOutAccount } = useAccount();
   const { resolvedTheme, toggleTheme, resolvedSeason, toggleSeason, hydrated } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
   const menuRef = useRef(null);
@@ -90,9 +95,9 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Single-Row Responsive Top Navigation (90% width aligned across all devices) */}
+      {/* Single-Row Responsive Top Navigation (aligned cleanly across all devices) */}
       <header className="sticky top-0 z-40 vf-glass border-b border-[var(--vf-border)] transition-colors">
-        <div className="w-[90%] mx-auto grid h-14 md:h-16 grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3">
+        <div className="vf-container grid h-14 md:h-16 grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3">
           {/* Left: Brand */}
           <Link
             href="/"
@@ -265,6 +270,35 @@ export default function Navbar() {
               <Settings className="h-4 w-4" />
             </Link>
 
+            {hydrated && isAuthenticated && user ? (
+              <Link
+                href="/settings#account"
+                aria-label={`Account: ${user.name || user.email || "Signed in"}`}
+                title={`${user.name || user.email} · Synced`}
+                className="hidden sm:flex h-9 items-center gap-2 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)]/90 pl-1 pr-3 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-95 transition-all"
+              >
+                <UserAvatar user={user} sizeClass="h-7 w-7" textSizeClass="text-[11px]" />
+                <span className="hidden xl:inline max-w-[96px] truncate">
+                  {user.name?.split(" ")[0] || "Account"}
+                </span>
+              </Link>
+            ) : process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === "true" ? (
+              <Link
+                href="/login"
+                aria-label="Sign in with Google"
+                title="Sign in with Google"
+                aria-current={isActive("/login") ? "page" : undefined}
+                className={`hidden sm:inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium active:scale-95 transition-all ${
+                  isActive("/login")
+                    ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
+                    : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                }`}
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Sign in</span>
+              </Link>
+            ) : null}
+
             {/* More Sanctuary Pages & Mobile Navigation Drawer */}
             <button
               type="button"
@@ -277,7 +311,43 @@ export default function Navbar() {
             </button>
 
             {moreOpen && (
-              <div className="vf-animate-pop absolute right-0 top-12 w-64 rounded-2xl vf-card p-2 shadow-[var(--vf-shadow-float)] z-50 space-y-0.5">
+              <div className="vf-animate-pop absolute right-0 top-12 w-64 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl vf-card p-2 shadow-[var(--vf-shadow-float)] z-50 space-y-0.5">
+                {hydrated && isAuthenticated && user ? (
+                  <div className="mb-1 rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/60 p-2.5 flex items-center gap-2.5">
+                    <UserAvatar user={user} sizeClass="h-8 w-8" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-[var(--vf-text)] truncate">
+                        {user.name || "Google Account"}
+                      </p>
+                      <p className="text-[11px] text-[var(--vf-muted)] truncate">
+                        {user.email}
+                      </p>
+                    </div>
+                  </div>
+                ) : process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === "true" ? (
+                  <Link
+                    href="/login"
+                    onClick={() => setMoreOpen(false)}
+                    className="mb-1 flex min-h-[44px] items-center gap-3 rounded-xl bg-[var(--vf-forest-soft)] px-3.5 py-2.5 text-sm font-medium text-[var(--vf-forest)] hover:bg-[var(--vf-gold-soft)] transition-colors"
+                  >
+                    <LogIn className="h-4 w-4 shrink-0" />
+                    <span>Sign in with Google</span>
+                  </Link>
+                ) : (
+                  <div
+                    aria-disabled="true"
+                    className="mb-1 flex min-h-[42px] items-center justify-between gap-2 rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/55 px-3.5 py-2 text-xs text-[var(--vf-muted)] opacity-75 cursor-not-allowed"
+                  >
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <LogIn className="h-3.5 w-3.5 shrink-0" />
+                      <span>Continue with Google</span>
+                    </span>
+                    <span className="rounded-full bg-[var(--vf-surface)] px-2 py-0.5 text-[10px]">
+                      Soon
+                    </span>
+                  </div>
+                )}
+
                 {MORE_MENU_LINKS.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.href);
@@ -298,6 +368,20 @@ export default function Navbar() {
                     </Link>
                   );
                 })}
+
+                {hydrated && isAuthenticated && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreOpen(false);
+                      signOutAccount("/");
+                    }}
+                    className="w-full flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)] transition-colors border-t border-[var(--vf-border)] mt-1 pt-2"
+                  >
+                    <LogOut className="h-4 w-4 shrink-0" />
+                    <span>Sign out</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -309,7 +393,7 @@ export default function Navbar() {
         aria-label="Mobile Quick Dock"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 vf-glass border-t border-[var(--vf-border)] pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="w-[94%] mx-auto grid grid-cols-5 h-16">
+        <div className="w-[90%] max-w-lg mx-auto grid grid-cols-5 h-16">
           {CORE_FIVE_NAV.map((item) => {
             const active = isActive(item.href);
             const Icon = item.icon;

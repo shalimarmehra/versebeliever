@@ -30,3 +30,7 @@ yarn-error.log*
 
 # env files
 .env*
+!.env.example
+
+# local per-user sync workspace store
+/.data/

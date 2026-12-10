@@ -108,7 +108,7 @@ export default function BookmarksPage() {
   };
 
   return (
-    <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-7">
+    <div className="vf-container vf-page-shell space-y-6 sm:space-y-7">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>

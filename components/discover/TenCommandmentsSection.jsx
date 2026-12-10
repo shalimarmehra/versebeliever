@@ -142,7 +142,7 @@ export default function TenCommandmentsSection({ variant = "discover" }) {
     <section
       id="ten-commandments"
       aria-labelledby="ten-commandments-heading"
-      className="rounded-3xl vf-card p-5 sm:p-8 space-y-5 scroll-mt-24"
+      className="vf-section-auto rounded-3xl vf-card p-5 sm:p-8 space-y-5 scroll-mt-24"
     >
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">

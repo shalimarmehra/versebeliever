@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
@@ -28,7 +29,11 @@ import { formatVerseReference } from "@/lib/bible/bibleReferences";
 import { resolveTranslationId } from "@/lib/bible/bibleTranslations";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
-import CharacterProfileModal from "@/components/discover/CharacterProfileModal";
+
+const CharacterProfileModal = dynamic(
+  () => import("@/components/discover/CharacterProfileModal"),
+  { ssr: false }
+);
 
 const TESTAMENT_TABS = [
   { id: "all", label: "Whole Bible" },
@@ -147,12 +152,12 @@ export default function BibleCharactersAtlas() {
   const revealedCount = filteredCharacters.filter((c) => revealedIds[c.id]).length;
 
   return (
-    <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-8">
+    <div className="vf-container vf-page-shell space-y-6 sm:space-y-8">
       <Suspense fallback={null}>
         <CharacterUrlSync onSync={handleUrlSync} />
       </Suspense>
       {/* Header Banner */}
-      <section className="rounded-3xl vf-card p-6 sm:p-8 border border-[var(--vf-gold)]/40 space-y-5">
+      <section className="rounded-3xl vf-card p-5 sm:p-8 border border-[var(--vf-gold)]/40 space-y-4 sm:space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-gold)]">
@@ -528,7 +533,7 @@ export default function BibleCharactersAtlas() {
             <section
               key={era.id}
               aria-labelledby={`era-heading-${era.id}`}
-              className="space-y-4 scroll-mt-24"
+              className="vf-section-auto space-y-4 scroll-mt-24"
             >
               {/* Era Section Header */}
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-2 border-b border-[var(--vf-border)]">
@@ -662,7 +667,7 @@ export default function BibleCharactersAtlas() {
       )}
 
       {/* In-Depth Profile Overlay Modal */}
-      {hydrated && (
+      {hydrated && activeCharacterId && (
         <CharacterProfileModal
           characterId={activeCharacterId}
           onSelectCharacter={(nextId) => setActiveCharacterId(nextId)}

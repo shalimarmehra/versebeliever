@@ -46,6 +46,29 @@ export default function SanctuaryToolsStrip() {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-1.5">
+        {[
+          { label: 'Jesus "I AM"', href: "/study?tab=i-am" },
+          { label: "Beatitudes & 1 Cor 13", href: "/study?tab=beatitudes" },
+          { label: "Fruit & Armor of God", href: "/study?tab=spirit-armor" },
+          { label: "6 Covenants & Heb 11", href: "/study?tab=covenants" },
+          { label: "OT → NT Prophecies", href: "/study?tab=prophecies" },
+          { label: "Great Prayers", href: "/study?tab=prayers" },
+          { label: "Psalms by Season", href: "/study?tab=psalms" },
+          { label: "7 Feasts & Tabernacle", href: "/study?tab=feasts" },
+          { label: "12 Tribes & Kings", href: "/study?tab=tribes-kings" },
+          { label: "Sacred Places & Symbols", href: "/study?tab=places" },
+        ].map((chip) => (
+          <Link
+            key={chip.href}
+            href={chip.href}
+            className="rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)]/80 px-3 py-1 text-[11px] font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+          >
+            {chip.label}
+          </Link>
+        ))}
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {SANCTUARY_TOOLS.map((tool) => {
           const Icon = tool.icon;

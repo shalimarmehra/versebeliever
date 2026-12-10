@@ -119,8 +119,8 @@ const ChapterSection = memo(function ChapterSection({
       aria-label={`${section.book.name} Chapter ${section.chapter}`}
       className={
         isFirst
-          ? "scroll-mt-28 pt-8 sm:pt-12 pb-6"
-          : "scroll-mt-28 pt-6 sm:pt-10 pb-6"
+          ? "scroll-mt-28 pt-6 sm:pt-12 pb-5 sm:pb-6"
+          : "vf-chapter-auto scroll-mt-28 pt-5 sm:pt-10 pb-5 sm:pb-6"
       }
     >
       {/* Editorial Chapter Page-Turn Transition */}
@@ -141,7 +141,7 @@ const ChapterSection = memo(function ChapterSection({
 
       {/* Editorial Book & Chapter Heading */}
       {preferences.showChapterHeadings && (
-        <header className="mb-8 sm:mb-10 space-y-3 border-b border-[var(--vf-border)]/70 pb-5">
+        <header className="mb-6 sm:mb-10 space-y-3 border-b border-[var(--vf-border)]/70 pb-4 sm:pb-5">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--vf-gold)]">

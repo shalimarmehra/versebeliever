@@ -1,17 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Bell,
   CalendarPlus,
   Check,
+  Cloud,
   Database,
   Download,
   ExternalLink,
   Eye,
   Globe,
   History,
+  LogIn,
+  LogOut,
   Moon,
   RefreshCw,
   RotateCcw,
@@ -25,6 +29,8 @@ import {
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppShell } from "@/components/shared/AppContext";
+import { useAccount } from "@/components/shared/AccountSyncBridge";
+import UserAvatar from "@/components/shared/UserAvatar";
 import {
   clearBibleClientCache,
   clearCustomDataset,
@@ -61,6 +67,16 @@ export default function SettingsPage() {
     useReadingPreferences();
   const { theme, setTheme } = useTheme();
   const { showToast } = useAppShell();
+  const {
+    user,
+    isAuthenticated,
+    syncState,
+    lastSyncedAt,
+    syncError,
+    syncNow,
+    signInWithGoogle,
+    signOutAccount,
+  } = useAccount();
 
   const [customDataset] = useLocalStorageValue(STORAGE_KEYS.CUSTOM_DATASET, null);
   const hydrated = useIsHydrated();
@@ -77,6 +93,7 @@ export default function SettingsPage() {
   const [snapshots, setSnapshots] = useState([]);
   const [confirmRollbackId, setConfirmRollbackId] = useState(null);
   const [diagVersion, setDiagVersion] = useState(0);
+  const [googleReady, setGoogleReady] = useState(false);
 
   const sampleCoverage = getSampleCoverage();
   const activeTranslationId = resolveTranslationId(preferences.translation, {
@@ -106,6 +123,26 @@ export default function SettingsPage() {
       cancelled = true;
     };
   }, [preferences.dataSourceMode]);
+
+  const googleAuthEnabled = process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === "true";
+
+  useEffect(() => {
+    if (!hydrated || isAuthenticated || !googleAuthEnabled) return;
+    let cancelled = false;
+    fetch("/api/auth/providers")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((providers) => {
+        if (!cancelled) {
+          setGoogleReady(Boolean(providers?.google));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setGoogleReady(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [googleAuthEnabled, hydrated, isAuthenticated]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -215,7 +252,7 @@ export default function SettingsPage() {
       : 1.88;
 
   return (
-    <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-8">
+    <div className="vf-container vf-page-shell space-y-6 sm:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-muted)]">
@@ -263,8 +300,132 @@ export default function SettingsPage() {
         )}
       </div>
 
+      {/* Google Account & Cloud Sync */}
+      <section id="account" className="rounded-3xl vf-card p-5 sm:p-6 space-y-4 scroll-mt-24">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--vf-forest-soft)] text-[var(--vf-forest)] shrink-0">
+              <Cloud className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-serif-display text-xl font-medium text-[var(--vf-text)]">
+                Google Account &amp; Per-User Sync
+              </h2>
+              <p className="text-xs text-[var(--vf-muted)] mt-0.5 leading-relaxed">
+                Keep your Liked Moments, bookmarks, highlights, notes, prayers, reading plans,
+                and preferences isolated per Google account and synced automatically.
+              </p>
+            </div>
+          </div>
+
+          {hydrated && isAuthenticated && user ? (
+            <div className="flex flex-wrap items-center gap-2 self-start">
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await syncNow("merge");
+                  await refreshDiagnostics();
+                  if (res?.ok) {
+                    showToast("Workspace synced with your Google account");
+                  } else {
+                    showToast(res?.error || "Could not sync right now");
+                  }
+                }}
+                disabled={syncState === "syncing"}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs font-medium hover:opacity-95 transition-opacity disabled:opacity-60"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${syncState === "syncing" ? "animate-spin" : ""}`}
+                />
+                <span>{syncState === "syncing" ? "Syncing..." : "Sync Now"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => signOutAccount("/settings")}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] transition-colors"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 self-start">
+              {!googleAuthEnabled ? (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  title="Paused in local mode — enable once your custom domain is live"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)]/75 px-5 py-2 text-xs font-medium text-[var(--vf-muted)] opacity-60 cursor-not-allowed"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Continue with Google (Coming Soon)</span>
+                </button>
+              ) : googleReady ? (
+                <button
+                  type="button"
+                  onClick={() => signInWithGoogle("/settings#account")}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-5 py-2 text-xs font-medium hover:opacity-95 transition-opacity"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Continue with Google</span>
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-5 py-2 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Google Sign-In Setup</span>
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+
+        {hydrated && isAuthenticated && user && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/55 px-4 py-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <UserAvatar
+                user={user}
+                sizeClass="h-9 w-9"
+                className="border border-[var(--vf-border-strong)]"
+              />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[var(--vf-text)] truncate">
+                  {user.name || "Connected Believer"}
+                </p>
+                <p className="text-[11px] text-[var(--vf-muted)] truncate">{user.email}</p>
+              </div>
+            </div>
+
+            <div className="text-right">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--vf-sage-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--vf-forest)]">
+                {syncState === "synced"
+                  ? "Cloud synced"
+                  : syncState === "syncing"
+                  ? "Syncing..."
+                  : syncState === "offline"
+                  ? "Offline (local saved)"
+                  : syncState === "error"
+                  ? "Sync paused"
+                  : "Connected"}
+              </span>
+              {lastSyncedAt && (
+                <p className="text-[10px] text-[var(--vf-muted)] mt-0.5">
+                  Last synced {new Date(lastSyncedAt).toLocaleTimeString()}
+                </p>
+              )}
+              {syncError && (
+                <p className="text-[10px] text-red-600 dark:text-red-400 mt-0.5">{syncError}</p>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Live Typography Preview */}
-      <section className="rounded-3xl vf-surface p-6 sm:p-8 space-y-3">
+      <section className="rounded-3xl vf-surface p-5 sm:p-8 space-y-3">
         <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--vf-gold)]">
           Live Reading Preview • {preferences.fontSize}px • {preferences.readingWidth} width
         </span>
@@ -1029,9 +1190,9 @@ export default function SettingsPage() {
                 Personal Backup, Recovery &amp; Privacy
               </h2>
               <p className="text-xs text-[var(--vf-muted)] mt-0.5 leading-relaxed">
-                Your bookmarks, collections, highlights, notes, reading history, plans, and
-                preferences stay strictly local on your device and are never uploaded when
-                reading Scripture.
+                Your Liked Moments, bookmarks, collections, highlights, notes, prayers,
+                reading history, plans, and preferences stay local on your device as Guest,
+                and sync to your personal workspace when signed in with Google.
               </p>
             </div>
           </div>
@@ -1059,8 +1220,9 @@ export default function SettingsPage() {
                 Personal Workspace
               </span>
               <p className="text-sm font-semibold text-[var(--vf-text)]">
-                {liveUserSummary?.bookmarks ?? 0} bookmarks • {liveUserSummary?.highlights ?? 0}{" "}
-                highlights • {liveUserSummary?.notes ?? 0} notes
+                {liveUserSummary?.momentLikes ?? 0} liked moments • {liveUserSummary?.bookmarks ?? 0}{" "}
+                bookmarks • {liveUserSummary?.highlights ?? 0} highlights •{" "}
+                {liveUserSummary?.notes ?? 0} notes
               </p>
               <p className="text-[11px] text-[var(--vf-muted)]">
                 {liveUserSummary?.completedChapters ?? 0} completed chapters • LocalStorage:{" "}

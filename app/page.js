@@ -137,7 +137,7 @@ export default function HomePage() {
   }, [hydrated]);
 
   return (
-    <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-10">
+    <div className="vf-container vf-page-shell space-y-7 sm:space-y-10">
       {/* Calm Welcome Header */}
       <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
@@ -232,9 +232,9 @@ export default function HomePage() {
       )}
 
       {/* Primary Hero: Continue Reading + Daily Verse */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
         {/* Continue Reading Card */}
-        <div className="lg:col-span-5 rounded-3xl vf-card p-6 sm:p-8 flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-3xl vf-card p-5 sm:p-8 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2 mb-5">
               <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--vf-sage)]">

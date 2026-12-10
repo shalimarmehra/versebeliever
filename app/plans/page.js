@@ -91,7 +91,7 @@ function PlansContent() {
   }, [activePlan.isSeasonalAdvent, decemberDay, initialPlanParam]);
 
   return (
-    <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-8">
+    <div className="vf-container vf-page-shell space-y-6 sm:space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
@@ -427,7 +427,7 @@ export default function PlansPage() {
   return (
     <Suspense
       fallback={
-        <div className="w-[90%] mx-auto py-8 sm:py-10 space-y-8 animate-pulse" aria-label="Loading reading plans">
+        <div className="vf-container vf-page-shell space-y-6 sm:space-y-8 animate-pulse" aria-label="Loading reading plans">
           <div className="space-y-2">
             <div className="h-3 w-28 rounded bg-[var(--vf-surface)]" />
             <div className="h-9 w-52 rounded-lg bg-[var(--vf-surface)]" />

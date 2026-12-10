@@ -1,6 +1,9 @@
 import { BIBLE_CHARACTERS } from "@/data/bibleCharacters";
 import { BIBLE_BOOK_GUIDES } from "@/data/bibleBooksGuide";
 import { NAMES_OF_GOD, TEN_COMMANDMENTS } from "@/data/discoverCollections";
+import { JESUS_I_AM_AND_TITLES, ARMOR_OF_GOD } from "@/data/bibleTheology";
+import { BIBLICAL_COVENANTS, SEVEN_LETTERS_REVELATION } from "@/data/bibleCovenantsAndProphecy";
+import { ISRAEL_FEASTS } from "@/data/bibleWorshipAndHistory";
 
 /**
  * Curated Verse Memorization Packs & Calm Recognition Quiz Generator.
@@ -64,12 +67,28 @@ export const MEMORY_PACKS = [
       endVerse: cmd.endVerse,
     })),
   },
+  {
+    id: "jesus-iam-armor",
+    title: 'Jesus "I AM", Beatitudes & Armor',
+    subtitle: "6 Foundational New Testament Pillars",
+    description: "Memorize Christ's 'I AM' promises alongside Sermon on the Mount blessings & spiritual armor.",
+    items: [
+      { id: "mem-iam-bread", badge: 'Bread of Life (John 6:35)', hint: "Whoever comes will never hunger...", bookId: "john", chapter: 6, verse: 35 },
+      { id: "mem-iam-way", badge: 'Way, Truth & Life (John 14:6)', hint: "No one comes to the Father...", bookId: "john", chapter: 14, verse: 6 },
+      { id: "mem-beat-3", badge: 'Poor in Spirit (Matt 5:3)', hint: "Theirs is the Kingdom of Heaven...", bookId: "matthew", chapter: 5, verse: 3 },
+      { id: "mem-gal522", badge: 'Fruit of the Spirit (Gal 5:22–23)', hint: "Love, joy, peace, patience...", bookId: "galatians", chapter: 5, verse: 22, endVerse: 23 },
+      { id: "mem-eph610", badge: 'Strong in the Lord (Eph 6:10–11)', hint: "Put on the whole armor of God...", bookId: "ephesians", chapter: 6, verse: 10, endVerse: 11 },
+      { id: "mem-heb416", badge: 'Throne of Grace (Heb 4:16)', hint: "Draw near with boldness...", bookId: "hebrews", chapter: 4, verse: 16 },
+    ],
+  },
 ];
 
 export const QUIZ_CATEGORIES = [
   { id: "mixed", label: "All Study Topics" },
   { id: "characters", label: "Bible Characters (96)" },
   { id: "names-of-god", label: "Names of the LORD" },
+  { id: "christ-armor", label: 'Jesus "I AM" & Armor' },
+  { id: "covenants-feasts", label: "Covenants, Feasts & Churches" },
   { id: "commandments", label: "Ten Commandments" },
   { id: "books", label: "66 Books Overview" },
 ];
@@ -191,6 +210,83 @@ export function buildRecognitionQuiz(category = "mixed", count = 5, roundNonce =
         options,
         explanation: `${prettyAnswer} — ${guide.christConnection}`,
         passageSpec: guide.goldenVerse,
+      });
+    }
+  }
+
+  if (category === "christ-armor" || category === "mixed") {
+    const iAmOnly = JESUS_I_AM_AND_TITLES.filter((x) => x.kind === "i-am");
+    for (let i = 0; i < Math.min(4, iAmOnly.length); i++) {
+      const item = iAmOnly[(i + roundNonce) % iAmOnly.length];
+      const distractors = buildDistractors(iAmOnly, item.title, (x) => x.title, 3, roundNonce + i);
+      const options = deterministicPick([item.title, ...distractors], 4, roundNonce + i * 17);
+      questions.push({
+        id: `q-iam-${item.id}`,
+        topic: 'Jesus "I AM" Statements',
+        prompt: `Which of Jesus' "I AM" sayings echoes: "${item.oldTestamentRoot}"?`,
+        answer: item.title,
+        options,
+        explanation: `${item.title} (${item.referenceLabel}): ${item.meaning}`,
+        passageSpec: item.passageSpec,
+      });
+    }
+    for (let i = 0; i < Math.min(3, ARMOR_OF_GOD.length); i++) {
+      const piece = ARMOR_OF_GOD[(i + roundNonce) % ARMOR_OF_GOD.length];
+      const distractors = buildDistractors(ARMOR_OF_GOD, piece.piece, (x) => x.piece, 3, roundNonce + i);
+      const options = deterministicPick([piece.piece, ...distractors], 4, roundNonce + i * 19);
+      questions.push({
+        id: `q-armor-${piece.id}`,
+        topic: "Armor of God",
+        prompt: `Which piece of spiritual armor serves this role: "${piece.soldierRole}"`,
+        answer: piece.piece,
+        options,
+        explanation: `${piece.piece} (${piece.reference}): ${piece.spiritualPractice}`,
+        passageSpec: piece.passageSpec,
+      });
+    }
+  }
+
+  if (category === "covenants-feasts" || category === "mixed") {
+    for (let i = 0; i < Math.min(3, BIBLICAL_COVENANTS.length); i++) {
+      const cov = BIBLICAL_COVENANTS[(i + roundNonce) % BIBLICAL_COVENANTS.length];
+      const distractors = buildDistractors(BIBLICAL_COVENANTS, cov.name, (x) => x.name, 3, roundNonce + i);
+      const options = deterministicPick([cov.name, ...distractors], 4, roundNonce + i * 21);
+      questions.push({
+        id: `q-cov-${cov.id}`,
+        topic: "Biblical Covenants",
+        prompt: `Which covenant carries this sign: "${cov.sign}"?`,
+        answer: cov.name,
+        options,
+        explanation: `${cov.name}: ${cov.christFulfillment}`,
+        passageSpec: cov.passageSpec,
+      });
+    }
+    for (let i = 0; i < Math.min(3, ISRAEL_FEASTS.length); i++) {
+      const feast = ISRAEL_FEASTS[(i + roundNonce) % ISRAEL_FEASTS.length];
+      const distractors = buildDistractors(ISRAEL_FEASTS, feast.name, (x) => x.name, 3, roundNonce + i);
+      const options = deterministicPick([feast.name, ...distractors], 4, roundNonce + i * 23);
+      questions.push({
+        id: `q-feast-${feast.order}`,
+        topic: "7 Feasts of Israel",
+        prompt: `Which feast in Leviticus 23 points directly to: "${feast.christFulfillment}"`,
+        answer: feast.name,
+        options,
+        explanation: `${feast.name} (${feast.timing}): ${feast.otMeaning}`,
+        passageSpec: feast.passageSpec,
+      });
+    }
+    for (let i = 0; i < Math.min(2, SEVEN_LETTERS_REVELATION.length); i++) {
+      const letter = SEVEN_LETTERS_REVELATION[(i + roundNonce) % SEVEN_LETTERS_REVELATION.length];
+      const distractors = buildDistractors(SEVEN_LETTERS_REVELATION, letter.city, (x) => x.city, 3, roundNonce + i);
+      const options = deterministicPick([letter.city, ...distractors], 4, roundNonce + i * 29);
+      questions.push({
+        id: `q-rev-${letter.city}`,
+        topic: "7 Churches of Revelation",
+        prompt: `Which Revelation 2–3 church received this message: "${letter.title}" (${letter.correction})?`,
+        answer: letter.city,
+        options,
+        explanation: `${letter.city}: Overcomer promise — ${letter.promise}`,
+        passageSpec: letter.passageSpec,
       });
     }
   }

@@ -128,7 +128,7 @@ export default function NamesOfGodSection({ variant = "discover" }) {
     <section
       id="names-of-god"
       aria-labelledby="names-of-god-heading"
-      className="rounded-3xl vf-card p-5 sm:p-8 space-y-5 scroll-mt-24 border border-[var(--vf-gold)]/40"
+      className="vf-section-auto rounded-3xl vf-card p-5 sm:p-8 space-y-5 scroll-mt-24 border border-[var(--vf-gold)]/40"
     >
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">

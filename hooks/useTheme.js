@@ -21,6 +21,10 @@ function getServerDarkSnapshot() {
 
 export function useTheme() {
   const { preferences, updatePreference, hydrated } = useReadingPreferences();
+  const safePreferences =
+    preferences && typeof preferences === "object" ? preferences : {};
+  const theme = safePreferences.theme || "light";
+
   const systemDark = useSyncExternalStore(
     subscribeSystemDark,
     getSystemDarkSnapshot,
@@ -28,13 +32,13 @@ export function useTheme() {
   );
 
   const resolvedTheme =
-    preferences.theme === "system"
+    theme === "system"
       ? systemDark
         ? "dark"
         : "light"
-      : preferences.theme;
+      : theme;
 
-  const rawSeason = preferences.seasonalTheme || "auto";
+  const rawSeason = safePreferences.seasonalTheme || "auto";
   const resolvedSeason =
     rawSeason === "christmas"
       ? "christmas"
@@ -81,7 +85,7 @@ export function useTheme() {
   }, [resolvedSeason, updatePreference]);
 
   return {
-    theme: preferences.theme,
+    theme,
     resolvedTheme,
     setTheme,
     toggleTheme,

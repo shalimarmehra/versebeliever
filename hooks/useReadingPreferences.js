@@ -66,34 +66,40 @@ function normalizePreferences(candidate, fallback) {
 }
 
 export function useReadingPreferences() {
-  const [preferences, setPreferences, { hydrated }] = useLocalStorageValue(
+  const [rawPreferences, setPreferences, { hydrated }] = useLocalStorageValue(
     STORAGE_KEYS.PREFERENCES,
     DEFAULT_PREFERENCES,
     normalizePreferences
   );
+  const preferences =
+    rawPreferences && typeof rawPreferences === "object"
+      ? rawPreferences
+      : DEFAULT_PREFERENCES;
 
   const updatePreference = useCallback(
     (key, value) => {
       setPreferences((prev) => {
+        const current =
+          prev && typeof prev === "object" ? prev : DEFAULT_PREFERENCES;
         if (key === "translation") {
           const resolved = resolveTranslationId(value, { fallbackToDefault: true });
-          return { ...prev, translation: resolved };
+          return { ...current, translation: resolved };
         }
         if (key === "dataSourceMode") {
           return {
-            ...prev,
+            ...current,
             dataSourceMode: value,
             onlineSourceEnabled: value !== "local",
           };
         }
         if (key === "onlineSourceEnabled") {
           return {
-            ...prev,
+            ...current,
             onlineSourceEnabled: Boolean(value),
             dataSourceMode: value ? "auto" : "local",
           };
         }
-        return { ...prev, [key]: value };
+        return { ...current, [key]: value };
       });
     },
     [setPreferences]
@@ -101,7 +107,11 @@ export function useReadingPreferences() {
 
   const updatePreferences = useCallback(
     (patch) => {
-      setPreferences((prev) => normalizePreferences({ ...prev, ...patch }, DEFAULT_PREFERENCES));
+      setPreferences((prev) => {
+        const current =
+          prev && typeof prev === "object" ? prev : DEFAULT_PREFERENCES;
+        return normalizePreferences({ ...current, ...patch }, DEFAULT_PREFERENCES);
+      });
     },
     [setPreferences]
   );

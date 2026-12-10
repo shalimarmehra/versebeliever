@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   BookOpen,
@@ -17,7 +18,11 @@ import {
 } from "@/data/bibleCharacters";
 import { formatVerseReference } from "@/lib/bible/bibleReferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
-import CharacterProfileModal from "@/components/discover/CharacterProfileModal";
+
+const CharacterProfileModal = dynamic(
+  () => import("@/components/discover/CharacterProfileModal"),
+  { ssr: false }
+);
 
 const FEATURED_GROUPS = [
   { id: "all", label: "Featured Spotlight" },
@@ -59,7 +64,7 @@ export default function BibleCharactersSection({ variant = "discover" }) {
     <section
       id="bible-characters"
       aria-labelledby="bible-characters-heading"
-      className="rounded-3xl vf-card p-5 sm:p-8 space-y-5 scroll-mt-24 border border-[var(--vf-gold)]/40"
+      className="vf-section-auto rounded-3xl vf-card p-5 sm:p-8 space-y-5 scroll-mt-24 border border-[var(--vf-gold)]/40"
     >
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -248,7 +253,7 @@ export default function BibleCharactersSection({ variant = "discover" }) {
         })}
       </div>
 
-      {hydrated && (
+      {hydrated && activeCharacterId && (
         <CharacterProfileModal
           characterId={activeCharacterId}
           onSelectCharacter={(nextId) => setActiveCharacterId(nextId)}
