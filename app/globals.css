@@ -177,6 +177,12 @@
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
+.font-scripture-hindi {
+  font-family: "Noto Serif Devanagari", "Noto Sans Devanagari", "Kohinoor Devanagari", "Devanagari Sangam MN", "Nirmala UI", system-ui, sans-serif;
+  line-height: 1.78;
+  text-wrap: pretty;
+}
+
 .font-serif-display {
   font-family: var(--font-newsreader), Georgia, serif;
   font-feature-settings: "kern" 1, "liga" 1;

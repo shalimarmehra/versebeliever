@@ -1,6 +1,6 @@
 "use client";
 
-import { Eye, Moon, Play, Pause, Sparkles, Sun, Wind } from "lucide-react";
+import { Eye, Languages, Moon, Play, Pause, Sparkles, Sun, Wind } from "lucide-react";
 import {
   VERIFIED_TRANSLATIONS,
   resolveTranslationId,
@@ -183,6 +183,28 @@ export default function MomentsAppearanceBody({
             <span>Stillness Breath Halo</span>
           </span>
           <span>{breathGuide ? "On" : "Off"}</span>
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={preferences.showHindiInMoments !== false}
+          onClick={() =>
+            updatePreference(
+              "showHindiInMoments",
+              preferences.showHindiInMoments === false
+            )
+          }
+          className={`w-full flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium transition-colors ${
+            preferences.showHindiInMoments !== false
+              ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)]/55 text-[var(--vf-text)]"
+              : "border-[var(--vf-border)] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Languages className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+            <span>Hindi Below English (हिन्दी)</span>
+          </span>
+          <span>{preferences.showHindiInMoments !== false ? "On" : "Off"}</span>
         </button>
 
         <button

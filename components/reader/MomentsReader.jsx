@@ -14,6 +14,7 @@ import {
   Highlighter,
   Image as ImageIcon,
   Info,
+  Languages,
   Link2,
   Loader2,
   Maximize2,
@@ -33,8 +34,19 @@ import {
   MOMENTS_FILTERS,
   generateShuffledMomentsBatch,
 } from "@/lib/bible/momentsFeed";
-import { loadPassage } from "@/lib/bible/bibleProvider";
-import { resolveTranslationId } from "@/lib/bible/bibleTranslations";
+import {
+  getPassageFromDataset,
+  loadPassage,
+} from "@/lib/bible/bibleProvider";
+import {
+  DEFAULT_TRANSLATION_ID,
+  HINDI_TRANSLATION_ID,
+  resolveTranslationId,
+} from "@/lib/bible/bibleTranslations";
+import {
+  formatHindiVerseReference,
+  getHindiBookName,
+} from "@/data/hindiBookNames";
 import { getCrossReferencesForVerse } from "@/data/crossReferences";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useBookmarks } from "@/hooks/useBookmarks";
@@ -87,11 +99,13 @@ export default function MomentsReader() {
   const [autoAdvanceMs, setAutoAdvanceMs] = useState(0); // 0 | 8000 | 15000
   const [breathGuide, setBreathGuide] = useState(false);
   const [heartBurst, setHeartBurst] = useState(null); // { slideId, nonce }
+  const [companionVerses, setCompanionVerses] = useState({});
 
   const feedRef = useRef(null);
   const appearanceRef = useRef(null);
   const mobileAppearanceRef = useRef(null);
   const hydratedSlidesRef = useRef(new Set());
+  const hydratedCompanionRef = useRef(new Set());
   const buildSavedSlidesRef = useRef(null);
   const buildLikedSlidesRef = useRef(null);
   const lastTapRef = useRef({ time: 0, slideId: null });
@@ -101,6 +115,9 @@ export default function MomentsReader() {
   const activeTxId = resolveTranslationId(preferences.translation, {
     fallbackToDefault: true,
   });
+  const showHindi = preferences.showHindiInMoments !== false;
+  const isPrimaryHindi = activeTxId === HINDI_TRANSLATION_ID;
+  const companionTxId = isPrimaryHindi ? DEFAULT_TRANSLATION_ID : HINDI_TRANSLATION_ID;
 
   const isFocus = Boolean(preferences.distractionFree);
   const speechSupported =
@@ -320,8 +337,18 @@ export default function MomentsReader() {
 
   const activeSlide = slides[activeIndex] || null;
   const nextSlide = slides[activeIndex + 1] || null;
+  const preloadSlide = slides[activeIndex + 2] || null;
+  const activeCoord = activeSlide
+    ? `${activeSlide.bookId}:${activeSlide.chapter}:${activeSlide.verse}`
+    : "";
+  const nextCoord = nextSlide
+    ? `${nextSlide.bookId}:${nextSlide.chapter}:${nextSlide.verse}`
+    : "";
+  const preloadCoord = preloadSlide
+    ? `${preloadSlide.bookId}:${preloadSlide.chapter}:${preloadSlide.verse}`
+    : "";
 
-  // Hydrate active and next Moments slide once per translation
+  // Hydrate active and next Moments slide once per primary translation
   useEffect(() => {
     const candidates = [activeSlide, nextSlide].filter((s) => {
       if (!s) return false;
@@ -366,6 +393,89 @@ export default function MomentsReader() {
       cancelled = true;
     };
   }, [activeSlide, activeTxId, nextSlide, preferences.dataSourceMode]);
+
+  // Hydrate companion Hindi (or English fallback) verses for non-bundled slides safely
+  useEffect(() => {
+    if (!showHindi) return undefined;
+
+    const coords = [activeCoord, nextCoord, preloadCoord].filter(Boolean);
+    const candidates = [];
+    const seen = new Set();
+
+    for (const coord of coords) {
+      if (seen.has(coord)) continue;
+      seen.add(coord);
+      const [bookId, chStr, vStr] = coord.split(":");
+      const key = `${companionTxId}:${coord}`;
+      if (hydratedCompanionRef.current.has(key)) continue;
+
+      const syncHit = getPassageFromDataset(
+        { bookId, chapter: Number(chStr), verse: Number(vStr) },
+        companionTxId,
+        { skipCustom: true }
+      );
+      if (syncHit?.verses?.[0]?.text) {
+        hydratedCompanionRef.current.add(key);
+        continue;
+      }
+      candidates.push({ bookId, chapter: Number(chStr), verse: Number(vStr), key });
+    }
+
+    if (candidates.length === 0) return undefined;
+
+    let cancelled = false;
+    let completed = false;
+    const requestedKeys = candidates.map((c) => c.key);
+    for (const key of requestedKeys) {
+      hydratedCompanionRef.current.add(key);
+    }
+
+    Promise.all(
+      candidates.map((c) =>
+        loadPassage(
+          { bookId: c.bookId, chapter: c.chapter, verse: c.verse },
+          {
+            translation: companionTxId,
+            sourceMode: preferences.dataSourceMode === "local" ? "local" : "auto",
+          }
+        ).then((res) => ({ key: c.key, res }))
+      )
+    ).then((results) => {
+      if (cancelled) return;
+      completed = true;
+      const patch = {};
+      for (const { key, res } of results) {
+        if (res?.status === "ok" && res.verses?.[0]?.text) {
+          patch[key] = {
+            status: "ok",
+            text: res.verses[0].text,
+            wordsOfJesus: Boolean(res.verses[0].wordsOfJesus),
+          };
+        } else {
+          patch[key] = { status: "unavailable" };
+        }
+      }
+      if (Object.keys(patch).length > 0) {
+        setCompanionVerses((prev) => ({ ...prev, ...patch }));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (!completed) {
+        for (const key of requestedKeys) {
+          hydratedCompanionRef.current.delete(key);
+        }
+      }
+    };
+  }, [
+    activeCoord,
+    companionTxId,
+    nextCoord,
+    preferences.dataSourceMode,
+    preloadCoord,
+    showHindi,
+  ]);
 
   const stepToIndex = useCallback(
     (nextIdx) => {
@@ -591,8 +701,34 @@ export default function MomentsReader() {
                 )}
               </div>
 
-              {/* Right Controls: Listen, Auto-Flow, Breath, Aa, Pure Focus (All Devices) */}
+              {/* Right Controls: Bilingual Hindi, Listen, Auto-Flow, Breath, Aa, Pure Focus */}
               <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0 relative">
+                <button
+                  type="button"
+                  aria-pressed={showHindi}
+                  onClick={() => {
+                    const nextVal = !showHindi;
+                    updatePreference("showHindiInMoments", nextVal);
+                    showToast(
+                      nextVal
+                        ? "Hindi below English enabled"
+                        : "English-only Moments active"
+                    );
+                  }}
+                  aria-label={
+                    showHindi ? "Hide Hindi verse below English" : "Show Hindi verse below English"
+                  }
+                  title={showHindi ? "Hindi + English active" : "Show Hindi below English"}
+                  className={`inline-flex h-9 items-center gap-1 rounded-full vf-glass px-2.5 sm:px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
+                    showHindi
+                      ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                      : "text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                  }`}
+                >
+                  <Languages className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0" />
+                  <span>हिन्दी</span>
+                </button>
+
                 {speechSupported && (
                   <button
                     type="button"
@@ -625,7 +761,7 @@ export default function MomentsReader() {
                   }
                   aria-label="Auto-Advance Meditation Flow"
                   title="Cycle Auto-Advance Flow (Off / 15s / 8s)"
-                  className={`inline-flex h-9 items-center gap-1 rounded-full vf-glass px-2.5 sm:px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
+                  className={`hidden sm:inline-flex h-9 items-center gap-1 rounded-full vf-glass px-2.5 sm:px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
                     autoAdvanceMs > 0
                       ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
                       : "text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
@@ -650,7 +786,7 @@ export default function MomentsReader() {
                   onClick={() => setBreathGuide((p) => !p)}
                   aria-label="Toggle stillness breath halo"
                   title="Stillness Breath Halo"
-                  className={`flex h-9 w-9 items-center justify-center rounded-full vf-glass shadow-[var(--vf-shadow-soft)] transition-colors ${
+                  className={`hidden sm:flex h-9 w-9 items-center justify-center rounded-full vf-glass shadow-[var(--vf-shadow-soft)] transition-colors ${
                     breathGuide
                       ? "border-[var(--vf-sage)] bg-[var(--vf-sage-soft)] text-[var(--vf-forest)]"
                       : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
@@ -664,10 +800,16 @@ export default function MomentsReader() {
                     type="button"
                     onClick={() => setShowAppearance((p) => !p)}
                     aria-label="Typography and focus controls"
-                    className="flex h-9 w-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-full vf-glass text-xs font-medium text-[var(--vf-text)] shadow-[var(--vf-shadow-soft)] hover:border-[var(--vf-gold)]"
+                    className="relative flex h-9 w-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-full vf-glass text-xs font-medium text-[var(--vf-text)] shadow-[var(--vf-shadow-soft)] hover:border-[var(--vf-gold)]"
                   >
                     <Type className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">Aa</span>
+                    {(autoAdvanceMs > 0 || breathGuide) && (
+                      <span
+                        aria-hidden="true"
+                        className="sm:hidden absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--vf-gold)]"
+                      />
+                    )}
                   </button>
 
                   {showAppearance && (
@@ -946,9 +1088,45 @@ export default function MomentsReader() {
               slide.verse
             );
             const isLongVerse = slide.text.length > 220;
-            const computedSize = isLongVerse
+            const computedSize = showHindi
+              ? isLongVerse
+                ? Math.max(15, preferences.fontSize - 1)
+                : Math.min(26, preferences.fontSize + (isFocus ? 3 : 2))
+              : isLongVerse
               ? Math.max(17, preferences.fontSize + 1)
               : Math.min(34, preferences.fontSize + (isFocus ? 8 : 6));
+            const hindiSize = Math.max(15, Math.round(computedSize * 0.9));
+            const companionKey = `${companionTxId}:${slide.bookId}:${slide.chapter}:${slide.verse}`;
+            const syncCompanion = showHindi
+              ? getPassageFromDataset(
+                  { bookId: slide.bookId, chapter: slide.chapter, verse: slide.verse },
+                  companionTxId,
+                  { skipCustom: true }
+                )
+              : null;
+            const companionEntry = showHindi
+              ? companionVerses[companionKey] ||
+                (syncCompanion?.verses?.[0]?.text
+                  ? {
+                      status: "ok",
+                      text: syncCompanion.verses[0].text,
+                      wordsOfJesus: Boolean(syncCompanion.verses[0].wordsOfJesus),
+                    }
+                  : null)
+              : null;
+            const hindiBook = getHindiBookName(slide.bookId);
+            const hindiRef = formatHindiVerseReference(
+              slide.bookId,
+              slide.chapter,
+              slide.verse
+            );
+            const bilingualText = companionEntry?.text
+              ? `"${slide.text}" — ${slide.reference} (${slide.translation})\n\n"${companionEntry.text}" — ${
+                  isPrimaryHindi
+                    ? `${slide.reference} (WEB)`
+                    : `${hindiRef} (IRV)`
+                }`
+              : `"${slide.text}" — ${slide.reference} (${slide.translation})`;
             const glowIdx = ((slide.bookOrder || 1) + slide.chapter + slide.verse) % AMBIENT_GLOWS.length;
             const isAdventSlide = slide.categoryLabel === "Advent & Christmas";
             const isJesusWords = showRedLetter && Boolean(slide.wordsOfJesus);
@@ -1028,36 +1206,123 @@ export default function MomentsReader() {
                       </div>
                     )}
 
-                    {/* Scripture Quote */}
+                    {/* Scripture Quote (Primary + Bilingual Companion Below) */}
                     <div
-                      className={`w-full max-h-[54vh] overflow-y-auto vf-no-scrollbar rounded-3xl px-1 sm:px-3 py-1 transition-colors touch-manipulation ${
-                        highlight ? `hl-${highlight.color} px-4 py-3.5 sm:px-6 sm:py-5` : ""
-                      }`}
+                      className={`w-full overflow-y-auto vf-no-scrollbar rounded-3xl px-1 sm:px-3 py-1 transition-colors touch-manipulation ${
+                        showHindi
+                          ? isFocus
+                            ? "max-h-[58dvh] sm:max-h-[64dvh]"
+                            : "max-h-[48dvh] sm:max-h-[54dvh] md:max-h-[58dvh]"
+                          : "max-h-[54vh]"
+                      } ${highlight ? `hl-${highlight.color} px-4 py-3.5 sm:px-6 sm:py-5` : ""}`}
                     >
                       <blockquote
-                        className={`${fontClass} vf-scripture-body leading-[1.64] tracking-[-0.01em] ${
+                        lang={isPrimaryHindi ? "hi" : "en"}
+                        className={`${
+                          isPrimaryHindi ? "font-scripture-hindi" : fontClass
+                        } vf-scripture-body leading-[1.6] tracking-[-0.01em] ${
                           isJesusWords ? "vf-jesus-words" : "text-[var(--vf-text)]"
                         }`}
                         style={{ fontSize: `${computedSize}px` }}
                       >
                         &ldquo;{slide.text}&rdquo;
                       </blockquote>
+
+                      {showHindi && (
+                        <div className="mt-3 sm:mt-4">
+                          <div className="mb-2.5 sm:mb-3 flex items-center md:justify-center gap-2.5">
+                            <span className="h-px w-6 sm:w-10 bg-[var(--vf-gold)]/45 shrink-0" />
+                            <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--vf-gold)]">
+                              {isPrimaryHindi ? "English · WEB" : "हिन्दी · IRV"}
+                            </span>
+                            <span className="h-px flex-1 md:flex-none md:w-10 bg-[var(--vf-border-strong)]/60" />
+                          </div>
+
+                          {companionEntry?.status === "ok" && companionEntry.text ? (
+                            <blockquote
+                              lang={isPrimaryHindi ? "en" : "hi"}
+                              className={`vf-animate-fade ${
+                                isPrimaryHindi ? fontClass : "font-scripture-hindi"
+                              } ${
+                                showRedLetter && companionEntry.wordsOfJesus
+                                  ? "vf-jesus-words"
+                                  : "text-[var(--vf-text-soft)]"
+                              }`}
+                              style={{ fontSize: `${hindiSize}px` }}
+                            >
+                              &ldquo;{companionEntry.text}&rdquo;
+                            </blockquote>
+                          ) : companionEntry?.status === "unavailable" ? (
+                            <p className="text-xs italic text-[var(--vf-muted)]">
+                              {isPrimaryHindi
+                                ? "English verse loads when online."
+                                : "हिन्दी वचन ऑनलाइन होने पर लोड होगा।"}
+                            </p>
+                          ) : (
+                            <div
+                              aria-hidden="true"
+                              className="space-y-2 py-1 md:mx-auto max-w-md animate-pulse"
+                            >
+                              <div className="h-3.5 w-full rounded-full bg-[var(--vf-border-strong)]/40" />
+                              <div className="h-3.5 w-4/5 md:mx-auto rounded-full bg-[var(--vf-border-strong)]/30" />
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    {/* Reference + Attribution */}
-                    <div className="mt-5 sm:mt-6 flex flex-wrap items-center md:justify-center gap-2.5 sm:gap-3">
-                      <span className="h-px w-8 bg-[var(--vf-gold)]" />
-                      <cite className="not-italic text-xs sm:text-sm font-semibold uppercase tracking-[0.14em] text-[var(--vf-forest)]">
-                        {slide.reference} · {slide.translation}
-                      </cite>
+                    {/* Reference + Attribution (English + Hindi Book Name) */}
+                    <div className="mt-4 sm:mt-5 flex flex-wrap items-center md:justify-center gap-x-2.5 gap-y-1.5">
+                      <span className="h-px w-5 sm:w-8 bg-[var(--vf-gold)] shrink-0" />
+                      {isPrimaryHindi ? (
+                        <>
+                          {hindiRef && (
+                            <cite
+                              lang="hi"
+                              className="not-italic font-scripture-hindi text-xs sm:text-sm font-semibold text-[var(--vf-forest)]"
+                            >
+                              {hindiRef} · IRV
+                            </cite>
+                          )}
+                          {showHindi && (
+                            <>
+                              <span aria-hidden="true" className="text-xs text-[var(--vf-gold)]">
+                                •
+                              </span>
+                              <span className="text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-[var(--vf-text)]/85">
+                                {slide.reference} · WEB
+                              </span>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <cite className="not-italic text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-[var(--vf-forest)]">
+                            {slide.reference} · {slide.translation}
+                          </cite>
+                          {showHindi && hindiRef && (
+                            <>
+                              <span aria-hidden="true" className="text-xs text-[var(--vf-gold)]">
+                                •
+                              </span>
+                              <span
+                                lang="hi"
+                                className="font-scripture-hindi text-xs sm:text-sm font-semibold text-[var(--vf-text)]/90"
+                              >
+                                {hindiRef} · हिन्दी
+                              </span>
+                            </>
+                          )}
+                        </>
+                      )}
                       {isFocus && liked && (
                         <Heart
                           aria-label="Liked verse"
-                          className="h-3.5 w-3.5 text-[var(--vf-crimson)]"
+                          className="h-3.5 w-3.5 text-[var(--vf-crimson)] shrink-0"
                           fill="currentColor"
                         />
                       )}
-                      <span className="hidden md:inline-block h-px w-8 bg-[var(--vf-gold)]" />
+                      <span className="hidden md:inline-block h-px w-8 bg-[var(--vf-gold)] shrink-0" />
                     </div>
 
                     {/* Quick Study Badges (hidden in Pure Focus) */}
@@ -1070,9 +1335,10 @@ export default function MomentsReader() {
                           href={`/read?book=${slide.bookId}&chapter=${slide.chapter}&verse=${slide.verse}`}
                           className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)]/90 px-4 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.98] transition-all"
                         >
-                          <BookOpen className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
+                          <BookOpen className="h-3.5 w-3.5 text-[var(--vf-sage)] shrink-0" />
                           <span>
                             Read {slide.bookName} {slide.chapter}
+                            {showHindi && hindiBook.name ? ` · ${hindiBook.name}` : ""}
                           </span>
                         </Link>
 
@@ -1233,10 +1499,12 @@ export default function MomentsReader() {
                       icon={Copy}
                       label="Copy"
                       onClick={async () => {
-                        await copyToClipboard(
-                          `"${slide.text}" — ${slide.reference} (${slide.translation})`
+                        await copyToClipboard(bilingualText);
+                        showToast(
+                          showHindi && companionEntry?.text
+                            ? `Copied ${slide.reference} (EN + HI)`
+                            : `Copied ${slide.reference}`
                         );
-                        showToast(`Copied ${slide.reference}`);
                       }}
                     />
 
@@ -1246,7 +1514,7 @@ export default function MomentsReader() {
                       onClick={async () => {
                         const res = await shareContent({
                           title: slide.reference,
-                          text: `"${slide.text}" — ${slide.reference} (${slide.translation})`,
+                          text: bilingualText,
                         });
                         if (res.ok && res.method === "clipboard") {
                           showToast(`Copied ${slide.reference} to share`);
