@@ -1,7 +1,7 @@
 {
   "name": "VerseBeliever — Serene Scripture Reading",
   "short_name": "VerseBeliever",
-  "description": "A peaceful digital Bible reader with continuous scrolling, offline chapter caching, and local-first personal study tools.",
+  "description": "Peaceful bilingual Bible reader (English & Hindi), continuous chapters, Scripture Moments, competition prep, and offline study tools.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8f6f0",
@@ -10,12 +10,36 @@
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Bible Chapters",
+      "short_name": "Chapters",
+      "url": "/read"
+    },
+    {
+      "name": "Scripture Moments",
+      "short_name": "Moments",
+      "url": "/moments"
+    },
+    {
+      "name": "Verse Competition",
+      "short_name": "Competition",
+      "url": "/competition"
+    },
+    {
+      "name": "Saved & Liked",
+      "short_name": "Library",
+      "url": "/bookmarks"
     }
   ]
 }

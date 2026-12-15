@@ -7,8 +7,10 @@ import {
   Bookmark,
   Copy,
   FolderPlus,
+  Heart,
   Highlighter,
   Image as ImageIcon,
+  Layers,
   NotebookPen,
   Plus,
   Search,
@@ -18,8 +20,11 @@ import {
 } from "lucide-react";
 import { useBookmarks } from "@/hooks/useBookmarks";
 import { HIGHLIGHT_COLORS, useHighlights } from "@/hooks/useHighlights";
+import { useMomentLikes } from "@/hooks/useMomentLikes";
 import { useNotes } from "@/hooks/useNotes";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
+import { getHindiBookName } from "@/data/hindiBookNames";
 import { copyToClipboard } from "@/lib/utils/share";
 import { formatRelativeDate } from "@/lib/utils/verseKey";
 
@@ -36,10 +41,11 @@ export default function BookmarksPage() {
     hydrated,
   } = useBookmarks();
   const { highlightsList, setHighlight, removeHighlight } = useHighlights();
+  const { likedMoments, toggleLike } = useMomentLikes();
   const { getNotesForVerse } = useNotes();
   const { openNoteModal, openVerseCardModal, showToast } = useAppShell();
 
-  const [activeTab, setActiveTab] = useState("bookmarks"); // "bookmarks" | "highlights"
+  const [activeTab, setActiveTab] = useState("bookmarks"); // "bookmarks" | "highlights" | "liked"
   const [selectedCollection, setSelectedCollection] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("newest"); // "newest" | "oldest" | "biblical"
@@ -56,7 +62,8 @@ export default function BookmarksPage() {
         return false;
       }
       if (!q) return true;
-      const hay = `${b.reference} ${b.text} ${(b.labels || []).join(" ")}`.toLowerCase();
+      const hiName = getHindiBookName(b.bookId)?.name || "";
+      const hay = `${b.reference} ${hiName} ${b.text} ${(b.labels || []).join(" ")}`.toLowerCase();
       return hay.includes(q);
     });
 
@@ -80,9 +87,21 @@ export default function BookmarksPage() {
     return highlightsList.filter((h) => {
       if (hlColorFilter !== "all" && h.color !== hlColorFilter) return false;
       if (!q) return true;
-      return `${h.reference} ${h.text}`.toLowerCase().includes(q);
+      const hiName = getHindiBookName(h.bookId)?.name || "";
+      return `${h.reference} ${hiName} ${h.text}`.toLowerCase().includes(q);
     });
   }, [highlightsList, hlColorFilter, searchQuery]);
+
+  const filteredLiked = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return likedMoments;
+    return likedMoments.filter((item) => {
+      const hiName = getHindiBookName(item.bookId)?.name || "";
+      return `${item.reference} ${hiName} ${item.text || ""} ${item.categoryLabel || ""}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [likedMoments, searchQuery]);
 
   const handleCreateCollection = (e) => {
     e.preventDefault();
@@ -116,32 +135,45 @@ export default function BookmarksPage() {
             Personal Library
           </p>
           <h1 className="font-serif-display text-3xl sm:text-4xl font-medium text-[var(--vf-text)] mt-1">
-            Bookmarks & Highlights
+            Bookmarks, Liked &amp; Highlights
           </h1>
           <p className="text-sm text-[var(--vf-muted)] mt-1">
-            Organize saved verses into meaningful collections and revisit highlighted passages.
+            Organize saved verses, revisit Liked Moments, and browse highlighted passages in English &amp; हिन्दी.
           </p>
         </div>
 
-        <div className="grid grid-cols-2 w-full sm:inline-flex sm:w-auto items-center rounded-full bg-[var(--vf-surface)] p-1 border border-[var(--vf-border)]">
+        <div className="grid grid-cols-3 w-full sm:inline-flex sm:w-auto items-center rounded-full bg-[var(--vf-surface)] p-1 border border-[var(--vf-border)]">
           <button
             type="button"
             aria-pressed={activeTab === "bookmarks"}
             onClick={() => setActiveTab("bookmarks")}
-            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-full px-2.5 sm:px-4 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "bookmarks"
                 ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
                 : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
             }`}
           >
             <Bookmark className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">Bookmarks ({bookmarks.length})</span>
+            <span className="truncate">Saved ({bookmarks.length})</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === "liked"}
+            onClick={() => setActiveTab("liked")}
+            className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-full px-2.5 sm:px-4 py-1.5 text-xs font-medium transition-colors ${
+              activeTab === "liked"
+                ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
+                : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+            }`}
+          >
+            <Heart className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Liked ({likedMoments.length})</span>
           </button>
           <button
             type="button"
             aria-pressed={activeTab === "highlights"}
             onClick={() => setActiveTab("highlights")}
-            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex min-h-[38px] items-center justify-center gap-1 rounded-full px-2.5 sm:px-4 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "highlights"
                 ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
                 : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
@@ -164,7 +196,9 @@ export default function BookmarksPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
                 activeTab === "bookmarks"
-                  ? "Search saved verses, references, or labels..."
+                  ? "Search saved verses, Hindi/English references, or labels..."
+                  : activeTab === "liked"
+                  ? "Search liked verses in English or Hindi..."
                   : "Search highlighted verses..."
               }
               aria-label="Search saved verses"
@@ -363,9 +397,12 @@ export default function BookmarksPage() {
                     <div className="flex items-center gap-2.5">
                       <Link
                         href={`/read?book=${bm.bookId}&chapter=${bm.chapter}&verse=${bm.verse}`}
-                        className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--vf-forest)] hover:underline"
+                        className="inline-flex flex-wrap items-center gap-1 text-sm font-semibold text-[var(--vf-forest)] hover:underline"
                       >
-                        {bm.reference} ({bm.translation || "WEB"})
+                        <span>
+                          {bm.reference} ({bm.translation || "WEB"})
+                        </span>
+                        <HindiReferenceTag bookId={bm.bookId} chapter={bm.chapter} verse={bm.verse} />
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
                       <span className="text-xs text-[var(--vf-muted)]">
@@ -395,6 +432,14 @@ export default function BookmarksPage() {
                   <p className="font-scripture-newsreader text-lg leading-relaxed text-[var(--vf-text)]">
                     &ldquo;{bm.text}&rdquo;
                   </p>
+
+                  <HindiCompanionBlock
+                    bookId={bm.bookId}
+                    chapter={bm.chapter}
+                    verse={bm.verse}
+                    primaryTranslationId={bm.translationId || bm.translation}
+                    showReference={false}
+                  />
 
                   {/* Personal Labels & Actions */}
                   <div className="pt-3 border-t border-[var(--vf-border)] flex flex-wrap items-center justify-between gap-3">
@@ -496,6 +541,9 @@ export default function BookmarksPage() {
                             [
                               {
                                 key: bm.id,
+                                bookId: bm.bookId,
+                                chapter: bm.chapter,
+                                verse: bm.verse,
                                 text: bm.text,
                                 reference: bm.reference,
                                 translation: bm.translation || "WEB",
@@ -524,6 +572,181 @@ export default function BookmarksPage() {
                   </div>
                 </article>
               ))}
+            </div>
+          )}
+        </>
+      ) : activeTab === "liked" ? (
+        /* Liked Moments Tab */
+        <>
+          {filteredLiked.length === 0 ? (
+            <div className="rounded-3xl vf-card p-10 text-center space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--vf-crimson-soft)] text-[var(--vf-crimson)]">
+                <Heart className="h-5 w-5" />
+              </div>
+              <h2 className="font-serif-display text-2xl font-medium text-[var(--vf-text)]">
+                {likedMoments.length === 0 ? "No liked verses yet" : "No matching liked verses"}
+              </h2>
+              <p className="text-sm text-[var(--vf-muted)] max-w-md mx-auto">
+                Double-tap any verse or tap the Heart button on Moments to keep your favorite verses here with English &amp; हिन्दी.
+              </p>
+              <Link
+                href="/moments"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-5 py-2 text-xs font-medium hover:opacity-95 transition-opacity"
+              >
+                <Layers className="h-3.5 w-3.5" />
+                Explore Moments
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4">
+              {filteredLiked.map((item) => {
+                const verseKey =
+                  item.key ||
+                  `${item.translationId || "ENGWEBP"}:${item.bookId}:${item.chapter}:${item.verse}`;
+                const saved = isBookmarked(verseKey);
+                return (
+                  <article
+                    key={item.id || verseKey}
+                    className="rounded-3xl vf-card p-5 sm:p-6 space-y-4 border border-[var(--vf-border)]"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/read?book=${item.bookId}&chapter=${item.chapter}&verse=${item.verse}`}
+                          className="inline-flex flex-wrap items-center gap-1 text-sm font-semibold text-[var(--vf-forest)] hover:underline"
+                        >
+                          <span>
+                            {item.reference} ({item.translation || "WEB"})
+                          </span>
+                          <HindiReferenceTag
+                            bookId={item.bookId}
+                            chapter={item.chapter}
+                            verse={item.verse}
+                          />
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                        {item.categoryLabel && (
+                          <span className="rounded-full bg-[var(--vf-gold-soft)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--vf-text)]">
+                            {item.categoryLabel}
+                          </span>
+                        )}
+                      </div>
+
+                      {item.likedAt && (
+                        <span className="text-xs text-[var(--vf-muted)]">
+                          Liked {formatRelativeDate(item.likedAt)}
+                        </span>
+                      )}
+                    </div>
+
+                    {item.text && (
+                      <p className="font-scripture-newsreader text-lg leading-relaxed text-[var(--vf-text)]">
+                        &ldquo;{item.text}&rdquo;
+                      </p>
+                    )}
+
+                    <HindiCompanionBlock
+                      bookId={item.bookId}
+                      chapter={item.chapter}
+                      verse={item.verse}
+                      primaryTranslationId={item.translationId || item.translation}
+                      showReference={false}
+                    />
+
+                    <div className="pt-3 border-t border-[var(--vf-border)] flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Link
+                          href={`/moments?book=${item.bookId}&chapter=${item.chapter}&verse=${item.verse}`}
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--vf-border)] px-3 py-1.5 text-xs text-[var(--vf-text-soft)] hover:border-[var(--vf-gold)]"
+                        >
+                          <Layers className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+                          <span>Open in Moments</span>
+                        </Link>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nowSaved = toggleBookmark(
+                              {
+                                key: verseKey,
+                                translation: item.translation || "WEB",
+                                bookId: item.bookId,
+                                bookName: item.bookName,
+                                bookOrder: item.bookOrder || 0,
+                                chapter: item.chapter,
+                                verse: item.verse,
+                                text: item.text || "",
+                                reference: item.reference,
+                              },
+                              { collectionId: "favorites" }
+                            );
+                            showToast(nowSaved ? `Bookmarked ${item.reference}` : "Bookmark removed");
+                          }}
+                          className={`inline-flex min-h-[36px] items-center gap-1 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                            saved
+                              ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)] font-medium"
+                              : "border-[var(--vf-border)] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                          }`}
+                        >
+                          <Bookmark
+                            className="h-3.5 w-3.5 text-[var(--vf-gold)]"
+                            fill={saved ? "currentColor" : "none"}
+                          />
+                          <span>{saved ? "Saved" : "Save"}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await copyToClipboard(`"${item.text || ""}" — ${item.reference}`);
+                            showToast(`Copied ${item.reference}`);
+                          }}
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--vf-border)] px-3 py-1.5 text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Copy</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openVerseCardModal(
+                              [
+                                {
+                                  key: verseKey,
+                                  bookId: item.bookId,
+                                  chapter: item.chapter,
+                                  verse: item.verse,
+                                  text: item.text || "",
+                                  reference: item.reference,
+                                  translation: item.translation || "WEB",
+                                },
+                              ],
+                              item.reference
+                            )
+                          }
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--vf-border)] px-3 py-1.5 text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                        >
+                          <ImageIcon className="h-3.5 w-3.5" />
+                          <span>Card</span>
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleLike(item);
+                          showToast(`Removed heart from ${item.reference}`);
+                        }}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--vf-crimson)]/35 bg-[var(--vf-crimson-soft)] px-3 py-1.5 text-xs font-medium text-[var(--vf-crimson)] hover:opacity-90"
+                      >
+                        <Heart className="h-3.5 w-3.5" fill="currentColor" />
+                        <span>Liked</span>
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </>
@@ -593,9 +816,10 @@ export default function BookmarksPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link
                       href={`/read?book=${hl.bookId}&chapter=${hl.chapter}&verse=${hl.verse}`}
-                      className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--vf-forest)] hover:underline"
+                      className="inline-flex flex-wrap items-center gap-1 text-sm font-semibold text-[var(--vf-forest)] hover:underline"
                     >
-                      {hl.reference}
+                      <span>{hl.reference}</span>
+                      <HindiReferenceTag bookId={hl.bookId} chapter={hl.chapter} verse={hl.verse} />
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
 
@@ -646,6 +870,13 @@ export default function BookmarksPage() {
                   <p className="font-scripture-newsreader text-lg leading-relaxed text-[var(--vf-text)]">
                     {hl.text}
                   </p>
+                  <HindiCompanionBlock
+                    bookId={hl.bookId}
+                    chapter={hl.chapter}
+                    verse={hl.verse}
+                    primaryTranslationId={hl.translation}
+                    showReference={false}
+                  />
                   <div className="pt-2 border-t border-[var(--vf-border)]/70 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <button
@@ -727,6 +958,9 @@ export default function BookmarksPage() {
                             [
                               {
                                 key: hl.verseKey,
+                                bookId: hl.bookId,
+                                chapter: hl.chapter,
+                                verse: hl.verse,
                                 text: hl.text,
                                 reference: hl.reference,
                                 translation: hl.translation || "WEB",

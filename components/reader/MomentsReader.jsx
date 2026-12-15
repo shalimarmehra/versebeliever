@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import {
   Bookmark,
@@ -75,7 +76,21 @@ const AMBIENT_GLOWS = [
   "radial-gradient(circle at 24% 24%, var(--vf-gold-soft), transparent 56%)",
 ];
 
+const VALID_MOMENTS_FILTER_IDS = new Set([
+  ...MOMENTS_FILTERS.map((f) => f.id),
+  "saved",
+  "liked",
+]);
+
 export default function MomentsReader() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[var(--vf-bg)]" />}>
+      <MomentsReaderInner />
+    </Suspense>
+  );
+}
+
+function MomentsReaderInner() {
   const { preferences, updatePreference } = useReadingPreferences();
   const { theme, setTheme } = useTheme();
   const { bookmarks, isBookmarked, addBookmark, removeBookmark } = useBookmarks();
@@ -85,7 +100,26 @@ export default function MomentsReader() {
   const hydrated = useIsHydrated();
   const { openNoteModal, openVerseCardModal, showToast } = useAppShell();
 
-  const [filterId, setFilterId] = useState("featured");
+  const searchParams = useSearchParams();
+  const rawUrlFilter = searchParams.get("filter");
+  const activeUrlFilter =
+    rawUrlFilter && VALID_MOMENTS_FILTER_IDS.has(rawUrlFilter)
+      ? rawUrlFilter
+      : null;
+  const [filterOverride, setFilterOverride] = useState({
+    urlFilter: null,
+    filterId: null,
+  });
+  const filterId =
+    filterOverride.urlFilter === activeUrlFilter && filterOverride.filterId
+      ? filterOverride.filterId
+      : activeUrlFilter ?? "featured";
+  const setFilterId = useCallback(
+    (nextId) => {
+      setFilterOverride({ urlFilter: activeUrlFilter, filterId: nextId });
+    },
+    [activeUrlFilter]
+  );
   const [slides, setSlides] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [showAppearance, setShowAppearance] = useState(false);
@@ -425,9 +459,10 @@ export default function MomentsReader() {
 
     let cancelled = false;
     let completed = false;
+    const hydratedMap = hydratedCompanionRef.current;
     const requestedKeys = candidates.map((c) => c.key);
     for (const key of requestedKeys) {
-      hydratedCompanionRef.current.add(key);
+      hydratedMap.add(key);
     }
 
     Promise.all(
@@ -464,7 +499,7 @@ export default function MomentsReader() {
       cancelled = true;
       if (!completed) {
         for (const key of requestedKeys) {
-          hydratedCompanionRef.current.delete(key);
+          hydratedMap.delete(key);
         }
       }
     };

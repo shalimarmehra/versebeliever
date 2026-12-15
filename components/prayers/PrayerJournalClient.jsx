@@ -13,10 +13,12 @@ import {
   Trash2,
 } from "lucide-react";
 import { NAMES_OF_GOD } from "@/data/discoverCollections";
+import { JESUS_PRAYER_TITLES } from "@/data/jesusGloryData";
 import { parseScriptureReference, formatVerseReference } from "@/lib/bible/bibleReferences";
 import { usePrayers } from "@/hooks/usePrayers";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 import { formatRelativeDate } from "@/lib/utils/verseKey";
 
 const PRAYER_TABS = [
@@ -221,6 +223,28 @@ export default function PrayerJournalClient() {
           </div>
 
           <div className="space-y-1.5">
+            <span className="block text-xs font-medium text-[var(--vf-muted)]">
+              Pray in the Name of Jesus (His Titles &amp; Promises)
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {JESUS_PRAYER_TITLES.map((jt) => (
+                <button
+                  key={jt.id}
+                  type="button"
+                  onClick={() => {
+                    setVerseInput(jt.anchorRef);
+                    if (!title.trim()) setTitle(`Prayer to ${jt.name}`);
+                  }}
+                  title={jt.meaning}
+                  className="rounded-full border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/45 px-2.5 py-1 text-[11px] font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+                >
+                  {jt.name} · {jt.anchorRef}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
             <label htmlFor="prayer-verse" className="block text-xs font-medium text-[var(--vf-muted)]">
               Anchor Scripture Reference (optional)
             </label>
@@ -385,14 +409,29 @@ export default function PrayerJournalClient() {
                       </div>
                     )}
 
+                    {item.bookId && (
+                      <HindiCompanionBlock
+                        bookId={item.bookId}
+                        chapter={item.chapter || 1}
+                        verse={item.verse || 1}
+                        showReference={false}
+                        compact
+                      />
+                    )}
+
                     <div className="pt-2.5 border-t border-[var(--vf-border)] flex flex-wrap items-center justify-between gap-2">
                       {item.bookId ? (
                         <Link
                           href={`/read?book=${item.bookId}&chapter=${item.chapter}&verse=${item.verse || 1}`}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--vf-forest)] hover:underline"
+                          className="inline-flex flex-wrap items-center gap-1 text-xs font-medium text-[var(--vf-forest)] hover:underline"
                         >
                           <BookOpen className="h-3.5 w-3.5" />
                           <span>{item.anchorRef || "Open Anchor Verse"}</span>
+                          <HindiReferenceTag
+                            bookId={item.bookId}
+                            chapter={item.chapter || 1}
+                            verse={item.verse || 1}
+                          />
                         </Link>
                       ) : (
                         <span className="text-[11px] text-[var(--vf-muted)]">Stored privately</span>

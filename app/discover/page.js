@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import DailyVerseCard from "@/components/discover/DailyVerseCard";
 import NativityStorySection from "@/components/discover/NativityStorySection";
+import ExaltJesusSection from "@/components/discover/ExaltJesusSection";
 import NamesOfGodSection from "@/components/discover/NamesOfGodSection";
 import BibleCharactersSection from "@/components/discover/BibleCharactersSection";
 import SanctuaryToolsStrip from "@/components/discover/SanctuaryToolsStrip";
@@ -30,6 +31,7 @@ import { useBookmarks } from "@/hooks/useBookmarks";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 import { copyToClipboard } from "@/lib/utils/share";
 
 export default function DiscoverPage() {
@@ -160,6 +162,9 @@ export default function DiscoverPage() {
       {/* Daily Scripture */}
       <DailyVerseCard />
 
+      {/* The Name Above Every Name & Cross / Resurrection */}
+      <ExaltJesusSection variant="discover" />
+
       {/* Names of the LORD Quick Study & Recall */}
       <NamesOfGodSection variant="discover" />
 
@@ -239,9 +244,20 @@ export default function DiscoverPage() {
                 </h3>
                 <p className="text-xs text-[var(--vf-muted)] mt-1">{item.description}</p>
                 {item.resolved && (
-                  <blockquote className="mt-4 font-scripture-newsreader text-base leading-relaxed text-[var(--vf-text)]">
-                    &ldquo;{item.resolved.text}&rdquo;
-                  </blockquote>
+                  <div className="mt-4 space-y-2">
+                    <blockquote className="font-scripture-newsreader text-base leading-relaxed text-[var(--vf-text)]">
+                      &ldquo;{item.resolved.text}&rdquo;
+                    </blockquote>
+                    <HindiCompanionBlock
+                      bookId={item.passage.bookId}
+                      chapter={item.passage.chapter}
+                      verse={item.passage.verse}
+                      endVerse={item.passage.endVerse}
+                      primaryTranslationId={activeTxId}
+                      showReference={false}
+                      compact
+                    />
+                  </div>
                 )}
               </div>
 
@@ -249,6 +265,12 @@ export default function DiscoverPage() {
                 <div className="pt-3 border-t border-[var(--vf-border)] flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--vf-forest)]">
                     {item.resolved.reference}
+                    <HindiReferenceTag
+                      bookId={item.passage.bookId}
+                      chapter={item.passage.chapter}
+                      verse={item.passage.verse}
+                      endVerse={item.passage.endVerse}
+                    />
                   </span>
                   <Link
                     href={`/read?book=${item.chapterLink.bookId}&chapter=${item.chapterLink.chapter}&verse=${item.passage.verse}`}
@@ -292,11 +314,20 @@ export default function DiscoverPage() {
                     </span>
                     <span className="text-xs font-semibold text-[var(--vf-forest)]">
                       {passage.reference}
+                      <HindiReferenceTag bookId={bookId} chapter={chapter} verse={verse} />
                     </span>
                   </div>
                   <p className="font-scripture-newsreader text-base sm:text-lg leading-relaxed text-[var(--vf-text)]">
                     &ldquo;{passage.text}&rdquo;
                   </p>
+                  <HindiCompanionBlock
+                    bookId={bookId}
+                    chapter={chapter}
+                    verse={verse}
+                    primaryTranslationId={activeTxId}
+                    showReference={false}
+                    compact
+                  />
                 </div>
 
                 <div className="pt-3 border-t border-[var(--vf-border)] flex flex-wrap items-center justify-between gap-2">
@@ -423,12 +454,23 @@ export default function DiscoverPage() {
                     key={passage.reference}
                     className="rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/60 p-4 flex flex-col justify-between space-y-3"
                   >
-                    <p className="font-scripture-newsreader text-[15px] leading-relaxed text-[var(--vf-text)]">
-                      &ldquo;{passage.text}&rdquo;
-                    </p>
+                    <div className="space-y-2">
+                      <p className="font-scripture-newsreader text-[15px] leading-relaxed text-[var(--vf-text)]">
+                        &ldquo;{passage.text}&rdquo;
+                      </p>
+                      <HindiCompanionBlock
+                        bookId={bookId}
+                        chapter={chapter}
+                        verse={verse}
+                        primaryTranslationId={activeTxId}
+                        showReference={false}
+                        compact
+                      />
+                    </div>
                     <div className="flex items-center justify-between pt-1">
                       <span className="text-xs font-semibold text-[var(--vf-forest)]">
                         {passage.reference}
+                        <HindiReferenceTag bookId={bookId} chapter={chapter} verse={verse} />
                       </span>
                       <div className="flex items-center gap-2">
                         <button

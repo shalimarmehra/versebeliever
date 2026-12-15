@@ -15,6 +15,7 @@ import {
   HelpCircle,
   RefreshCw,
   Sparkles,
+  Trophy,
 } from "lucide-react";
 import {
   MEMORY_PACKS,
@@ -29,6 +30,7 @@ import { useMemorizeProgress } from "@/hooks/useMemorizeProgress";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 
 function maskWordForHint(word) {
   const letters = word.replace(/[^a-zA-Z0-9’']/g, "");
@@ -238,6 +240,14 @@ export default function MemorizeStudioClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href="/competition"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)]/55 px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+            >
+              <Trophy className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+              <span>Competition Mode (3s Rule)</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs">
               <Award className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
               <strong className="font-semibold text-[var(--vf-text)]">{masteredIds.length}</strong>
@@ -341,6 +351,14 @@ export default function MemorizeStudioClient() {
                 </span>
                 <h2 className="font-serif-display text-2xl font-medium text-[var(--vf-text)] mt-0.5">
                   {activeItem?.badge}
+                  {activeItem?.bookId && (
+                    <HindiReferenceTag
+                      bookId={activeItem.bookId}
+                      chapter={activeItem.chapter}
+                      verse={activeItem.verse}
+                      className="text-base sm:text-lg font-normal"
+                    />
+                  )}
                 </h2>
               </div>
 
@@ -405,6 +423,14 @@ export default function MemorizeStudioClient() {
                 <blockquote className="font-scripture-newsreader text-lg sm:text-xl leading-relaxed text-[var(--vf-text)]">
                   &ldquo;{resolvedItem?.text || "Loading Scripture verse..."}&rdquo;
                 </blockquote>
+                {activeItem?.bookId && (
+                  <HindiCompanionBlock
+                    bookId={activeItem.bookId}
+                    chapter={activeItem.chapter}
+                    verse={activeItem.verse}
+                    primaryTranslationId={activeTxId}
+                  />
+                )}
                 <p className="text-xs font-semibold text-[var(--vf-forest)]">
                   — {resolvedItem?.reference} ({resolvedItem?.translation})
                 </p>
@@ -471,6 +497,15 @@ export default function MemorizeStudioClient() {
                     <p className="font-scripture-newsreader text-base sm:text-lg leading-relaxed text-[var(--vf-text)]">
                       &ldquo;{resolvedItem?.text}&rdquo;
                     </p>
+                    {activeItem?.bookId && (
+                      <HindiCompanionBlock
+                        bookId={activeItem.bookId}
+                        chapter={activeItem.chapter}
+                        verse={activeItem.verse}
+                        primaryTranslationId={activeTxId}
+                        compact
+                      />
+                    )}
                     <button
                       type="button"
                       onClick={() => setRecallRevealed(false)}

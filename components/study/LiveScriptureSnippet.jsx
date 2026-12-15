@@ -17,6 +17,7 @@ import { useNotes } from "@/hooks/useNotes";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 import { copyToClipboard } from "@/lib/utils/share";
 
 function specSignature(txId, spec) {
@@ -100,6 +101,12 @@ export default function LiveScriptureSnippet({ spec, titlePrefix = "", compact =
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-[var(--vf-forest)]">
           {reference} · {displayTx}
+          <HindiReferenceTag
+            bookId={spec.bookId}
+            chapter={spec.chapter}
+            verse={spec.verse}
+            endVerse={spec.endVerse}
+          />
         </span>
         <Link
           href={`/read?book=${spec.bookId}&chapter=${spec.chapter}&verse=${spec.verse}`}
@@ -111,9 +118,20 @@ export default function LiveScriptureSnippet({ spec, titlePrefix = "", compact =
       </div>
 
       {passage?.text ? (
-        <blockquote className="font-scripture-newsreader text-sm sm:text-[15px] leading-relaxed text-[var(--vf-text)]">
-          &ldquo;{passage.text}&rdquo;
-        </blockquote>
+        <div className="space-y-1.5">
+          <blockquote className="font-scripture-newsreader text-sm sm:text-[15px] leading-relaxed text-[var(--vf-text)]">
+            &ldquo;{passage.text}&rdquo;
+          </blockquote>
+          <HindiCompanionBlock
+            bookId={spec.bookId}
+            chapter={spec.chapter}
+            verse={spec.verse}
+            endVerse={spec.endVerse}
+            primaryTranslationId={activeTxId}
+            showReference={false}
+            compact={compact}
+          />
+        </div>
       ) : (
         <p className="text-xs italic text-[var(--vf-muted)]">
           Loading {reference}...

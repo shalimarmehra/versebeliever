@@ -536,6 +536,23 @@
   animation: vf-heart-float-4 920ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+@media print {
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .vf-container {
+    width: 100% !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

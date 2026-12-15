@@ -20,6 +20,7 @@ import { useNotes } from "@/hooks/useNotes";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 import { copyToClipboard } from "@/lib/utils/share";
 
 export default function NativityStorySection({ variant = "discover" }) {
@@ -184,12 +185,27 @@ export default function NativityStorySection({ variant = "discover" }) {
                 <blockquote className="font-scripture-newsreader text-[15px] leading-relaxed text-[var(--vf-text)]">
                   &ldquo;{passage.text}&rdquo;
                 </blockquote>
+                <HindiCompanionBlock
+                  bookId={item.bookId}
+                  chapter={item.chapter}
+                  verse={item.verse}
+                  endVerse={item.endVerse}
+                  primaryTranslationId={activeTxId}
+                  showReference={false}
+                  compact
+                />
               </div>
 
               <div className="pt-2.5 border-t border-[var(--vf-border)] space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--vf-forest)]">
                     {passage.reference}
+                    <HindiReferenceTag
+                      bookId={item.bookId}
+                      chapter={item.chapter}
+                      verse={item.verse}
+                      endVerse={item.endVerse}
+                    />
                   </span>
                   <Link
                     href={`/read?book=${item.bookId}&chapter=${item.chapter}&verse=${item.verse}`}

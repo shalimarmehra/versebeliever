@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Columns2,
   Eye,
+  Languages,
   Maximize2,
   Minimize2,
   Moon,
@@ -21,6 +22,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useAppShell } from "@/components/shared/AppContext";
 import {
   DEFAULT_TRANSLATION_ID,
+  HINDI_TRANSLATION_ID,
   VERIFIED_TRANSLATIONS,
   getTranslationMeta,
   resolveTranslationId,
@@ -59,6 +61,8 @@ export default function ReaderToolbar({
     fallbackToDefault: true,
   });
   const activeTxMeta = getTranslationMeta(activeTxId) || VERIFIED_TRANSLATIONS[0];
+  const isPrimaryHindi = activeTxId === HINDI_TRANSLATION_ID;
+  const showHindiChapters = preferences.showHindiInChapters !== false;
 
   useEffect(() => {
     if (!showSettingsMenu && !showJumpMenu && !showTranslationMenu) return;
@@ -262,6 +266,44 @@ export default function ReaderToolbar({
 
           {/* Right: Translation + Editorial Controls */}
           <div className="flex items-center gap-0.5 sm:gap-1 relative shrink-0" ref={rightControlsRef}>
+            <button
+              type="button"
+              aria-pressed={showHindiChapters}
+              onClick={() => {
+                const nextVal = !showHindiChapters;
+                updatePreference("showHindiInChapters", nextVal);
+                showToast(
+                  nextVal
+                    ? isPrimaryHindi
+                      ? "Showing English (WEB) below Hindi verses"
+                      : "Showing हिन्दी (IRV) below English verses"
+                    : "Bilingual chapter view turned off"
+                );
+              }}
+              aria-label={
+                showHindiChapters
+                  ? "Hide companion translation below chapter verses"
+                  : "Show Hindi translation below chapter verses"
+              }
+              title={
+                showHindiChapters
+                  ? isPrimaryHindi
+                    ? "English + हिन्दी active"
+                    : "हिन्दी + English active"
+                  : "Show हिन्दी below each verse"
+              }
+              className={`inline-flex h-8 items-center gap-1 rounded-full px-2 sm:px-2.5 text-[11px] font-medium active:scale-95 transition-all ${
+                showHindiChapters
+                  ? "bg-[var(--vf-gold-soft)] text-[var(--vf-text)] border border-[var(--vf-gold)]/55"
+                  : "text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)]/80"
+              }`}
+            >
+              <Languages className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0" />
+              <span className="hidden xs:inline sm:inline">
+                {isPrimaryHindi ? "EN" : "अ हिन्दी"}
+              </span>
+            </button>
+
             <div className="relative">
               <button
                 type="button"
@@ -696,6 +738,11 @@ function AppearanceControls({
           </div>
         </div>
 
+        <ToggleRow
+          label="Show Hindi below English (अ हिन्दी)"
+          checked={preferences.showHindiInChapters !== false}
+          onChange={(val) => updatePreference("showHindiInChapters", val)}
+        />
         <ToggleRow
           label="Red-letter (Words of Jesus)"
           checked={preferences.redLetter !== false}

@@ -7,12 +7,16 @@ import {
   Check,
   Copy,
   Download,
+  Languages,
   Share2,
   Sparkles,
   X,
 } from "lucide-react";
 import { copyToClipboard } from "@/lib/utils/share";
 import { useAppShell } from "@/components/shared/AppContext";
+import { useCompanionPassage } from "@/components/shared/HindiCompanionBlock";
+import { parseScriptureReference } from "@/lib/bible/bibleReferences";
+import { HINDI_TRANSLATION_ID } from "@/lib/bible/bibleTranslations";
 
 const TEMPLATES = [
   {
@@ -161,13 +165,19 @@ function wrapCanvasText(ctx, text, maxWidth) {
 }
 
 const GREETING_PRESETS = [
+  "To Jesus Be All Glory",
+  "Jesus Is Lord · Phil 2:11",
+  "The Name Above Every Name",
+  "यीशु मसीह प्रभु है (Jesus Is Lord)",
   "Peace & Joy This Christmas",
-  "A Blessed Advent",
   "Immanuel — God With Us",
 ];
 
 async function renderVerseCardToBlob({
   text,
+  secondaryText = "",
+  secondaryLabel = "",
+  secondaryIsHindi = true,
   reference,
   translation,
   template,
@@ -220,22 +230,37 @@ async function renderVerseCardToBlob({
   const maxWidth = format.width - paddingX * 2;
   const xPos = alignment === "center" ? format.width / 2 : paddingX;
 
-  // Dynamic font sizing based on verse length
-  const length = text.length;
+  // Dynamic font sizing based on primary + optional bilingual companion length
+  const cleanSecondary = String(secondaryText || "").trim();
+  const totalLen = text.length + (cleanSecondary ? Math.round(cleanSecondary.length * 0.85) : 0);
   let fontSize = 46;
-  if (length > 360) fontSize = 30;
-  else if (length > 260) fontSize = 34;
-  else if (length > 170) fontSize = 38;
-  else if (length > 100) fontSize = 42;
-  else if (length < 55) fontSize = 52;
+  if (totalLen > 420) fontSize = 26;
+  else if (totalLen > 320) fontSize = 29;
+  else if (totalLen > 240) fontSize = 33;
+  else if (totalLen > 165) fontSize = 37;
+  else if (totalLen > 105) fontSize = 41;
+  else if (totalLen < 55) fontSize = 50;
 
-  const lineHeight = Math.round(fontSize * 1.52);
+  const lineHeight = Math.round(fontSize * 1.48);
   ctx.font = `400 ${fontSize}px ${typography.canvasFont}`;
   ctx.textAlign = alignment;
   ctx.textBaseline = "middle";
 
   const lines = wrapCanvasText(ctx, text, maxWidth);
-  const blockHeight = lines.length * lineHeight;
+  const secondaryFontSize = Math.max(20, Math.round(fontSize * 0.78));
+  const secondaryLineHeight = Math.round(secondaryFontSize * 1.46);
+  let secondaryLines = [];
+  if (cleanSecondary) {
+    ctx.font = secondaryIsHindi
+      ? `400 ${secondaryFontSize}px 'Noto Sans Devanagari', system-ui, sans-serif`
+      : `400 ${secondaryFontSize}px ${typography.canvasFont}`;
+    secondaryLines = wrapCanvasText(ctx, cleanSecondary, maxWidth);
+  }
+
+  const primaryBlockHeight = lines.length * lineHeight;
+  const secondaryBlockHeight =
+    secondaryLines.length > 0 ? 34 + secondaryLines.length * secondaryLineHeight : 0;
+  const blockHeight = primaryBlockHeight + secondaryBlockHeight;
   const startY = format.height / 2 - blockHeight / 2 - 20;
   const cleanGreeting = String(greeting || "").trim();
 
@@ -278,8 +303,19 @@ async function renderVerseCardToBlob({
     ctx.fillText(line, xPos, startY + idx * lineHeight);
   });
 
+  if (secondaryLines.length > 0) {
+    const secStartY = startY + primaryBlockHeight + 28;
+    ctx.fillStyle = template.muted;
+    ctx.font = secondaryIsHindi
+      ? `400 ${secondaryFontSize}px 'Noto Sans Devanagari', system-ui, sans-serif`
+      : `400 ${secondaryFontSize}px ${typography.canvasFont}`;
+    secondaryLines.forEach((line, idx) => {
+      ctx.fillText(line, xPos, secStartY + idx * secondaryLineHeight);
+    });
+  }
+
   // Divider + Reference
-  const refY = startY + blockHeight + 52;
+  const refY = startY + blockHeight + 48;
   ctx.strokeStyle = template.accent;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -293,8 +329,11 @@ async function renderVerseCardToBlob({
   ctx.stroke();
 
   ctx.fillStyle = template.accent;
-  ctx.font = `600 26px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(`${reference.toUpperCase()}  •  ${translation}`, xPos, refY + 12);
+  ctx.font = `600 25px system-ui, -apple-system, sans-serif`;
+  const refLabel = secondaryLabel
+    ? `${reference.toUpperCase()} (${translation})  •  ${secondaryLabel}`
+    : `${reference.toUpperCase()}  •  ${translation}`;
+  ctx.fillText(refLabel, xPos, refY + 12);
 
   // Subtle VerseBeliever watermark at bottom
   ctx.fillStyle = template.muted;
@@ -322,6 +361,31 @@ export default function VerseCardModal({
   );
   const translation = verses?.[0]?.translation || "WEB";
   const resolvedRef = reference || verses?.[0]?.reference || "";
+  const parsedRef = useMemo(() => {
+    const first = verses?.[0];
+    if (first?.bookId && first?.chapter) {
+      const last = verses?.[verses.length - 1];
+      return {
+        bookId: first.bookId,
+        chapter: Number(first.chapter),
+        verse: Number(first.verse) || 1,
+        endVerse: last && Number(last.verse) > Number(first.verse) ? Number(last.verse) : undefined,
+      };
+    }
+    const p = parseScriptureReference(resolvedRef);
+    return p?.book
+      ? { bookId: p.book.id, chapter: p.chapter, verse: p.verse, endVerse: p.endVerse }
+      : null;
+  }, [resolvedRef, verses]);
+
+  const companion = useCompanionPassage({
+    bookId: parsedRef?.bookId,
+    chapter: parsedRef?.chapter,
+    verse: parsedRef?.verse,
+    endVerse: parsedRef?.endVerse,
+    primaryTranslationId: verses?.[0]?.translationId || translation,
+    enabled: Boolean(parsedRef?.bookId),
+  });
 
   const [templateId, setTemplateId] = useState(
     () => defaultTemplateId || "minimal-parchment"
@@ -332,11 +396,23 @@ export default function VerseCardModal({
   const [useGradient, setUseGradient] = useState(true);
   const [customBg, setCustomBg] = useState("");
   const [showOrnament, setShowOrnament] = useState(true);
+  const [includeBilingual, setIncludeBilingual] = useState(true);
   const [greeting, setGreeting] = useState(() =>
     defaultTemplateId === "candlelight-gold" ? "Peace & Joy This Christmas" : ""
   );
   const [exporting, setExporting] = useState(false);
   const dialogRef = useRef(null);
+
+  const hasCompanionText = companion.status === "ok" && Boolean(companion.text);
+  const activeSecondaryText = includeBilingual && hasCompanionText ? companion.text : "";
+  const activeSecondaryLabel =
+    includeBilingual && hasCompanionText
+      ? companion.isPrimaryHindi
+        ? `${companion.englishRef} (WEB)`
+        : `${companion.hindiRef} · हिन्दी`
+      : "";
+  const activePrimaryIsHindi =
+    verses?.[0]?.translationId === HINDI_TRANSLATION_ID || translation === "IRV";
 
   useEffect(() => {
     const timer = setTimeout(() => dialogRef.current?.focus(), 30);
@@ -367,6 +443,9 @@ export default function VerseCardModal({
     try {
       const blob = await renderVerseCardToBlob({
         text,
+        secondaryText: activeSecondaryText,
+        secondaryLabel: activeSecondaryLabel,
+        secondaryIsHindi: !activePrimaryIsHindi,
         reference: resolvedRef,
         translation,
         template,
@@ -400,6 +479,9 @@ export default function VerseCardModal({
     try {
       const blob = await renderVerseCardToBlob({
         text,
+        secondaryText: activeSecondaryText,
+        secondaryLabel: activeSecondaryLabel,
+        secondaryIsHindi: !activePrimaryIsHindi,
         reference: resolvedRef,
         translation,
         template,
@@ -533,24 +615,40 @@ export default function VerseCardModal({
                   className={`${typography.cssClass} leading-relaxed transition-all`}
                   style={{
                     fontSize:
-                      text.length > 220
-                        ? "0.86rem"
-                        : text.length > 130
-                        ? "0.96rem"
-                        : "1.08rem",
+                      text.length + activeSecondaryText.length > 260
+                        ? "0.78rem"
+                        : text.length + activeSecondaryText.length > 150
+                        ? "0.88rem"
+                        : "1.02rem",
                   }}
                 >
                   {text}
                 </p>
+                {activeSecondaryText && (
+                  <p
+                    lang={activePrimaryIsHindi ? "en" : "hi"}
+                    className={`${
+                      activePrimaryIsHindi ? typography.cssClass : "font-scripture-hindi"
+                    } mt-2.5 leading-relaxed opacity-90`}
+                    style={{
+                      color: template.muted,
+                      fontSize:
+                        text.length + activeSecondaryText.length > 260 ? "0.7rem" : "0.78rem",
+                    }}
+                  >
+                    {activeSecondaryText}
+                  </p>
+                )}
                 <div
-                  className="h-0.5 w-10 mt-5 mb-2.5 rounded-full"
+                  className="h-0.5 w-10 mt-4 mb-2 rounded-full"
                   style={{ backgroundColor: template.accent }}
                 />
                 <span
-                  className="text-[11px] font-semibold uppercase tracking-[0.14em]"
+                  className="text-[10px] font-semibold uppercase tracking-[0.13em]"
                   style={{ color: template.accent }}
                 >
                   {resolvedRef} • {translation}
+                  {activeSecondaryLabel ? ` · ${activeSecondaryLabel}` : ""}
                 </span>
               </div>
 
@@ -753,6 +851,21 @@ export default function VerseCardModal({
                   <Sparkles className="h-3 w-3" />
                   Decorative Frame: {showOrnament ? "On" : "Off"}
                 </button>
+                {hasCompanionText && (
+                  <button
+                    type="button"
+                    aria-pressed={includeBilingual}
+                    onClick={() => setIncludeBilingual((p) => !p)}
+                    className={`inline-flex min-h-[38px] items-center gap-1 rounded-full border px-3.5 py-1 text-xs transition-colors ${
+                      includeBilingual
+                        ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                        : "border-[var(--vf-border)] text-[var(--vf-muted)]"
+                    }`}
+                  >
+                    <Languages className="h-3 w-3 text-[var(--vf-gold)]" />
+                    Bilingual (EN + हिन्दी): {includeBilingual ? "On" : "Off"}
+                  </button>
+                )}
               </div>
             </div>
 

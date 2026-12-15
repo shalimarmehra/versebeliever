@@ -7,6 +7,7 @@ import {
   BookOpen,
   Bookmark,
   Clock,
+  Heart,
   Loader2,
   NotebookPen,
   Search,
@@ -17,10 +18,13 @@ import {
 } from "lucide-react";
 import { BIBLE_BOOKS } from "@/data/bibleBooks";
 import { searchBibleCharacters } from "@/data/bibleCharacters";
+import { getHindiBookName } from "@/data/hindiBookNames";
+import { HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 import { searchBibleRemote, searchScripture } from "@/lib/bible/bibleProvider";
 import { parseSearchQuery } from "@/lib/utils/verseKey";
 import { getTranslationMeta, resolveTranslationId } from "@/lib/bible/bibleTranslations";
 import { useBookmarks } from "@/hooks/useBookmarks";
+import { useMomentLikes } from "@/hooks/useMomentLikes";
 import { useNotes } from "@/hooks/useNotes";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
@@ -72,6 +76,7 @@ export default function SearchOverlay({ onClose }) {
   const router = useRouter();
   const inputRef = useRef(null);
   const { bookmarks } = useBookmarks();
+  const { likedMoments } = useMomentLikes();
   const { notes } = useNotes();
   const { history: recentPassages } = useReadingProgress();
   const { preferences } = useReadingPreferences();
@@ -184,21 +189,34 @@ export default function SearchOverlay({ onClose }) {
       mergedVerses.push(v);
     }
 
+    const trimmed = query.trim().toLowerCase();
+    const hindiBookHits = trimmed
+      ? BIBLE_BOOKS.filter((b) => {
+          const hi = getHindiBookName(b.id);
+          return hi?.name && hi.name.toLowerCase().includes(trimmed);
+        })
+      : [];
+    const seenBooks = new Set();
+    const combinedBooks = [];
+    for (const b of [...(localResults.bookMatches || []), ...hindiBookHits, ...(remote?.bookMatches || [])]) {
+      if (b?.id && !seenBooks.has(b.id)) {
+        seenBooks.add(b.id);
+        combinedBooks.push(b);
+      }
+    }
+
     return {
-      referenceMatch: remote.referenceMatch || localResults.referenceMatch,
-      bookMatches:
-        localResults.bookMatches.length > 0
-          ? localResults.bookMatches
-          : remote.bookMatches || [],
+      referenceMatch: remote?.referenceMatch || localResults.referenceMatch,
+      bookMatches: combinedBooks,
       verseMatches:
         scope === "all" || scope === "scripture"
-          ? mergedVerses.slice(0, 40)
+          ? (remote ? mergedVerses : localResults.verseMatches || []).slice(0, 40)
           : [],
-      totalMatched: remote.totalMatched || mergedVerses.length,
+      totalMatched: remote?.totalMatched || mergedVerses.length,
       bookmarkMatches: localResults.bookmarkMatches,
       noteMatches: localResults.noteMatches,
     };
-  }, [localResults, remoteSearchState.data, remoteSearchState.signature, scope, searchSig]);
+  }, [localResults, query, remoteSearchState.data, remoteSearchState.signature, scope, searchSig]);
 
   const flatNavigable = useMemo(() => {
     const list = [];
@@ -262,10 +280,24 @@ export default function SearchOverlay({ onClose }) {
     return searchBibleCharacters(trimmed).slice(0, 4);
   }, [query, scope]);
 
+  const likedMatches = useMemo(() => {
+    const trimmed = query.trim().toLowerCase();
+    if (!trimmed || (scope !== "all" && scope !== "bookmarks")) return [];
+    return likedMoments
+      .filter((item) => {
+        const hi = getHindiBookName(item.bookId)?.name || "";
+        return `${item.reference} ${hi} ${item.text || ""} ${item.categoryLabel || ""}`
+          .toLowerCase()
+          .includes(trimmed);
+      })
+      .slice(0, 8);
+  }, [likedMoments, query, scope]);
+
   const totalMatches =
     (results.referenceMatch ? 1 : 0) +
     results.bookMatches.length +
     characterMatches.length +
+    likedMatches.length +
     results.verseMatches.length +
     results.bookmarkMatches.length +
     results.noteMatches.length;
@@ -512,6 +544,12 @@ export default function SearchOverlay({ onClose }) {
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-serif-display text-lg font-medium text-[var(--vf-text)]">
                         {results.referenceMatch.reference}
+                        <HindiReferenceTag
+                          bookId={results.referenceMatch.book.id}
+                          chapter={results.referenceMatch.chapter}
+                          verse={results.referenceMatch.verse}
+                          className="text-sm font-normal"
+                        />
                       </span>
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--vf-forest)]">
                         {results.referenceMatch.inSample ? "Open Passage" : "Open Chapter"}
@@ -547,6 +585,7 @@ export default function SearchOverlay({ onClose }) {
                       >
                         <BookOpen className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
                         <span>{book.name}</span>
+                        <HindiReferenceTag bookId={book.id} prefix="· " className="text-[11px]" />
                       </button>
                     ))}
                   </div>
@@ -603,13 +642,47 @@ export default function SearchOverlay({ onClose }) {
                         <div className="flex items-center justify-between text-xs font-medium text-[var(--vf-gold)]">
                           <span className="inline-flex items-center gap-1.5">
                             <Bookmark className="h-3.5 w-3.5" />
-                            {bm.reference}
+                            <span>{bm.reference}</span>
+                            <HindiReferenceTag bookId={bm.bookId} chapter={bm.chapter} verse={bm.verse} />
                           </span>
                           <ArrowUpRight className="h-3.5 w-3.5 text-[var(--vf-muted)]" />
                         </div>
                         <p className="mt-1 font-scripture-newsreader text-sm text-[var(--vf-text)]">
                           <HighlightedText text={bm.text} query={query} />
                         </p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Liked Moments Matches */}
+              {likedMatches.length > 0 && (
+                <div>
+                  <h3 className="text-[11px] font-medium uppercase tracking-wider text-[var(--vf-muted)] mb-2">
+                    Liked Moments ({likedMatches.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {likedMatches.map((lk) => (
+                      <button
+                        key={lk.id}
+                        type="button"
+                        onClick={() => navigateToVerse(lk.bookId, lk.chapter, lk.verse)}
+                        className="w-full text-left rounded-2xl border border-[var(--vf-crimson)]/30 bg-[var(--vf-surface-elevated)] p-3.5 transition-colors hover:border-[var(--vf-gold)]"
+                      >
+                        <div className="flex items-center justify-between text-xs font-medium text-[var(--vf-crimson)]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Heart className="h-3.5 w-3.5" fill="currentColor" />
+                            <span>{lk.reference}</span>
+                            <HindiReferenceTag bookId={lk.bookId} chapter={lk.chapter} verse={lk.verse} />
+                          </span>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-[var(--vf-muted)]" />
+                        </div>
+                        {lk.text && (
+                          <p className="mt-1 font-scripture-newsreader text-sm text-[var(--vf-text)]">
+                            <HighlightedText text={lk.text} query={query} />
+                          </p>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -637,8 +710,11 @@ export default function SearchOverlay({ onClose }) {
                         <div className="flex items-center justify-between text-xs font-medium text-[var(--vf-sage)]">
                           <span className="inline-flex items-center gap-1.5">
                             <NotebookPen className="h-3.5 w-3.5" />
-                            {note.reference}
-                            {note.title ? ` — ${note.title}` : ""}
+                            <span>
+                              {note.reference}
+                              <HindiReferenceTag bookId={note.bookId} chapter={note.chapter} verse={note.verse} />
+                              {note.title ? ` — ${note.title}` : ""}
+                            </span>
                           </span>
                           <ArrowUpRight className="h-3.5 w-3.5 text-[var(--vf-muted)]" />
                         </div>
@@ -672,6 +748,7 @@ export default function SearchOverlay({ onClose }) {
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-semibold tracking-wide text-[var(--vf-forest)]">
                             {v.reference}
+                            <HindiReferenceTag bookId={v.bookId} chapter={v.chapter} verse={v.verse} />
                           </span>
                           <span className="text-[11px] text-[var(--vf-muted)] inline-flex items-center gap-1">
                             {v.translation}

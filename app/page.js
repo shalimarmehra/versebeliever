@@ -10,26 +10,33 @@ import {
   CheckCircle2,
   Compass,
   Flame,
+  Heart,
   History,
   Layers,
   Sparkles,
+  Trophy,
 } from "lucide-react";
 import DailyVerseCard from "@/components/discover/DailyVerseCard";
 import AdventWreath from "@/components/discover/AdventWreath";
+import CompetitionHomeSpotlight from "@/components/competition/CompetitionHomeSpotlight";
 import NativityStorySection from "@/components/discover/NativityStorySection";
 import NamesOfGodSection from "@/components/discover/NamesOfGodSection";
+import ExaltJesusSection from "@/components/discover/ExaltJesusSection";
 import BibleCharactersSection from "@/components/discover/BibleCharactersSection";
 import SanctuaryToolsStrip from "@/components/discover/SanctuaryToolsStrip";
 import TenCommandmentsSection from "@/components/discover/TenCommandmentsSection";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 import { useAppShell } from "@/components/shared/AppContext";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useBookmarks } from "@/hooks/useBookmarks";
+import { useMomentLikes } from "@/hooks/useMomentLikes";
 import { useReadingPlans } from "@/hooks/useReadingPlans";
 import { getLocalChapter, loadChapter } from "@/lib/bible/bibleProvider";
 import { getTranslationMeta, resolveTranslationId } from "@/lib/bible/bibleTranslations";
 import { READING_PLANS } from "@/data/readingPlans";
 import { DISCOVER_TOPICS } from "@/data/discoverCollections";
+import { getNextLastSundayOfJanuary } from "@/data/competitionVerses";
 import { formatRelativeDate } from "@/lib/utils/verseKey";
 
 function getGreeting() {
@@ -45,6 +52,7 @@ export default function HomePage() {
     useReadingProgress();
   const { preferences } = useReadingPreferences();
   const { bookmarks } = useBookmarks();
+  const { likedMoments } = useMomentLikes();
   const { activePlanId, getPlanProgress } = useReadingPlans();
   const [loadedPreview, setLoadedPreview] = useState(null);
 
@@ -139,37 +147,194 @@ export default function HomePage() {
   return (
     <div className="vf-container vf-page-shell space-y-7 sm:space-y-10">
       {/* Calm Welcome Header */}
-      <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-muted)]">
-            VerseBeliever Sanctuary
-          </p>
-          <h1 className="font-serif-display text-3xl sm:text-4xl font-medium tracking-tight text-[var(--vf-text)] mt-1">
-            {hydrated ? getGreeting() : "Welcome"}
-          </h1>
-          <p className="text-sm text-[var(--vf-muted)] mt-1.5 max-w-xl">
-            Take an unhurried moment to read, reflect, and rest in Scripture.
-          </p>
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3.5">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-muted)]">
+              VerseBeliever Sanctuary
+            </p>
+            <h1 className="font-serif-display text-3xl sm:text-4xl font-medium tracking-tight text-[var(--vf-text)] mt-1">
+              {hydrated ? getGreeting() : "Welcome"}
+            </h1>
+            <p className="text-xs sm:text-sm text-[var(--vf-muted)] mt-1 max-w-xl">
+              Take an unhurried moment to read, reflect, and prepare Scripture in English &amp; हिन्दी.
+            </p>
+          </div>
+
+          {/* Reading Rhythm Summary & Competition Countdown Badge */}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <Link
+              href="/competition"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)]/60 px-3 py-1.5 text-[11px] sm:text-xs hover:border-[var(--vf-gold)] transition-colors"
+            >
+              <Trophy className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+              <span className="font-medium text-[var(--vf-text)]">
+                Competition
+                {hydrated ? ` · ${getNextLastSundayOfJanuary().daysLeft}d` : ""}
+              </span>
+            </Link>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3 py-1.5 text-[11px] sm:text-xs">
+              <Flame className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+              <span className="font-medium text-[var(--vf-text)]">
+                {streak}d
+              </span>
+              <span className="text-[var(--vf-muted)]">rhythm</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3 py-1.5 text-[11px] sm:text-xs">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
+              <span className="font-medium text-[var(--vf-text)]">
+                {completedChapters.length}
+              </span>
+              <span className="text-[var(--vf-muted)]">chapters</span>
+            </div>
+            {hydrated && likedMoments.length > 0 && (
+              <Link
+                href="/bookmarks"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--vf-crimson)]/35 bg-[var(--vf-crimson-soft)] px-3 py-1.5 text-[11px] sm:text-xs font-medium text-[var(--vf-crimson)] hover:opacity-90 transition-opacity"
+              >
+                <Heart className="h-3 w-3" fill="currentColor" />
+                <span>{likedMoments.length}</span>
+              </Link>
+            )}
+          </div>
         </div>
 
-        {/* Subtle Reading Rhythm Summary */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs">
-            <Flame className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
-            <span className="font-medium text-[var(--vf-text)]">
-              {streak} {streak === 1 ? "day" : "days"}
+        {/* Mobile First Quick-Access Thumb Grid (easy 1-tap navigation on phones) */}
+        <div className="grid grid-cols-4 gap-2 lg:hidden">
+          <Link
+            href="#daily-verse"
+            className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/55 px-1.5 py-2.5 text-center active:scale-95 transition-transform"
+          >
+            <Sparkles className="h-4 w-4 text-[var(--vf-gold)]" />
+            <span className="text-[11px] font-semibold text-[var(--vf-text)] leading-tight">
+              Daily Verse
             </span>
-            <span className="text-[var(--vf-muted)]">rhythm</span>
+          </Link>
+          <Link
+            href="/competition"
+            className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-1.5 py-2.5 text-center active:scale-95 transition-transform"
+          >
+            <Trophy className="h-4 w-4 text-[var(--vf-gold)]" />
+            <span className="text-[11px] font-semibold text-[var(--vf-text)] leading-tight">
+              Comp Prep
+            </span>
+          </Link>
+          <Link
+            href="/moments"
+            className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-1.5 py-2.5 text-center active:scale-95 transition-transform"
+          >
+            <Layers className="h-4 w-4 text-[var(--vf-sage)]" />
+            <span className="text-[11px] font-semibold text-[var(--vf-text)] leading-tight">
+              Moments
+            </span>
+          </Link>
+          <Link
+            href="/read"
+            className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-1.5 py-2.5 text-center active:scale-95 transition-transform"
+          >
+            <BookOpen className="h-4 w-4 text-[var(--vf-forest)]" />
+            <span className="text-[11px] font-semibold text-[var(--vf-text)] leading-tight">
+              Chapters
+            </span>
+          </Link>
+        </div>
+      </section>
+
+      {/* Primary Hero: Verse of the Day FIRST on mobile (order-1), Continue Reading alongside */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
+        {/* Deterministic Verse of the Day (English + हिन्दी) */}
+        <div id="daily-verse" className="order-1 lg:order-2 lg:col-span-7 scroll-mt-20">
+          <DailyVerseCard />
+        </div>
+
+        {/* Continue Reading Card */}
+        <div className="order-2 lg:order-1 lg:col-span-5 rounded-3xl vf-card p-5 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-5">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--vf-sage)]">
+                <BookOpen className="h-3.5 w-3.5" />
+                Continue Reading
+              </span>
+              {lastRead.updatedAt && (
+                <span className="text-xs text-[var(--vf-muted)]">
+                  {formatRelativeDate(lastRead.updatedAt)}
+                </span>
+              )}
+            </div>
+
+            <h2 className="font-serif-display text-3xl font-medium text-[var(--vf-text)]">
+              {lastRead.bookName} {lastRead.chapter}
+              {lastRead.verse > 1 ? `:${lastRead.verse}` : ""}
+              <HindiReferenceTag
+                bookId={lastRead.bookId}
+                chapter={lastRead.chapter}
+                verse={lastRead.verse > 1 ? lastRead.verse : undefined}
+                className="text-lg font-normal block mt-0.5"
+                prefix=""
+              />
+            </h2>
+
+            <p className="text-xs text-[var(--vf-muted)] mt-1">
+              {currentPassagePreview?.translation || activeTxAbbr} • Continuous Scroll Reader
+            </p>
+
+            {currentPassagePreview?.preview && (
+              <div className="mt-5 space-y-2">
+                <p className="font-scripture-newsreader text-base leading-relaxed text-[var(--vf-text-soft)] line-clamp-3">
+                  &ldquo;{currentPassagePreview.preview}&rdquo;
+                </p>
+                <HindiCompanionBlock
+                  bookId={lastRead.bookId}
+                  chapter={lastRead.chapter}
+                  verse={lastRead.verse || 1}
+                  primaryTranslationId={activeTxId}
+                  showReference={false}
+                  compact
+                  className="line-clamp-2"
+                />
+              </div>
+            )}
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
-            <span className="font-medium text-[var(--vf-text)]">
-              {completedChapters.length}
-            </span>
-            <span className="text-[var(--vf-muted)]">chapters read</span>
+
+          <div className="mt-7 space-y-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                href={`/read?book=${lastRead.bookId}&chapter=${lastRead.chapter}&verse=${
+                  lastRead.verse || 1
+                }`}
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-3 py-2.5 text-xs sm:text-sm font-medium hover:opacity-95 active:scale-[0.99] transition-all"
+              >
+                <BookOpen className="h-4 w-4 shrink-0" />
+                <span>Chapters</span>
+              </Link>
+              <Link
+                href="/moments"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)] text-[var(--vf-text)] px-3 py-2.5 text-xs sm:text-sm font-medium hover:border-[var(--vf-gold)] active:scale-[0.99] transition-all"
+              >
+                <Layers className="h-4 w-4 text-[var(--vf-gold)] shrink-0" />
+                <span>Moments</span>
+              </Link>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                openBookSelector({
+                  bookId: lastRead.bookId,
+                  chapter: lastRead.chapter,
+                })
+              }
+              className="w-full inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)]/55 px-3 py-2 text-xs font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+            >
+              <span>Switch Book or Chapter</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </section>
+
+      {/* Bible Verse Competition Glimpse + Direct Mode Shortcuts */}
+      <CompetitionHomeSpotlight />
 
       {/* Subtle December Advent & Christmas Countdown Banner */}
       {decemberAdvent && (
@@ -193,7 +358,13 @@ export default function HomePage() {
                 </span>
               </div>
               <h2 className="font-serif-display text-xl sm:text-2xl font-medium text-[var(--vf-text)]">
-                Today’s Advent Reading: {decemberAdvent.todayReading.title} ({decemberAdvent.todayReading.reference})
+                Today’s Advent Reading: {decemberAdvent.todayReading.title} ({decemberAdvent.todayReading.reference}
+                <HindiReferenceTag
+                  bookId={decemberAdvent.todayReading.bookId}
+                  chapter={decemberAdvent.todayReading.chapter}
+                  verse={decemberAdvent.todayReading.verse}
+                />
+                )
               </h2>
               {decemberAdvent.todayReading.reflection && (
                 <p className="text-xs sm:text-sm text-[var(--vf-muted)] max-w-2xl leading-relaxed">
@@ -205,24 +376,24 @@ export default function HomePage() {
             <AdventWreath dayOfMonth={decemberAdvent.dom} />
           </div>
 
-          <div className="relative flex flex-wrap items-center gap-2">
+          <div className="relative grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <Link
               href={`/read?book=${decemberAdvent.todayReading.bookId}&chapter=${decemberAdvent.todayReading.chapter}&verse=${decemberAdvent.todayReading.verse || 1}`}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs font-medium hover:opacity-95 active:scale-[0.98] transition-all"
+              className="col-span-2 sm:col-span-1 inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs font-medium hover:opacity-95 active:scale-[0.98] transition-all"
             >
               <BookOpen className="h-3.5 w-3.5" />
               <span>Read Today’s Passage</span>
             </Link>
             <Link
               href="/plans?plan=advent-christmas-25"
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-3.5 py-2 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
             >
               <CalendarDays className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
               <span>Advent Plan</span>
             </Link>
             <Link
               href="/discover#nativity"
-              className="inline-flex min-h-[42px] items-center gap-1 rounded-full border border-[var(--vf-border)] px-3.5 py-2 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+              className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-full border border-[var(--vf-border)] px-3.5 py-2 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
             >
               <span>Nativity Story</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -230,81 +401,6 @@ export default function HomePage() {
           </div>
         </section>
       )}
-
-      {/* Primary Hero: Continue Reading + Daily Verse */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
-        {/* Continue Reading Card */}
-        <div className="lg:col-span-5 rounded-3xl vf-card p-5 sm:p-8 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-5">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[var(--vf-sage)]">
-                <BookOpen className="h-3.5 w-3.5" />
-                Continue Reading
-              </span>
-              {lastRead.updatedAt && (
-                <span className="text-xs text-[var(--vf-muted)]">
-                  {formatRelativeDate(lastRead.updatedAt)}
-                </span>
-              )}
-            </div>
-
-            <h2 className="font-serif-display text-3xl font-medium text-[var(--vf-text)]">
-              {lastRead.bookName} {lastRead.chapter}
-              {lastRead.verse > 1 ? `:${lastRead.verse}` : ""}
-            </h2>
-
-            <p className="text-xs text-[var(--vf-muted)] mt-1">
-              {currentPassagePreview?.translation || activeTxAbbr} • Continuous Scroll Reader
-            </p>
-
-            {currentPassagePreview?.preview && (
-              <p className="mt-5 font-scripture-newsreader text-base leading-relaxed text-[var(--vf-text-soft)] line-clamp-4">
-                &ldquo;{currentPassagePreview.preview}&rdquo;
-              </p>
-            )}
-          </div>
-
-          <div className="mt-7 space-y-2.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <Link
-                href={`/read?book=${lastRead.bookId}&chapter=${lastRead.chapter}&verse=${
-                  lastRead.verse || 1
-                }`}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2.5 text-sm font-medium hover:opacity-95 active:scale-[0.99] transition-all"
-              >
-                <BookOpen className="h-4 w-4" />
-                <span>Read Chapters</span>
-              </Link>
-              <Link
-                href="/moments"
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)] text-[var(--vf-text)] px-4 py-2.5 text-sm font-medium hover:border-[var(--vf-gold)] active:scale-[0.99] transition-all"
-              >
-                <Layers className="h-4 w-4 text-[var(--vf-gold)]" />
-                <span>Moments</span>
-              </Link>
-            </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                openBookSelector({
-                  bookId: lastRead.bookId,
-                  chapter: lastRead.chapter,
-                })
-              }
-              className="w-full inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)]/55 px-3 py-2 text-xs font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
-            >
-              <span>Switch Book or Chapter</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Deterministic Daily Verse */}
-        <div className="lg:col-span-7">
-          <DailyVerseCard />
-        </div>
-      </section>
 
       {/* Reading Plans & Recent Reading */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -396,6 +492,7 @@ export default function HomePage() {
                   >
                     <span className="text-sm font-medium text-[var(--vf-text)]">
                       {item.bookName} {item.chapter}
+                      <HindiReferenceTag bookId={item.bookId} chapter={item.chapter} />
                     </span>
                     <span className="text-[11px] text-[var(--vf-muted)]">
                       {formatRelativeDate(item.visitedAt)}
@@ -435,10 +532,20 @@ export default function HomePage() {
                   >
                     <span className="text-xs font-semibold text-[var(--vf-forest)] block">
                       {bm.reference}
+                      <HindiReferenceTag bookId={bm.bookId} chapter={bm.chapter} verse={bm.verse} />
                     </span>
                     <p className="mt-0.5 text-xs text-[var(--vf-text-soft)] line-clamp-2 font-scripture-newsreader">
                       {bm.text}
                     </p>
+                    <HindiCompanionBlock
+                      bookId={bm.bookId}
+                      chapter={bm.chapter}
+                      verse={bm.verse}
+                      primaryTranslationId={bm.translationId || bm.translation}
+                      showReference={false}
+                      compact
+                      className="mt-1.5"
+                    />
                   </Link>
                 ))}
               </div>
@@ -449,6 +556,9 @@ export default function HomePage() {
 
       {/* Seasonal Christmas & Advent Readings */}
       <NativityStorySection variant="home" />
+
+      {/* Glorify the Name of Jesus & Words of the Cross */}
+      <ExaltJesusSection variant="home" />
 
       {/* Names of God Quick Recognition & Memory Guide */}
       <NamesOfGodSection variant="home" />

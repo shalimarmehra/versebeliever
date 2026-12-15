@@ -37,9 +37,12 @@ import {
   fetchTranslations,
   getOfflineCacheStats,
   getSampleCoverage,
+  loadChapter,
   saveCustomDataset,
 } from "@/lib/bible/bibleProvider";
 import {
+  DEFAULT_TRANSLATION_ID,
+  HINDI_TRANSLATION_ID,
   VERIFIED_TRANSLATIONS,
   getTranslationMeta,
   resolveTranslationId,
@@ -94,6 +97,66 @@ export default function SettingsPage() {
   const [confirmRollbackId, setConfirmRollbackId] = useState(null);
   const [diagVersion, setDiagVersion] = useState(0);
   const [googleReady, setGoogleReady] = useState(false);
+  const [preloadState, setPreloadState] = useState({
+    running: false,
+    done: 0,
+    total: 0,
+    failed: 0,
+  });
+
+  const handlePreloadHindiPack = async () => {
+    if (preloadState.running) return;
+    const targets = [
+      ...Array.from({ length: 21 }, (_, i) => ({ bookId: "john", chapter: i + 1 })),
+      { bookId: "matthew", chapter: 5 },
+      { bookId: "matthew", chapter: 6 },
+      { bookId: "matthew", chapter: 7 },
+      { bookId: "luke", chapter: 1 },
+      { bookId: "luke", chapter: 2 },
+      { bookId: "luke", chapter: 15 },
+      { bookId: "psalms", chapter: 23 },
+      { bookId: "psalms", chapter: 27 },
+      { bookId: "psalms", chapter: 46 },
+      { bookId: "psalms", chapter: 91 },
+      { bookId: "psalms", chapter: 121 },
+      { bookId: "proverbs", chapter: 3 },
+      { bookId: "romans", chapter: 5 },
+      { bookId: "romans", chapter: 8 },
+      { bookId: "romans", chapter: 12 },
+      { bookId: "philippians", chapter: 4 },
+      { bookId: "ephesians", chapter: 2 },
+      { bookId: "isaiah", chapter: 40 },
+      { bookId: "isaiah", chapter: 41 },
+    ];
+    setPreloadState({ running: true, done: 0, total: targets.length, failed: 0 });
+    let failedCount = 0;
+    for (let i = 0; i < targets.length; i += 1) {
+      const target = targets[i];
+      const [hiRes] = await Promise.all([
+        loadChapter(target.bookId, target.chapter, {
+          translation: HINDI_TRANSLATION_ID,
+          sourceMode: "auto",
+        }),
+        loadChapter(target.bookId, target.chapter, {
+          translation: DEFAULT_TRANSLATION_ID,
+          sourceMode: "auto",
+        }),
+      ]);
+      if (hiRes?.status !== "ok") failedCount += 1;
+      setPreloadState({
+        running: i + 1 < targets.length,
+        done: i + 1,
+        total: targets.length,
+        failed: failedCount,
+      });
+    }
+    await refreshDiagnostics();
+    showToast(
+      failedCount === 0
+        ? `Cached ${targets.length} bilingual EN + हिन्दी chapters offline!`
+        : `Cached ${targets.length - failedCount}/${targets.length} Hindi chapters offline`
+    );
+  };
 
   const sampleCoverage = getSampleCoverage();
   const activeTranslationId = resolveTranslationId(preferences.translation, {
@@ -728,6 +791,21 @@ export default function SettingsPage() {
         <div className="divide-y divide-[var(--vf-border)]">
           {[
             {
+              key: "showHindiEverywhere",
+              title: "Show हिन्दी (Hindi) Everywhere",
+              desc: "Display Hindi companion text & book names across Daily Verse, Liked, Saved, Notes, History, and Study.",
+            },
+            {
+              key: "showHindiInChapters",
+              title: "Show हिन्दी Below Chapter Verses",
+              desc: "Display Indian Revised Version (IRV) Devanagari verses underneath English verses inside Chapters.",
+            },
+            {
+              key: "showHindiInMoments",
+              title: "Show हिन्दी in Scripture Moments",
+              desc: "Show companion Hindi translation and book names inside full-screen Moments scrolling.",
+            },
+            {
               key: "showVerseNumbers",
               title: "Verse Numbering",
               desc: "Display subtle superscript verse numbers alongside Scripture text.",
@@ -1124,6 +1202,51 @@ export default function SettingsPage() {
             Quick offline fallback sample also retains {sampleCoverage.meta.totalChaptersIncluded} core
             chapters locally in client storage.
           </p>
+        </div>
+
+        {/* Bilingual Church & Competition Offline Pack Pre-Loader */}
+        <div className="rounded-2xl border border-[var(--vf-gold)]/40 bg-[var(--vf-gold-soft)]/35 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-[var(--vf-text)]">
+                Pre-Cache Bilingual Competition &amp; Church Pack (EN + हिन्दी)
+              </p>
+              <p className="text-xs text-[var(--vf-muted)] mt-0.5 leading-relaxed">
+                Downloads John (1–21), Matthew (5–7), Luke (1–2, 15), key Psalms, Proverbs, Romans,
+                Philippians, and Isaiah into browser cache so both English and हिन्दी work with zero church Wi-Fi.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={preloadState.running}
+              onClick={handlePreloadHindiPack}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs font-medium hover:opacity-95 disabled:opacity-65 shrink-0"
+            >
+              <Download className={`h-3.5 w-3.5 ${preloadState.running ? "animate-bounce" : ""}`} />
+              <span>
+                {preloadState.running
+                  ? `Caching ${preloadState.done}/${preloadState.total}...`
+                  : "Download 40 Chapters Offline"}
+              </span>
+            </button>
+          </div>
+          {preloadState.total > 0 && (
+            <div className="space-y-1">
+              <div className="h-2 rounded-full bg-[var(--vf-surface)] overflow-hidden">
+                <div
+                  className="h-full bg-[var(--vf-forest)] transition-all duration-200"
+                  style={{
+                    width: `${Math.round((preloadState.done / preloadState.total) * 100)}%`,
+                  }}
+                />
+              </div>
+              <p className="text-[11px] text-[var(--vf-muted)]">
+                {preloadState.running
+                  ? `Saving offline chapters: ${preloadState.done} of ${preloadState.total}`
+                  : `Completed (${preloadState.done - preloadState.failed} ready offline)`}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Local JSON Dataset Import */}

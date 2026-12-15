@@ -15,6 +15,7 @@ import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { getBookById } from "@/data/bibleBooks";
 import { formatRelativeDate } from "@/lib/utils/verseKey";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 
 export default function HistoryPage() {
   const {
@@ -105,7 +106,10 @@ export default function HistoryPage() {
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--vf-sage)]/50 bg-[var(--vf-sage-soft)] px-3.5 py-1 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
                 >
                   <CheckCircle2 className="h-3 w-3 text-[var(--vf-sage)]" />
-                  {book?.name || bookId} {ch}
+                  <span>
+                    {book?.name || bookId} {ch}
+                    <HindiReferenceTag bookId={bookId} chapter={Number(ch)} />
+                  </span>
                 </Link>
               );
             })}
@@ -189,6 +193,11 @@ export default function HistoryPage() {
                 <div>
                   <span className="text-sm font-medium text-[var(--vf-text)] block">
                     {item.reference}
+                    <HindiReferenceTag
+                      bookId={item.bookId}
+                      chapter={item.chapter}
+                      verse={item.verse > 1 ? item.verse : undefined}
+                    />
                   </span>
                   <span className="text-xs text-[var(--vf-muted)]">
                     {item.translation || "WEB"} • Visited {formatRelativeDate(item.visitedAt)}

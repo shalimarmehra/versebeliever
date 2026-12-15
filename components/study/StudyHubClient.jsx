@@ -40,6 +40,10 @@ const PanelSkeleton = () => (
   </div>
 );
 
+const ExaltJesusSection = dynamic(
+  () => import("@/components/discover/ExaltJesusSection"),
+  { loading: PanelSkeleton }
+);
 const JesusIAmPanel = dynamic(
   () => import("@/components/study/ChristAndLifePanels").then((m) => m.JesusIAmPanel),
   { loading: PanelSkeleton }
@@ -102,6 +106,7 @@ const STUDY_PILLARS = [
     icon: Cross,
     tabs: [
       { id: "i-am", label: 'Jesus "I AM" & Titles' },
+      { id: "exalt-jesus", label: "Exalted Name & Cross" },
       { id: "beatitudes", label: "Beatitudes & 1 Cor 13" },
       { id: "spirit-armor", label: "Fruit of Spirit & Armor" },
     ],
@@ -769,6 +774,7 @@ export default function StudyHubClient() {
       {activeTab === "i-am" && (
         <JesusIAmPanel query={query} expandedMap={expandedPassages} onToggle={toggleExpanded} />
       )}
+      {activeTab === "exalt-jesus" && <ExaltJesusSection variant="discover" />}
       {activeTab === "beatitudes" && (
         <BeatitudesAndLovePanel query={query} expandedMap={expandedPassages} onToggle={toggleExpanded} />
       )}

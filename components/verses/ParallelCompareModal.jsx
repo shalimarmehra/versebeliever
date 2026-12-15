@@ -5,11 +5,13 @@ import { Columns2, Copy, Loader2, X } from "lucide-react";
 import { loadChapter } from "@/lib/bible/bibleProvider";
 import {
   DEFAULT_TRANSLATION_ID,
+  HINDI_TRANSLATION_ID,
   VERIFIED_TRANSLATIONS,
   getTranslationMeta,
 } from "@/lib/bible/bibleTranslations";
 import { copyToClipboard } from "@/lib/utils/share";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 
 export default function ParallelCompareModal({
   book,
@@ -23,16 +25,18 @@ export default function ParallelCompareModal({
   const { showToast } = useAppShell();
   const dialogRef = useRef(null);
 
-  const otherTranslations = useMemo(
-    () => VERIFIED_TRANSLATIONS.filter((t) => t.id !== primaryTxId),
-    [primaryTxId]
-  );
+  const otherTranslations = useMemo(() => {
+    const others = VERIFIED_TRANSLATIONS.filter((t) => t.id !== primaryTxId);
+    const hindi = others.find((t) => t.id === HINDI_TRANSLATION_ID);
+    const english = others.filter((t) => t.id !== HINDI_TRANSLATION_ID);
+    return hindi ? [hindi, ...english] : english;
+  }, [primaryTxId]);
 
   const [compareTxId, setCompareTxId] = useState(() => {
-    if (primaryTxId === DEFAULT_TRANSLATION_ID) {
-      return otherTranslations.find((t) => t.id === "BSB")?.id || otherTranslations[0]?.id || "BSB";
+    if (primaryTxId !== HINDI_TRANSLATION_ID) {
+      return HINDI_TRANSLATION_ID;
     }
-    return DEFAULT_TRANSLATION_ID;
+    return otherTranslations.find((t) => t.id === DEFAULT_TRANSLATION_ID)?.id || otherTranslations[0]?.id || "BSB";
   });
   const [showFullChapter, setShowFullChapter] = useState(selectedVerses.length === 0);
   const [compareData, setCompareData] = useState(null);
@@ -129,6 +133,7 @@ export default function ParallelCompareModal({
             <div className="min-w-0">
               <h2 className="font-serif-display text-lg sm:text-xl font-medium text-[var(--vf-text)] truncate">
                 Parallel Comparison · {book?.name} {chapter}
+                <HindiReferenceTag bookId={book?.id} chapter={chapter} />
               </h2>
               <p className="text-xs text-[var(--vf-muted)] truncate">
                 {primaryMeta.abbreviation} alongside {compareMeta.abbreviation}
@@ -152,8 +157,9 @@ export default function ParallelCompareModal({
             <span className="text-[11px] font-medium text-[var(--vf-muted)] mr-1 shrink-0">
               Compare with:
             </span>
-            {otherTranslations.slice(0, 6).map((tx) => {
+            {otherTranslations.slice(0, 7).map((tx) => {
               const active = tx.id === compareTxId;
+              const isHi = tx.id === HINDI_TRANSLATION_ID;
               return (
                 <button
                   key={tx.id}
@@ -166,7 +172,7 @@ export default function ParallelCompareModal({
                       : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
                   }`}
                 >
-                  {tx.abbreviation}
+                  {isHi ? "हिन्दी IRV" : tx.abbreviation}
                 </button>
               );
             })}
@@ -233,9 +239,18 @@ export default function ParallelCompareModal({
 
                   <div className="pt-2.5 md:pt-0 border-t md:border-t-0 md:border-l border-[var(--vf-border)] md:pl-5">
                     <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--vf-gold)] mb-1">
-                      {compareMeta.abbreviation}
+                      {compareTxId === HINDI_TRANSLATION_ID
+                        ? "हिन्दी · IRV"
+                        : compareMeta.abbreviation}
                     </span>
-                    <p className="font-scripture-newsreader text-[15px] sm:text-base leading-relaxed text-[var(--vf-text-soft)]">
+                    <p
+                      lang={compareTxId === HINDI_TRANSLATION_ID ? "hi" : "en"}
+                      className={`${
+                        compareTxId === HINDI_TRANSLATION_ID
+                          ? "font-scripture-hindi"
+                          : "font-scripture-newsreader"
+                      } text-[15px] sm:text-base leading-relaxed text-[var(--vf-text-soft)]`}
+                    >
                       {row.compareText || "Verse not included in comparison translation."}
                     </p>
                   </div>

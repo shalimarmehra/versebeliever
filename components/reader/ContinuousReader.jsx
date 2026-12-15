@@ -23,12 +23,14 @@ import {
 import { getBookById } from "@/data/bibleBooks";
 import {
   getAdjacentChapterTarget,
+  getLocalChapter,
   getNextAvailableSampleChapter,
   loadChapter,
   prefetchChapter,
 } from "@/lib/bible/bibleProvider";
 import {
   DEFAULT_TRANSLATION_ID,
+  HINDI_TRANSLATION_ID,
   getTranslationMeta,
   resolveTranslationId,
 } from "@/lib/bible/bibleTranslations";
@@ -109,6 +111,9 @@ export default function ContinuousReader() {
   });
   const activeTranslationMeta = getTranslationMeta(activeTranslationId);
   const activeSourceMode = preferences.dataSourceMode || "auto";
+  const showHindiChapters = preferences.showHindiInChapters !== false;
+  const isPrimaryHindi = activeTranslationId === HINDI_TRANSLATION_ID;
+  const companionTxId = isPrimaryHindi ? DEFAULT_TRANSLATION_ID : HINDI_TRANSLATION_ID;
 
   const [activePosition, setActivePosition] = useState({
     book: getBookById(initialBookId),
@@ -122,6 +127,7 @@ export default function ContinuousReader() {
   const [audioSession, setAudioSession] = useState(null);
   const [audioActiveVerse, setAudioActiveVerse] = useState(null);
   const [compareTarget, setCompareTarget] = useState(null);
+  const [companionChapters, setCompanionChapters] = useState({});
 
   const streamContainerRef = useRef(null);
   const bottomSentinelRef = useRef(null);
@@ -129,6 +135,7 @@ export default function ContinuousReader() {
   const lastRecordedRef = useRef("");
   const pendingTargetVerseRef = useRef(null);
   const selfSyncedCoordRef = useRef(null);
+  const hydratedCompanionRef = useRef(new Set());
   const activePositionRef = useRef(activePosition);
   useEffect(() => {
     activePositionRef.current = activePosition;
@@ -235,6 +242,12 @@ export default function ContinuousReader() {
             translation: activeTranslationId,
             sourceMode: activeSourceMode,
           });
+          if (showHindiChapters) {
+            prefetchChapter(adjNext.bookId, adjNext.chapter, {
+              translation: companionTxId,
+              sourceMode: activeSourceMode === "local" ? "local" : "auto",
+            });
+          }
         }
       } else {
         setSections([]);
@@ -263,10 +276,89 @@ export default function ContinuousReader() {
       if (streamStatus === "error" && unavailableMeta?.offline) {
         setReloadNonce((n) => n + 1);
       }
+      hydratedCompanionRef.current.clear();
+      setCompanionChapters((prev) =>
+        Object.fromEntries(
+          Object.entries(prev).filter(([, entry]) => entry?.status === "ok")
+        )
+      );
     };
     window.addEventListener("online", handleOnline);
     return () => window.removeEventListener("online", handleOnline);
   }, [streamStatus, unavailableMeta?.offline]);
+
+  // Hydrate bilingual Hindi (IRV) or English (WEB) companion chapters smoothly
+  useEffect(() => {
+    if (!showHindiChapters || sections.length === 0) return undefined;
+
+    const candidates = [];
+    for (const sec of sections) {
+      const key = `${companionTxId}:${sec.book.id}:${sec.chapter}`;
+      if (hydratedCompanionRef.current.has(key) || companionChapters[key]) continue;
+
+      const syncHit = getLocalChapter(sec.book.id, sec.chapter, companionTxId, {
+        skipCustom: true,
+      });
+      if (syncHit?.verses?.length > 0) {
+        hydratedCompanionRef.current.add(key);
+        continue;
+      }
+      candidates.push({ bookId: sec.book.id, chapter: sec.chapter, key });
+    }
+
+    if (candidates.length === 0) return undefined;
+
+    let cancelled = false;
+    let completed = false;
+    const hydratedSet = hydratedCompanionRef.current;
+    const requestedKeys = candidates.map((c) => c.key);
+    for (const key of requestedKeys) {
+      hydratedSet.add(key);
+    }
+
+    Promise.all(
+      candidates.map((c) =>
+        loadChapter(c.bookId, c.chapter, {
+          translation: companionTxId,
+          sourceMode: activeSourceMode === "local" ? "local" : "auto",
+        }).then((res) => ({ key: c.key, res }))
+      )
+    ).then((results) => {
+      if (cancelled) return;
+      completed = true;
+      const patch = {};
+      for (const { key, res } of results) {
+        if (res?.status === "ok" && Array.isArray(res.verses) && res.verses.length > 0) {
+          patch[key] = {
+            status: "ok",
+            verses: res.verses,
+            translation: res.translation || (isPrimaryHindi ? "WEB" : "IRV"),
+          };
+        } else {
+          patch[key] = { status: "unavailable" };
+        }
+      }
+      if (Object.keys(patch).length > 0) {
+        setCompanionChapters((prev) => ({ ...prev, ...patch }));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (!completed) {
+        for (const key of requestedKeys) {
+          hydratedSet.delete(key);
+        }
+      }
+    };
+  }, [
+    activeSourceMode,
+    companionChapters,
+    companionTxId,
+    isPrimaryHindi,
+    sections,
+    showHindiChapters,
+  ]);
 
   // Scroll to specific verse once initial section renders (instant restore avoids multi-screen jump)
   useEffect(() => {
@@ -397,6 +489,12 @@ export default function ContinuousReader() {
           translation: activeTranslationId,
           sourceMode: activeSourceMode,
         });
+        if (showHindiChapters) {
+          prefetchChapter(upcoming.bookId, upcoming.chapter, {
+            translation: companionTxId,
+            sourceMode: activeSourceMode === "local" ? "local" : "auto",
+          });
+        }
       }
     } else {
       setEndBoundary({
@@ -407,8 +505,10 @@ export default function ContinuousReader() {
   }, [
     activeSourceMode,
     activeTranslationId,
+    companionTxId,
     loadingNext,
     sections,
+    showHindiChapters,
   ]);
 
   // IntersectionObserver for Continuous Scrolling
@@ -1051,28 +1151,53 @@ export default function ContinuousReader() {
               </div>
             )}
 
-            {sections.map((section, idx) => (
-              <ChapterSection
-                key={section.key}
-                section={section}
-                isFirst={idx === 0}
-                preferences={preferences}
-                selectedKeys={selectedKeys}
-                highlightedVerseKey={highlightedVerseKey}
-                audioActiveVerseKey={audioActiveVerse?.key || null}
-                isBookmarked={isBookmarked}
-                getHighlight={getHighlight}
-                hasNotesForVerse={hasNotesForVerse}
-                isCompleted={isChapterCompleted(section.book.id, section.chapter)}
-                onToggleCompleted={markChapterCompleted}
-                onToggleSelectVerse={toggleSelectVerse}
-                onQuickBookmark={handleQuickBookmark}
-                onQuickCopy={handleQuickCopy}
-                onOpenNote={handleOpenNote}
-                onStartAudio={handleStartAudioForSection}
-                onOpenCompareChapter={(s) => handleOpenCompare(s)}
-              />
-            ))}
+            {sections.map((section, idx) => {
+              const companionKey = `${companionTxId}:${section.book.id}:${section.chapter}`;
+              const syncCompanion = showHindiChapters
+                ? getLocalChapter(section.book.id, section.chapter, companionTxId, {
+                    skipCustom: true,
+                  })
+                : null;
+              const companionSection = showHindiChapters
+                ? companionChapters[companionKey] ||
+                  (syncCompanion?.verses?.length
+                    ? {
+                        status: "ok",
+                        verses: syncCompanion.verses,
+                        translation: syncCompanion.translation || (isPrimaryHindi ? "WEB" : "IRV"),
+                      }
+                    : { status: "loading" })
+                : null;
+
+              return (
+                <ChapterSection
+                  key={section.key}
+                  section={section}
+                  companionSection={companionSection}
+                  showHindi={showHindiChapters}
+                  isPrimaryHindi={isPrimaryHindi}
+                  onToggleHindi={() =>
+                    updatePreference("showHindiInChapters", !showHindiChapters)
+                  }
+                  isFirst={idx === 0}
+                  preferences={preferences}
+                  selectedKeys={selectedKeys}
+                  highlightedVerseKey={highlightedVerseKey}
+                  audioActiveVerseKey={audioActiveVerse?.key || null}
+                  isBookmarked={isBookmarked}
+                  getHighlight={getHighlight}
+                  hasNotesForVerse={hasNotesForVerse}
+                  isCompleted={isChapterCompleted(section.book.id, section.chapter)}
+                  onToggleCompleted={markChapterCompleted}
+                  onToggleSelectVerse={toggleSelectVerse}
+                  onQuickBookmark={handleQuickBookmark}
+                  onQuickCopy={handleQuickCopy}
+                  onOpenNote={handleOpenNote}
+                  onStartAudio={handleStartAudioForSection}
+                  onOpenCompareChapter={(s) => handleOpenCompare(s)}
+                />
+              );
+            })}
 
             {/* Auto-Load Bottom Sentinel */}
             {preferences.autoLoadNextChapter && !endBoundary && (

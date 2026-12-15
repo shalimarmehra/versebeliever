@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   BookMarked,
   Bookmark,
@@ -8,9 +9,16 @@ import {
   ChevronDown,
   Columns2,
   Copy,
+  Crown,
+  Languages,
   NotebookPen,
+  Sparkles,
   Volume2,
 } from "lucide-react";
+import { BIBLE_BOOK_GUIDE_MAP } from "@/data/bibleBooksGuide";
+import { CHAPTER_DOXOLOGIES } from "@/data/jesusGloryData";
+import { getHindiBookName } from "@/data/hindiBookNames";
+import { HindiCompanionBlock } from "@/components/shared/HindiCompanionBlock";
 
 const FOOTNOTE_LETTERS = "abcdefghijklmnopqrstuvwxyz";
 
@@ -21,6 +29,10 @@ function getFootnoteMarker(index) {
 
 const ChapterSection = memo(function ChapterSection({
   section,
+  companionSection = null,
+  showHindi = false,
+  isPrimaryHindi = false,
+  onToggleHindi,
   isFirst,
   preferences,
   selectedKeys,
@@ -39,6 +51,7 @@ const ChapterSection = memo(function ChapterSection({
   onOpenCompareChapter,
 }) {
   const [footnotesOpen, setFootnotesOpen] = useState(false);
+  const [christNoteOpen, setChristNoteOpen] = useState(false);
 
   const fontClass =
     preferences.fontFamily === "serif-lora"
@@ -59,6 +72,22 @@ const ChapterSection = memo(function ChapterSection({
   const isProse = preferences.readingLayout === "prose";
   const showRedLetter = preferences.redLetter !== false;
   const showFootnotes = preferences.showFootnotes !== false;
+  const hindiBook = useMemo(() => getHindiBookName(section.book.id), [section.book.id]);
+  const bookGuide = useMemo(() => BIBLE_BOOK_GUIDE_MAP[section.book.id] || null, [section.book.id]);
+  const chapterDoxology = useMemo(
+    () => CHAPTER_DOXOLOGIES[(section.chapter + (section.book.order || 1)) % CHAPTER_DOXOLOGIES.length],
+    [section.book.order, section.chapter]
+  );
+  const hindiFontSize = Math.max(15, Math.round((preferences.fontSize || 20) * 0.88));
+
+  const companionByVerse = useMemo(() => {
+    const map = new Map();
+    if (!showHindi || !Array.isArray(companionSection?.verses)) return map;
+    for (const cv of companionSection.verses) {
+      map.set(Number(cv.verse), cv);
+    }
+    return map;
+  }, [companionSection?.verses, showHindi]);
 
   const { estMinutes, savedCount, notesCount, highlightsCount, footnotesList, markerByVerse } =
     useMemo(() => {
@@ -145,12 +174,23 @@ const ChapterSection = memo(function ChapterSection({
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--vf-gold)]">
-                {section.book.category} · {section.book.name} ({section.translation}) · Ch.{" "}
+                {section.book.category} · {section.book.name} ({section.translation})
+                {showHindi && !isPrimaryHindi && hindiBook?.name ? ` · ${hindiBook.name}` : ""} · Ch.{" "}
                 {section.chapter}/{section.book.chapters} · ~{estMinutes} min
               </p>
-              <h2 className="font-serif-display text-3xl sm:text-[2.5rem] font-normal tracking-tight text-[var(--vf-text)] leading-none mt-2">
-                Chapter {section.chapter}
-              </h2>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mt-2">
+                <h2 className="font-serif-display text-3xl sm:text-[2.5rem] font-normal tracking-tight text-[var(--vf-text)] leading-none">
+                  Chapter {section.chapter}
+                </h2>
+                {showHindi && hindiBook?.name && !isPrimaryHindi && (
+                  <span
+                    lang="hi"
+                    className="font-scripture-hindi text-base sm:text-lg font-medium text-[var(--vf-muted)]"
+                  >
+                    {hindiBook.name} {section.chapter} · हिन्दी
+                  </span>
+                )}
+              </div>
               {section.subtitle && (
                 <p className="mt-2.5 text-sm italic text-[var(--vf-muted)] font-scripture-newsreader">
                   {section.subtitle}
@@ -204,6 +244,22 @@ const ChapterSection = memo(function ChapterSection({
                 </button>
               )}
 
+              {onToggleHindi && (
+                <button
+                  type="button"
+                  aria-pressed={showHindi}
+                  onClick={onToggleHindi}
+                  className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                    showHindi
+                      ? "border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)]/70 text-[var(--vf-text)]"
+                      : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/70 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                  }`}
+                >
+                  <Languages className="h-3 w-3 text-[var(--vf-gold)]" />
+                  <span>{isPrimaryHindi ? "English" : "अ हिन्दी"}</span>
+                </button>
+              )}
+
               {showFootnotes && footnotesList.length > 0 && (
                 <button
                   type="button"
@@ -224,6 +280,48 @@ const ChapterSection = memo(function ChapterSection({
               </div>
             )}
           </div>
+
+          {showHindi && companionSection?.status === "unavailable" && (
+            <p className="text-[11px] italic text-[var(--vf-muted)]">
+              {isPrimaryHindi
+                ? "English companion text loads when online."
+                : "हिन्दी (IRV) for this non-sample chapter loads automatically when online."}
+            </p>
+          )}
+
+          {section.chapter === 1 && bookGuide?.christConnection && (
+            <div className="pt-1">
+              <button
+                type="button"
+                aria-expanded={christNoteOpen}
+                onClick={() => setChristNoteOpen((p) => !p)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/50 px-3 py-1 text-[11px] font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+              >
+                <Crown className="h-3 w-3 text-[var(--vf-gold)]" />
+                <span>How {section.book.name} Points to Jesus</span>
+                <ChevronDown
+                  className={`h-3 w-3 text-[var(--vf-muted)] transition-transform ${
+                    christNoteOpen ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {christNoteOpen && (
+                <div className="mt-2.5 rounded-2xl border border-[var(--vf-gold)]/35 bg-[var(--vf-surface)]/55 p-3.5 text-xs space-y-1.5 vf-animate-fade">
+                  <p className="text-[var(--vf-text)] leading-relaxed">
+                    <strong className="text-[var(--vf-forest)]">Christ Connection:</strong>{" "}
+                    {bookGuide.christConnection}
+                  </p>
+                  <p className="text-[var(--vf-muted)]">{bookGuide.oneLineTheme}</p>
+                  <Link
+                    href={`/study?book=${section.book.id}`}
+                    className="inline-block font-medium text-[var(--vf-forest)] hover:underline"
+                  >
+                    Open Full Book Outline →
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
         </header>
       )}
 
@@ -318,6 +416,51 @@ const ChapterSection = memo(function ChapterSection({
               );
             })}
           </p>
+
+          {showHindi && companionSection?.status === "ok" && companionByVerse.size > 0 && (
+            <div className="mt-7 pt-5 border-t border-[var(--vf-border)]/70 space-y-2.5">
+              <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--vf-gold)]">
+                {isPrimaryHindi
+                  ? `English · WEB — ${section.book.name} ${section.chapter}`
+                  : `हिन्दी · IRV — ${hindiBook?.name || section.book.name} ${section.chapter}`}
+              </p>
+              <p
+                lang={isPrimaryHindi ? "en" : "hi"}
+                className={`${isPrimaryHindi ? fontClass : "font-scripture-hindi"} text-[var(--vf-text-soft)]`}
+                style={{ fontSize: `${hindiFontSize}px`, lineHeight: lineHeightValue }}
+              >
+                {section.verses.map((verse) => {
+                  const compVerse = companionByVerse.get(Number(verse.verse));
+                  if (!compVerse?.text) return null;
+                  const selected = selectedKeys.has(verse.key);
+                  const isCompJesus = showRedLetter && Boolean(compVerse.wordsOfJesus);
+                  return (
+                    <span
+                      key={`${verse.key}:hi`}
+                      onClick={() => {
+                        const textSel =
+                          typeof window !== "undefined" ? window.getSelection?.()?.toString() : "";
+                        if (textSel && textSel.length > 0) return;
+                        onToggleSelectVerse(verse);
+                      }}
+                      className={`cursor-pointer rounded px-0.5 py-0.5 transition-colors ${
+                        selected ? "bg-[var(--vf-gold-soft)]" : "hover:bg-[var(--vf-surface)]/45"
+                      }`}
+                    >
+                      {preferences.showVerseNumbers && (
+                        <sup className="mr-1 font-sans text-[0.58em] font-semibold text-[var(--vf-muted-light)] select-none tabular-nums">
+                          {verse.verse}
+                        </sup>
+                      )}
+                      <span className={isCompJesus ? "vf-jesus-words" : undefined}>
+                        {compVerse.text}
+                      </span>{" "}
+                    </span>
+                  );
+                })}
+              </p>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-1.5 sm:space-y-2">
@@ -418,6 +561,49 @@ const ChapterSection = memo(function ChapterSection({
                   )}
                 </p>
 
+                {showHindi && (() => {
+                  const compVerse = companionByVerse.get(Number(verse.verse));
+                  if (compVerse?.text) {
+                    const isCompJesus = showRedLetter && Boolean(compVerse.wordsOfJesus);
+                    return (
+                      <p
+                        lang={isPrimaryHindi ? "en" : "hi"}
+                        onClick={() => {
+                          const textSel =
+                            typeof window !== "undefined" ? window.getSelection?.()?.toString() : "";
+                          if (textSel && textSel.length > 0) return;
+                          onToggleSelectVerse(verse);
+                        }}
+                        className={`mt-1.5 border-l-2 border-[var(--vf-gold)]/35 pl-3 cursor-pointer select-text ${
+                          isPrimaryHindi ? fontClass : "font-scripture-hindi"
+                        } ${
+                          isCompJesus ? "vf-jesus-words" : "text-[var(--vf-text-soft)]"
+                        }`}
+                        style={{
+                          fontSize: `${hindiFontSize}px`,
+                          lineHeight: Math.max(1.68, lineHeightValue - 0.08),
+                        }}
+                      >
+                        {preferences.showVerseNumbers && (
+                          <span className="mr-1.5 font-sans text-[11px] font-semibold text-[var(--vf-muted-light)] select-none tabular-nums">
+                            {verse.verse}
+                          </span>
+                        )}
+                        {compVerse.text}
+                      </p>
+                    );
+                  }
+                  if (companionSection?.status === "loading") {
+                    return (
+                      <div
+                        aria-hidden="true"
+                        className="mt-2 ml-3 h-3 w-4/5 rounded-full bg-[var(--vf-border-strong)]/30 animate-pulse"
+                      />
+                    );
+                  }
+                  return null;
+                })()}
+
                 {/* Whisper Desktop Hover Micro-Actions */}
                 <div className="hidden md:flex opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 absolute right-2 top-1.5 items-center gap-0.5 rounded-full vf-glass px-1.5 py-0.5 shadow-xs">
                   <button
@@ -499,24 +685,48 @@ const ChapterSection = memo(function ChapterSection({
       )}
 
       {/* Subtle Chapter Closing Footer */}
-      <footer className="mt-6 pt-4 border-t border-[var(--vf-border)]/60 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--vf-muted)]">
-        <span>
-          {section.book.name} {section.chapter} · {section.verses.length} verses
-        </span>
-        <button
-          type="button"
-          onClick={() =>
-            onToggleCompleted(section.book.id, section.chapter, !isCompleted)
-          }
-          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all ${
-            isCompleted
-              ? "border-[var(--vf-sage)]/50 bg-[var(--vf-sage-soft)] text-[var(--vf-text)]"
-              : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/65 text-[var(--vf-text-soft)] hover:border-[var(--vf-gold)]"
-          }`}
-        >
-          <Check className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
-          <span>{isCompleted ? "Chapter Completed" : "Mark Chapter Complete"}</span>
-        </button>
+      <footer className="mt-6 pt-4 border-t border-[var(--vf-border)]/60 space-y-3 text-xs text-[var(--vf-muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            {section.book.name} {section.chapter} · {section.verses.length} verses
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              onToggleCompleted(section.book.id, section.chapter, !isCompleted)
+            }
+            className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all ${
+              isCompleted
+                ? "border-[var(--vf-sage)]/50 bg-[var(--vf-sage-soft)] text-[var(--vf-text)]"
+                : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/65 text-[var(--vf-text-soft)] hover:border-[var(--vf-gold)]"
+            }`}
+          >
+            <Check className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
+            <span>{isCompleted ? "Chapter Completed" : "Mark Chapter Complete"}</span>
+          </button>
+        </div>
+
+        {isCompleted && chapterDoxology && (
+          <div className="rounded-2xl border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/35 p-3.5 space-y-1.5 vf-animate-fade">
+            <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--vf-gold)]">
+              <Sparkles className="h-3 w-3" />
+              Pause &amp; Praise Jesus · {chapterDoxology.reference}
+            </span>
+            <p className="font-scripture-newsreader text-sm italic text-[var(--vf-text)]">
+              &ldquo;{chapterDoxology.praiseLine}&rdquo;
+            </p>
+            {showHindi && (
+              <HindiCompanionBlock
+                bookId={chapterDoxology.bookId}
+                chapter={chapterDoxology.chapter}
+                verse={chapterDoxology.verse}
+                endVerse={chapterDoxology.endVerse}
+                compact
+                forceShow
+              />
+            )}
+          </div>
+        )}
       </footer>
     </article>
   );

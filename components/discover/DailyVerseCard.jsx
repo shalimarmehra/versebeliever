@@ -16,6 +16,7 @@ import { useBookmarks } from "@/hooks/useBookmarks";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 
 export default function DailyVerseCard({ compact = false }) {
   const { isBookmarked, toggleBookmark } = useBookmarks();
@@ -134,7 +135,7 @@ export default function DailyVerseCard({ compact = false }) {
         <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-gold-soft)] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--vf-text)]">
             <Sparkles className="h-3 w-3 text-[var(--vf-gold)]" />
-            Daily Verse • {entry.theme}
+            Verse of the Day • {entry.theme}
           </span>
           <time className="text-xs text-[var(--vf-muted)]">
             {hydrated ? dateLabel : ""}
@@ -149,10 +150,19 @@ export default function DailyVerseCard({ compact = false }) {
           &ldquo;{passage.text}&rdquo;
         </blockquote>
 
+        <HindiCompanionBlock
+          bookId={entry.bookId}
+          chapter={entry.chapter}
+          verse={entry.verse}
+          primaryTranslationId={activeTxId}
+          compact={compact}
+        />
+
         <div className="mt-4 flex items-center gap-2.5">
           <span className="h-px w-7 bg-[var(--vf-gold)]" />
           <cite className="not-italic text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-[var(--vf-forest)]">
             {passage.reference} ({passage.translation})
+            <HindiReferenceTag bookId={entry.bookId} chapter={entry.chapter} verse={entry.verse} prefix=" · " />
           </cite>
         </div>
 
@@ -163,13 +173,13 @@ export default function DailyVerseCard({ compact = false }) {
         )}
       </div>
 
-      {/* Actions */}
-      <div className="mt-6 pt-4 border-t border-[var(--vf-border)] flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Actions (2x2 touch grid on mobile, inline strip on tablet/desktop) */}
+      <div className="mt-6 pt-4 border-t border-[var(--vf-border)] space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-1.5">
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
+            className="inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
           >
             <Copy className="h-3.5 w-3.5 text-[var(--vf-muted)]" />
             Copy
@@ -178,7 +188,7 @@ export default function DailyVerseCard({ compact = false }) {
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
+            className="inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
           >
             <Share2 className="h-3.5 w-3.5 text-[var(--vf-muted)]" />
             Share
@@ -188,7 +198,7 @@ export default function DailyVerseCard({ compact = false }) {
             type="button"
             onClick={handleBookmark}
             aria-pressed={saved}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium active:scale-[0.97] transition-all ${
+            className={`inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-full border px-3.5 py-1.5 text-xs font-medium active:scale-[0.97] transition-all ${
               saved
                 ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
                 : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
@@ -204,7 +214,7 @@ export default function DailyVerseCard({ compact = false }) {
           <button
             type="button"
             onClick={() => openVerseCardModal(passage.verses, passage.reference)}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
+            className="inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
           >
             <ImageIcon className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
             Create Image
@@ -213,7 +223,7 @@ export default function DailyVerseCard({ compact = false }) {
 
         <Link
           href={`/read?book=${entry.bookId}&chapter=${entry.chapter}&verse=${entry.verse}`}
-          className="inline-flex min-h-[38px] items-center gap-1.5 text-xs font-medium text-[var(--vf-forest)] hover:underline px-1 py-1"
+          className="inline-flex w-full sm:w-auto min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-none border border-[var(--vf-border)]/70 sm:border-0 bg-[var(--vf-bg)]/60 sm:bg-transparent text-xs font-semibold sm:font-medium text-[var(--vf-forest)] hover:underline px-3 py-1"
         >
           <BookOpen className="h-3.5 w-3.5" />
           Read in Context

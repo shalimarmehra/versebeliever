@@ -1,27 +1,36 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Bookmark,
   Check,
   Copy,
+  Crown,
   Heart,
+  HeartHandshake,
   Image as ImageIcon,
   NotebookPen,
   Plus,
   Share2,
   Tag,
   Trash2,
+  Trophy,
+  Users,
   X,
 } from "lucide-react";
 import { useBookmarks } from "@/hooks/useBookmarks";
+import { useCompetitionPrep } from "@/hooks/useCompetitionPrep";
 import { useMomentLikes } from "@/hooks/useMomentLikes";
 import { HIGHLIGHT_COLORS, useHighlights } from "@/hooks/useHighlights";
 import { useNotes } from "@/hooks/useNotes";
 import { useAppShell } from "@/components/shared/AppContext";
 import { copyToClipboard, shareContent } from "@/lib/utils/share";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 import { formatRelativeDate } from "@/lib/utils/verseKey";
 import { getTranslationMeta } from "@/lib/bible/bibleTranslations";
+import { BIBLE_BOOK_GUIDE_MAP } from "@/data/bibleBooksGuide";
+import { BIBLE_CHARACTER_MAP } from "@/data/bibleCharacters";
 import { getCrossReferencesForVerse } from "@/data/crossReferences";
 import LiveScriptureSnippet from "@/components/study/LiveScriptureSnippet";
 
@@ -35,6 +44,7 @@ export default function VerseDetailsModal({ verse, onClose }) {
   } = useBookmarks();
   const { getHighlight, setHighlight, removeHighlight } = useHighlights();
   const { isLiked, toggleLike } = useMomentLikes();
+  const { importVersesBatch } = useCompetitionPrep();
   const { getNotesForVerse, deleteNote } = useNotes();
   const { openNoteModal, openVerseCardModal, showToast } = useAppShell();
 
@@ -69,6 +79,11 @@ export default function VerseDetailsModal({ verse, onClose }) {
   const verseNotes = getNotesForVerse(verse.key);
   const txMeta = getTranslationMeta(verse.translationId || verse.translation);
   const crossRefs = getCrossReferencesForVerse(verse.bookId, verse.chapter, verse.verse);
+  const bookGuide = BIBLE_BOOK_GUIDE_MAP[verse.bookId] || null;
+  const bookCharacters = (bookGuide?.keyCharacterIds || [])
+    .map((cid) => BIBLE_CHARACTER_MAP[cid])
+    .filter(Boolean)
+    .slice(0, 5);
 
   const handleToggleBookmark = () => {
     if (bookmark) {
@@ -128,6 +143,7 @@ export default function VerseDetailsModal({ verse, onClose }) {
           <div>
             <h2 className="font-serif-display text-xl font-medium text-[var(--vf-text)]">
               {verse.reference}
+              <HindiReferenceTag bookId={verse.bookId} chapter={verse.chapter} verse={verse.verse} />
             </h2>
             <p className="text-xs text-[var(--vf-muted)] mt-0.5">
               {txMeta?.name || "Holy Bible"} ({txMeta?.abbreviation || verse.translation || "WEB"}) • Verse Details
@@ -146,11 +162,19 @@ export default function VerseDetailsModal({ verse, onClose }) {
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:pb-5 space-y-6">
           {/* Scripture Quote */}
           <blockquote
-            className={`rounded-2xl border border-[var(--vf-border)] p-4 sm:p-5 font-scripture-newsreader text-lg leading-relaxed text-[var(--vf-text)] ${
+            className={`rounded-2xl border border-[var(--vf-border)] p-4 sm:p-5 space-y-3 ${
               highlight ? `hl-${highlight.color}` : "bg-[var(--vf-surface)]/40"
             }`}
           >
-            {verse.text}
+            <p className="font-scripture-newsreader text-lg leading-relaxed text-[var(--vf-text)]">
+              {verse.text}
+            </p>
+            <HindiCompanionBlock
+              bookId={verse.bookId}
+              chapter={verse.chapter}
+              verse={verse.verse}
+              primaryTranslationId={verse.translationId || verse.translation}
+            />
           </blockquote>
 
           {/* Quick Share / Like / Copy / Card Actions */}
@@ -216,7 +240,64 @@ export default function VerseDetailsModal({ verse, onClose }) {
               <ImageIcon className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
               Create Verse Card
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                const res = importVersesBatch([verse]);
+                const added = res.addedNew + res.enabledExisting;
+                showToast(
+                  added > 0
+                    ? `Added ${verse.reference} to Competition Sheet`
+                    : `${verse.reference} is already in your Competition Sheet`
+                );
+              }}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/45 px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
+            >
+              <Trophy className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+              + Competition Sheet
+            </button>
+            <Link
+              href="/prayers"
+              onClick={() => onClose?.()}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
+            >
+              <HeartHandshake className="h-3.5 w-3.5 text-[var(--vf-crimson)]" />
+              Pray With Verse
+            </Link>
           </div>
+
+          {/* Christ Connection & Key Characters in This Book */}
+          {(bookGuide?.christConnection || bookCharacters.length > 0) && (
+            <div className="rounded-2xl border border-[var(--vf-gold)]/35 bg-[var(--vf-gold-soft)]/25 p-4 space-y-2.5">
+              {bookGuide?.christConnection && (
+                <p className="text-xs text-[var(--vf-text)] leading-relaxed">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[var(--vf-gold)] mr-1">
+                    <Crown className="h-3.5 w-3.5" />
+                    Christ in Book:
+                  </span>
+                  {bookGuide.christConnection}
+                </p>
+              )}
+              {bookCharacters.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[var(--vf-muted)] mr-1">
+                    <Users className="h-3 w-3" />
+                    Key People:
+                  </span>
+                  {bookCharacters.map((ch) => (
+                    <Link
+                      key={ch.id}
+                      href={`/characters?focus=${ch.id}`}
+                      onClick={() => onClose?.()}
+                      className="rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                    >
+                      {ch.name.split(" (")[0]}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Highlight Color Picker */}
           <div>

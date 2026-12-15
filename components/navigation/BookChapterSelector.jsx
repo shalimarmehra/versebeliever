@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { BIBLE_BOOKS, getBookById } from "@/data/bibleBooks";
+import { getHindiBookName } from "@/data/hindiBookNames";
 import { getOfflineCacheStats, isChapterInSample } from "@/lib/bible/bibleProvider";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
@@ -77,8 +78,10 @@ export default function BookChapterSelector({
         if (!hasAny) return false;
       }
       if (!q) return true;
+      const hiName = getHindiBookName(book.id)?.name || "";
       return (
         book.name.toLowerCase().includes(q) ||
+        hiName.toLowerCase().includes(q) ||
         book.shortName.toLowerCase().includes(q) ||
         book.category.toLowerCase().includes(q)
       );
@@ -333,7 +336,20 @@ export default function BookChapterSelector({
                       className="flex-1 flex items-center justify-between text-left pr-2 min-h-[38px]"
                     >
                       <div>
-                        <span className="text-sm font-medium block">{book.name}</span>
+                        <span className="text-sm font-medium block">
+                          {book.name}
+                          {preferences.showHindiEverywhere !== false &&
+                            getHindiBookName(book.id)?.name && (
+                              <span
+                                lang="hi"
+                                className={`ml-1.5 font-scripture-hindi text-xs font-normal ${
+                                  isSelected ? "opacity-90" : "text-[var(--vf-gold)]"
+                                }`}
+                              >
+                                · {getHindiBookName(book.id).name}
+                              </span>
+                            )}
+                        </span>
                         <span
                           className={`text-[11px] ${
                             isSelected ? "opacity-80" : "text-[var(--vf-muted)]"

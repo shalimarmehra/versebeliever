@@ -1,7 +1,14 @@
 import Link from "next/link";
-import { ArrowRight, Brain, HeartHandshake, Library, Users } from "lucide-react";
+import { ArrowRight, Brain, HeartHandshake, Library, Trophy, Users } from "lucide-react";
 
 const SANCTUARY_TOOLS = [
+  {
+    href: "/competition",
+    title: "Verse Competition Studio",
+    subtitle: "Last Sun of Jan · 6-Player",
+    description: "Character/book buckets, >3s launch timer, 6-player elimination mock & volunteer sheet.",
+    icon: Trophy,
+  },
   {
     href: "/characters",
     title: "Bible Characters Atlas",
@@ -69,7 +76,7 @@ export default function SanctuaryToolsStrip() {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
         {SANCTUARY_TOOLS.map((tool) => {
           const Icon = tool.icon;
           return (

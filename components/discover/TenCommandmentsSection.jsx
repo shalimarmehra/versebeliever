@@ -23,6 +23,7 @@ import { useNotes } from "@/hooks/useNotes";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 import { copyToClipboard } from "@/lib/utils/share";
 
 const TABLET_FILTERS = [
@@ -253,6 +254,12 @@ export default function TenCommandmentsSection({ variant = "discover" }) {
                       </h3>
                       <span className="text-[11px] font-medium text-[var(--vf-muted)]">
                         {cmd.reference || passage.reference}
+                        <HindiReferenceTag
+                          bookId="exodus"
+                          chapter={20}
+                          verse={cmd.verse}
+                          endVerse={cmd.endVerse}
+                        />
                       </span>
                     </div>
                   </div>
@@ -267,6 +274,15 @@ export default function TenCommandmentsSection({ variant = "discover" }) {
                 <blockquote className="font-scripture-newsreader text-[15px] sm:text-base leading-relaxed text-[var(--vf-text)]">
                   &ldquo;{passage.text}&rdquo;
                 </blockquote>
+                <HindiCompanionBlock
+                  bookId="exodus"
+                  chapter={20}
+                  verse={cmd.verse}
+                  endVerse={cmd.endVerse}
+                  primaryTranslationId={activeTxId}
+                  showReference={false}
+                  compact
+                />
               </div>
 
               <div className="pt-2.5 border-t border-[var(--vf-border)] flex flex-wrap items-center justify-between gap-1.5">

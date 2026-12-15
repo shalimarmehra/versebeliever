@@ -23,6 +23,8 @@ export const DEFAULT_PREFERENCES = {
   redLetter: true,
   showFootnotes: true,
   showHindiInMoments: true,
+  showHindiInChapters: true,
+  showHindiEverywhere: true,
   translation: DEFAULT_TRANSLATION_ID, // Verified Public Domain Free Use Bible API ID ("ENGWEBP")
   dataSourceMode: "auto", // "auto" (complete local + API) | "local" (offline only) | "api" (live HelloAO API)
   onlineSourceEnabled: true,
@@ -63,6 +65,8 @@ function normalizePreferences(candidate, fallback) {
   merged.redLetter = merged.redLetter !== false;
   merged.showFootnotes = merged.showFootnotes !== false;
   merged.showHindiInMoments = merged.showHindiInMoments !== false;
+  merged.showHindiInChapters = merged.showHindiInChapters !== false;
+  merged.showHindiEverywhere = merged.showHindiEverywhere !== false;
 
   return merged;
 }

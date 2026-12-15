@@ -18,6 +18,8 @@ import { useNotes } from "@/hooks/useNotes";
 import { useBookmarks } from "@/hooks/useBookmarks";
 import { useHighlights } from "@/hooks/useHighlights";
 import { useAppShell } from "@/components/shared/AppContext";
+import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
+import { getHindiBookName } from "@/data/hindiBookNames";
 import { copyToClipboard } from "@/lib/utils/share";
 import { formatRelativeDate } from "@/lib/utils/verseKey";
 
@@ -46,7 +48,8 @@ export default function NotesPage() {
         return false;
       }
       if (!q) return true;
-      const hay = `${n.reference} ${n.title || ""} ${n.content} ${n.verseText || ""} ${(
+      const hiName = getHindiBookName(n.bookId)?.name || "";
+      const hay = `${n.reference} ${hiName} ${n.title || ""} ${n.content} ${n.verseText || ""} ${(
         n.tags || []
       ).join(" ")}`.toLowerCase();
       return hay.includes(q);
@@ -197,9 +200,10 @@ export default function NotesPage() {
                   <div className="flex flex-wrap items-center gap-2.5">
                     <Link
                       href={`/read?book=${note.bookId}&chapter=${note.chapter}&verse=${note.verse}`}
-                      className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[var(--vf-forest)] hover:underline"
+                      className="inline-flex flex-wrap items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[var(--vf-forest)] hover:underline"
                     >
-                      {note.reference}
+                      <span>{note.reference}</span>
+                      <HindiReferenceTag bookId={note.bookId} chapter={note.chapter} verse={note.verse} className="normal-case" />
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                     <span className="text-xs text-[var(--vf-muted)]">
@@ -309,8 +313,18 @@ export default function NotesPage() {
               </div>
 
               {note.verseText && (
-                <blockquote className="rounded-2xl border-l-2 border-[var(--vf-gold)] bg-[var(--vf-surface)]/45 px-4 py-2.5 font-scripture-newsreader text-sm leading-relaxed text-[var(--vf-text-soft)]">
-                  &ldquo;{note.verseText}&rdquo;
+                <blockquote className="rounded-2xl border-l-2 border-[var(--vf-gold)] bg-[var(--vf-surface)]/45 px-4 py-2.5 space-y-2">
+                  <p className="font-scripture-newsreader text-sm leading-relaxed text-[var(--vf-text-soft)]">
+                    &ldquo;{note.verseText}&rdquo;
+                  </p>
+                  <HindiCompanionBlock
+                    bookId={note.bookId}
+                    chapter={note.chapter}
+                    verse={note.verse}
+                    primaryTranslationId={note.translation}
+                    showReference={false}
+                    compact
+                  />
                 </blockquote>
               )}
 

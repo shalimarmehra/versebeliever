@@ -23,6 +23,7 @@ import {
   Settings,
   Sparkles,
   Sun,
+  Trophy,
   Users,
   X,
 } from "lucide-react";
@@ -45,6 +46,7 @@ const FULL_NAV = [
 const CORE_FIVE_NAV = FULL_NAV.slice(0, 5);
 
 const MORE_MENU_LINKS = [
+  { href: "/competition", label: "Verse Competition (Jan)", icon: Trophy },
   { href: "/characters", label: "Bible Characters (96)", icon: Users },
   { href: "/study", label: "Study Library (66 Books)", icon: Library },
   { href: "/memorize", label: "Memorize & Quiz", icon: Brain },
@@ -203,7 +205,7 @@ export default function Navbar() {
               }
               aria-pressed={isChristmasMode}
               title={isChristmasMode ? "Candlelight Christmas active" : "Enable Christmas theme"}
-              className={`flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
+              className={`hidden sm:flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
                 isChristmasMode
                   ? "border-[var(--vf-gold)]/70 bg-[var(--vf-gold-soft)] text-[var(--vf-gold)]"
                   : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)]"
@@ -227,6 +229,20 @@ export default function Navbar() {
                 <Moon className="h-4 w-4" />
               )}
             </button>
+
+            <Link
+              href="/competition"
+              aria-label="Bible Verse Competition Prep"
+              title="Verse Competition Prep"
+              aria-current={isActive("/competition") ? "page" : undefined}
+              className={`flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
+                isActive("/competition")
+                  ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
+                  : "border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)]/55 text-[var(--vf-gold)] hover:border-[var(--vf-gold)]"
+              }`}
+            >
+              <Trophy className="h-4 w-4" />
+            </Link>
 
             <Link
               href="/characters"
@@ -368,6 +384,27 @@ export default function Navbar() {
                     </Link>
                   );
                 })}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleSeason();
+                    showToast(
+                      isChristmasMode
+                        ? "Switched to Classic Sanctuary palette"
+                        : "Candlelight Christmas theme active"
+                    );
+                  }}
+                  className="sm:hidden w-full flex min-h-[44px] items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[var(--vf-text)] hover:bg-[var(--vf-surface)] border-t border-[var(--vf-border)] mt-1 pt-2 transition-colors"
+                >
+                  <span className="inline-flex items-center gap-3">
+                    <Sparkles className="h-4 w-4 text-[var(--vf-gold)] shrink-0" />
+                    <span>Christmas Accent</span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--vf-gold)]">
+                    {isChristmasMode ? "On" : "Off"}
+                  </span>
+                </button>
 
                 {hydrated && isAuthenticated && (
                   <button
