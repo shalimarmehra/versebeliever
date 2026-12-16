@@ -19,7 +19,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import YouTubeReelEmbed from "@/components/reels/YouTubeReelEmbed";
+import YouTubeReelEmbed, { preloadYouTubeIframeApi } from "@/components/reels/YouTubeReelEmbed";
 import {
   CURATED_FALLBACK_VIDEOS,
   VIDEO_REEL_CATEGORIES,
@@ -33,6 +33,52 @@ import {
 } from "@/hooks/useWatchedVideoReels";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
+
+const REELS_POOL_STORAGE_KEY = "verseflow:reels-pool:v1";
+const REELS_POOL_TTL_MS = 15 * 60 * 1000;
+
+function getReelsPoolCacheKey(category, query = "") {
+  return `${String(category || "all")}::${String(query || "").trim().toLowerCase()}`;
+}
+
+function readCachedPool(category, query = "") {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(REELS_POOL_STORAGE_KEY);
+    if (!raw) return null;
+    const store = JSON.parse(raw);
+    const entry = store?.[getReelsPoolCacheKey(category, query)];
+    if (!entry || !Array.isArray(entry.items)) return null;
+    if (Date.now() - Number(entry.ts || 0) > REELS_POOL_TTL_MS) return null;
+    return entry.items;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedPool(category, query = "", items = []) {
+  if (typeof window === "undefined" || !Array.isArray(items) || items.length === 0) return;
+  try {
+    const raw = window.sessionStorage.getItem(REELS_POOL_STORAGE_KEY);
+    const existing = raw ? JSON.parse(raw) : {};
+    const nextStore = typeof existing === "object" && existing ? { ...existing } : {};
+    const key = getReelsPoolCacheKey(category, query);
+    nextStore[key] = { ts: Date.now(), items: items.slice(0, 140) };
+
+    const keys = Object.keys(nextStore);
+    if (keys.length > 6) {
+      keys
+        .sort((a, b) => Number(nextStore[a]?.ts || 0) - Number(nextStore[b]?.ts || 0))
+        .slice(0, keys.length - 6)
+        .forEach((oldKey) => {
+          delete nextStore[oldKey];
+        });
+    }
+    window.sessionStorage.setItem(REELS_POOL_STORAGE_KEY, JSON.stringify(nextStore));
+  } catch {
+    // Ignore sessionStorage quota issues
+  }
+}
 
 function buildNonYouTubeIframeSrc(item, { autoplay = true, muted = true } = {}) {
   if (!item?.embedUrl) return "";
@@ -87,19 +133,44 @@ export default function VideoReelsView({ modeSwitcher = null }) {
     watchedMapRef.current = watchedMap;
   }, [watchedMap]);
 
-  // Fetch initial randomized unwatched batch across up to 3 waves once hydrated
+  // Preconnect to YouTube domains & warm IFrame API script immediately on mount
+  useEffect(() => {
+    preloadYouTubeIframeApi();
+  }, []);
+
+  // Fetch initial randomized unwatched batch cleanly, using session pool cache for 0ms start when available
   useEffect(() => {
     if (!hydrated || category === "mine") return;
 
     let cancelled = false;
     const loadFreshRandomBatch = async () => {
-      const startWave = refreshNonce % 4;
+      const startWave = refreshNonce % 6;
       const snapshotWatched = watchedMapRef.current;
       const seen = new Set();
       const collected = [];
       let lastWaveUsed = startWave;
 
-      for (let offset = 0; offset < 4; offset += 1) {
+      // Serve instant shuffled cached clips when available, then top up fresh wave in background
+      const cachedRaw = !submittedQuery.trim() ? readCachedPool(category, submittedQuery) : null;
+      const filteredCached = cachedRaw
+        ? filterOutCooldownVideos(cachedRaw, snapshotWatched)
+        : [];
+      const servedInstant = filteredCached.length >= 6;
+
+      if (servedInstant) {
+        await Promise.resolve();
+        if (cancelled) return;
+        const instantShuffled = shuffleVideoItems(filteredCached);
+        for (const item of instantShuffled) {
+          if (item?.id) seen.add(item.id);
+        }
+        setServerItems(instantShuffled);
+        setLoadingFeed(false);
+        loadingMoreRef.current = false;
+      }
+
+      const maxWaves = servedInstant ? 1 : 3;
+      for (let offset = 0; offset < maxWaves; offset += 1) {
         const wave = (startWave + offset) % 6;
         lastWaveUsed = wave;
         try {
@@ -107,7 +178,7 @@ export default function VideoReelsView({ modeSwitcher = null }) {
             category,
             q: submittedQuery,
             wave: String(wave),
-            limit: "120",
+            limit: servedInstant ? "60" : "90",
             t: String(Date.now()),
           });
           const res = await fetch(`/api/reels/feed?${params.toString()}`);
@@ -121,7 +192,7 @@ export default function VideoReelsView({ modeSwitcher = null }) {
               collected.push(item);
             }
           }
-          if (collected.length >= 24) break;
+          if (!servedInstant && collected.length >= 12) break;
         } catch {
           break;
         }
@@ -129,8 +200,21 @@ export default function VideoReelsView({ modeSwitcher = null }) {
 
       if (cancelled) return;
 
-      // Offline fallback strictly filtered against 30-day cooldown
-      if (collected.length === 0) {
+      if (servedInstant) {
+        if (collected.length > 0) {
+          const freshUnseen = shuffleVideoItems(collected);
+          setServerItems((prev) => {
+            const prevIds = new Set(prev.map((x) => x.id));
+            const additions = freshUnseen.filter((x) => !prevIds.has(x.id));
+            const next = [...prev, ...additions];
+            writeCachedPool(category, submittedQuery, next);
+            return next;
+          });
+        } else {
+          writeCachedPool(category, submittedQuery, filteredCached);
+        }
+      } else if (collected.length === 0) {
+        // Offline fallback strictly filtered against 30-day cooldown
         const fallbackPool = filterOutCooldownVideos(
           CURATED_FALLBACK_VIDEOS.map((it) => ({
             ...it,
@@ -141,7 +225,11 @@ export default function VideoReelsView({ modeSwitcher = null }) {
         );
         setServerItems(shuffleVideoItems(fallbackPool));
       } else {
-        setServerItems(shuffleVideoItems(collected));
+        const shuffled = shuffleVideoItems(collected);
+        if (!submittedQuery.trim()) {
+          writeCachedPool(category, submittedQuery, shuffled);
+        }
+        setServerItems(shuffled);
       }
 
       setCurrentWave(lastWaveUsed);
@@ -300,7 +388,10 @@ export default function VideoReelsView({ modeSwitcher = null }) {
   }, [displayedVideos.length, safeIndex]);
 
   const handleCategoryChange = (nextCat) => {
-    setLoadingFeed(nextCat !== "mine");
+    const hasCached =
+      nextCat === "mine" ||
+      (!submittedQuery.trim() && Boolean(readCachedPool(nextCat, submittedQuery)));
+    setLoadingFeed(!hasCached);
     setCategory(nextCat);
     setActiveIndex(0);
     if (containerRef.current) {
@@ -310,13 +401,15 @@ export default function VideoReelsView({ modeSwitcher = null }) {
 
   const handleReshuffle = () => {
     if (category === "mine") return;
-    setLoadingFeed(true);
+    const hasCached =
+      !submittedQuery.trim() && Boolean(readCachedPool(category, submittedQuery));
+    if (!hasCached) setLoadingFeed(true);
     setRefreshNonce((n) => n + 1);
     setActiveIndex(0);
     if (containerRef.current) {
       containerRef.current.scrollTo({ top: 0, behavior: "auto" });
     }
-    showToast("Loading fresh random Jesus Reels");
+    showToast("Shuffled fresh random Jesus Reels");
   };
 
   const handleSearchSubmit = (e) => {
@@ -609,8 +702,12 @@ export default function VideoReelsView({ modeSwitcher = null }) {
           >
             {displayedVideos.map((video, idx) => {
               const isActiveSlide = idx === safeIndex;
+              const isNearbyYouTubeSlide =
+                video.platform === "youtube" && Math.abs(idx - safeIndex) <= 1;
               const slidePaused =
                 isActiveSlide && pauseState.slideId === video.id && pauseState.paused;
+              const slideShouldPause = !isActiveSlide || slidePaused;
+              const slideMuted = muted || !isActiveSlide;
               const otherIframeSrc =
                 isActiveSlide && video.platform !== "mp4" && video.platform !== "youtube"
                   ? buildNonYouTubeIframeSrc(video, { autoplay: true, muted })
@@ -620,7 +717,7 @@ export default function VideoReelsView({ modeSwitcher = null }) {
                 <section
                   key={video.id}
                   aria-label={video.title}
-                  className="relative h-full w-full snap-start snap-always shrink-0 flex flex-col bg-black overflow-hidden"
+                  className="relative h-full w-full snap-start snap-always shrink-0 flex flex-col bg-black overflow-hidden will-change-transform"
                 >
                   {/* Video Player Theater Stage (Full-bleed on mobile, centered 9:16 / 16:9 on desktop) */}
                   <div className="relative flex-1 min-h-0 w-full">
@@ -653,13 +750,14 @@ export default function VideoReelsView({ modeSwitcher = null }) {
                             muted={muted}
                             className="absolute inset-0 block h-full w-full object-contain bg-black pointer-events-none"
                           />
-                        ) : isActiveSlide && video.platform === "youtube" ? (
+                        ) : isNearbyYouTubeSlide ? (
                           <YouTubeReelEmbed
                             videoId={video.videoId}
                             title={video.title}
-                            muted={muted}
-                            paused={slidePaused}
+                            muted={slideMuted}
+                            paused={slideShouldPause}
                             isShort={Boolean(video.isShort)}
+                            posterUrl={video.thumbnail || ""}
                           />
                         ) : isActiveSlide && otherIframeSrc ? (
                           <iframe

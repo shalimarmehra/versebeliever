@@ -3,11 +3,42 @@
 import { useEffect, useRef, useState } from "react";
 
 let ytApiPromise = null;
+let ytPreconnectInjected = false;
+
+const YOUTUBE_PRECONNECT_ORIGINS = [
+  "https://www.youtube-nocookie.com",
+  "https://www.youtube.com",
+  "https://i.ytimg.com",
+  "https://www.google.com",
+];
+
+function ensureYouTubePreconnect() {
+  if (typeof document === "undefined" || ytPreconnectInjected) return;
+  ytPreconnectInjected = true;
+  for (const href of YOUTUBE_PRECONNECT_ORIGINS) {
+    if (!document.querySelector(`link[rel="preconnect"][href="${href}"]`)) {
+      const link = document.createElement("link");
+      link.rel = "preconnect";
+      link.href = href;
+      link.crossOrigin = "anonymous";
+      document.head.appendChild(link);
+    }
+  }
+}
+
+export function preloadYouTubeIframeApi() {
+  if (typeof window === "undefined") return;
+  ensureYouTubePreconnect();
+  loadYouTubeIframeApi().catch(() => {
+    // Ignore speculative warm-up errors offline
+  });
+}
 
 function loadYouTubeIframeApi() {
   if (typeof window === "undefined") {
     return Promise.reject(new Error("No window"));
   }
+  ensureYouTubePreconnect();
   if (window.YT && typeof window.YT.Player === "function") {
     return Promise.resolve(window.YT);
   }
@@ -54,12 +85,22 @@ export default function YouTubeReelEmbed({
   muted,
   paused,
   isShort = false,
+  posterUrl = "",
 }) {
   const hostContainerRef = useRef(null);
   const playerRef = useRef(null);
   const mutedRef = useRef(muted);
   const pausedRef = useRef(paused);
-  const [apiFailed, setApiFailed] = useState(false);
+  const titleRef = useRef(title);
+  const [failedVideoId, setFailedVideoId] = useState(null);
+  const [playingVideoId, setPlayingVideoId] = useState(null);
+
+  const apiFailed = failedVideoId === videoId;
+  const hasStartedPlayback = playingVideoId === videoId;
+
+  useEffect(() => {
+    titleRef.current = title;
+  }, [title]);
 
   useEffect(() => {
     mutedRef.current = muted;
@@ -146,7 +187,8 @@ export default function YouTubeReelEmbed({
                 iframe.style.display = "block";
                 iframe.style.pointerEvents = "none";
                 iframe.setAttribute("tabindex", "-1");
-                iframe.title = title || "Jesus Reel Video";
+                iframe.setAttribute("loading", "eager");
+                iframe.title = titleRef.current || "Jesus Reel Video";
               }
               try {
                 if (mutedRef.current) {
@@ -166,19 +208,27 @@ export default function YouTubeReelEmbed({
             },
             onStateChange: (event) => {
               if (cancelled || !window.YT?.PlayerState) return;
+              if (event.data === window.YT.PlayerState.PLAYING) {
+                if (pausedRef.current) {
+                  event.target.pauseVideo?.();
+                } else {
+                  setPlayingVideoId(videoId);
+                }
+                return;
+              }
               if (event.data === window.YT.PlayerState.ENDED && !pausedRef.current) {
                 event.target.seekTo?.(0, true);
                 event.target.playVideo?.();
               }
             },
             onError: () => {
-              if (!cancelled) setApiFailed(true);
+              if (!cancelled) setFailedVideoId(videoId);
             },
           },
         });
       })
       .catch(() => {
-        if (!cancelled) setApiFailed(true);
+        if (!cancelled) setFailedVideoId(videoId);
       });
 
     return () => {
@@ -191,7 +241,7 @@ export default function YouTubeReelEmbed({
       playerRef.current = null;
       host.replaceChildren();
     };
-  }, [title, videoId]);
+  }, [videoId]);
 
   const stageStyle = isShort
     ? {
@@ -248,6 +298,15 @@ export default function YouTubeReelEmbed({
         className="relative pointer-events-none"
         style={stageStyle}
       />
+      {posterUrl ? (
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 bg-center bg-cover pointer-events-none transition-opacity duration-200 ${
+            hasStartedPlayback ? "opacity-0" : "opacity-100"
+          }`}
+          style={{ backgroundImage: `url(${posterUrl})` }}
+        />
+      ) : null}
     </div>
   );
 }
