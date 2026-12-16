@@ -1,7 +1,7 @@
 /**
- * Curated & Live-Synced Public Jesus Video Sources:
- * Official YouTube channel RSS feeds (live + Shorts playlists `UUSH...`),
- * Internet Archive public domain MP4 lookup helpers, and client URL parsers.
+ * Verified Public Jesus Video Sources & Discovery Helpers:
+ * 22 verified official YouTube channels (with Latest `UU`, Shorts `UUSH`, Popular `PU`,
+ * and Long-Form `UULF`/`UULP` XML feeds), Internet Archive search queries, and fallback clips.
  */
 
 export const VIDEO_REEL_CATEGORIES = [
@@ -15,56 +15,149 @@ export const VIDEO_REEL_CATEGORIES = [
 ];
 
 export const OFFICIAL_VIDEO_CHANNELS = [
+  // Series & Gospel Movies
   {
     id: "the-chosen",
     name: "The Chosen",
     handle: "@TheChosenSeries",
     channelId: "UCBXOFnNTULFaAnj24PAeblg",
-    shortsPlaylistId: "UUSHBXOFnNTULFaAnj24PAeblg",
+    hasShorts: true,
     category: "series-movies",
     language: "en",
     badge: "Jesus Series",
     defaultVerseSpec: { bookId: "john", chapter: 1, verse: 14, reference: "John 1:14" },
   },
   {
+    id: "the-chosen-tv",
+    name: "The Chosen TV",
+    handle: "@TheChosenTV",
+    channelId: "UCZY6AU95IA_xakttukP1c0w",
+    hasShorts: true,
+    category: "series-movies",
+    language: "en",
+    badge: "The Chosen",
+    defaultVerseSpec: { bookId: "matthew", chapter: 11, verse: 28, reference: "Matthew 11:28" },
+  },
+  {
+    id: "angel-studios",
+    name: "Angel Studios",
+    handle: "@AngelStudiosInc",
+    channelId: "UCQIjTyWmLEdsfqMQay0yGMA",
+    hasShorts: true,
+    category: "series-movies",
+    language: "en",
+    badge: "Faith Films",
+    defaultVerseSpec: { bookId: "luke", chapter: 2, verse: 11, reference: "Luke 2:11" },
+  },
+  {
     id: "lumo-project",
     name: "The LUMO Project",
     handle: "@TheLumoProject",
     channelId: "UCjiDMt6Lm1jYQvSp4BROWVw",
-    shortsPlaylistId: "UUSHjiDMt6Lm1jYQvSp4BROWVw",
+    hasShorts: true,
     category: "series-movies",
     language: "en",
     badge: "Gospel Film",
-    defaultVerseSpec: { bookId: "luke", chapter: 2, verse: 11, reference: "Luke 2:11" },
+    defaultVerseSpec: { bookId: "john", chapter: 1, verse: 14, reference: "John 1:14" },
   },
   {
     id: "jesus-film",
     name: "JESUS Film Project",
     handle: "@jesusfilm",
     channelId: "UCCtcQHR6-mQHQh6G06IPlDA",
-    shortsPlaylistId: "UUSHtcQHR6-mQHQh6G06IPlDA",
+    hasShorts: true,
     category: "series-movies",
     language: "en",
     badge: "Jesus Movie",
     defaultVerseSpec: { bookId: "john", chapter: 3, verse: 16, reference: "John 3:16" },
   },
   {
+    id: "christian-movies",
+    name: "Christian Movies",
+    handle: "@ChristianMovies",
+    channelId: "UCWhCVykRa2tgmziv5PNgkJA",
+    hasShorts: false,
+    category: "series-movies",
+    language: "en",
+    badge: "Full Film",
+    defaultVerseSpec: { bookId: "romans", chapter: 8, verse: 28, reference: "Romans 8:28" },
+  },
+  {
+    id: "christian-cinema",
+    name: "Christian Cinema",
+    handle: "@christiancinema",
+    channelId: "UCQq6GH1f4adQi-0Mjl2PlDA",
+    hasShorts: false,
+    category: "series-movies",
+    language: "en",
+    badge: "Movie Clips",
+    defaultVerseSpec: { bookId: "john", chapter: 14, verse: 6, reference: "John 14:6" },
+  },
+
+  // Animated Bible & Jesus Stories
+  {
     id: "bible-project",
     name: "BibleProject",
     handle: "@BibleProject",
     channelId: "UCVfwlh9XpX2Y_tQfjeln9QA",
-    shortsPlaylistId: "UUSHVfwlh9XpX2Y_tQfjeln9QA",
+    hasShorts: true,
     category: "animated",
     language: "en",
     badge: "Animated Bible",
     defaultVerseSpec: { bookId: "john", chapter: 1, verse: 1, reference: "John 1:1" },
   },
   {
+    id: "superbook-tv",
+    name: "Superbook",
+    handle: "@SuperbookTV",
+    channelId: "UCmkgg5el8Fg3IX_baZyfSaQ",
+    hasShorts: true,
+    category: "animated",
+    language: "en",
+    badge: "Animated Series",
+    defaultVerseSpec: { bookId: "matthew", chapter: 1, verse: 21, reference: "Matthew 1:21" },
+  },
+  {
+    id: "holy-tales",
+    name: "The Holy Tales: Bible",
+    handle: "@TheHolyTales",
+    channelId: "UCl2boPpb2X5tjJ21rhtWrIA",
+    hasShorts: true,
+    category: "animated",
+    language: "en",
+    badge: "Jesus Animation",
+    defaultVerseSpec: { bookId: "luke", chapter: 23, verse: 34, reference: "Luke 23:34" },
+  },
+  {
+    id: "minno-kids",
+    name: "Minno Kids",
+    handle: "@MinnoKids",
+    channelId: "UC_oVYDT613F6viE3JENV-Yg",
+    hasShorts: true,
+    category: "animated",
+    language: "en",
+    badge: "Animated Stories",
+    defaultVerseSpec: { bookId: "luke", chapter: 15, verse: 4, reference: "Luke 15:4" },
+  },
+  {
+    id: "saddleback-kids",
+    name: "Saddleback Kids",
+    handle: "@SaddlebackKids",
+    channelId: "UCEbM1vIWVubIANRR54YuS0g",
+    hasShorts: true,
+    category: "animated",
+    language: "en",
+    badge: "Bible Animation",
+    defaultVerseSpec: { bookId: "luke", chapter: 2, verse: 10, reference: "Luke 2:10" },
+  },
+
+  // Hindi Jesus, Worship & Animated
+  {
     id: "bible-project-hindi",
     name: "BibleProject — हिन्दी",
     handle: "@BibleProjectHindi",
     channelId: "UCWAD00qLVtiWSaH5-jJakjw",
-    shortsPlaylistId: "UUSHWAD00qLVtiWSaH5-jJakjw",
+    hasShorts: true,
     category: "hindi",
     secondaryCategory: "animated",
     language: "hi",
@@ -72,37 +165,119 @@ export const OFFICIAL_VIDEO_CHANNELS = [
     defaultVerseSpec: { bookId: "john", chapter: 1, verse: 14, reference: "John 1:14" },
   },
   {
-    id: "superbook-tv",
-    name: "Superbook",
-    handle: "@SuperbookTV",
-    channelId: "UCmkgg5el8Fg3IX_baZyfSaQ",
-    shortsPlaylistId: "UUSHmkgg5el8Fg3IX_baZyfSaQ",
-    category: "animated",
-    language: "en",
-    badge: "Animated Series",
-    defaultVerseSpec: { bookId: "matthew", chapter: 1, verse: 21, reference: "Matthew 1:21" },
+    id: "yeshu-ke-geet",
+    name: "Yeshu Ke Geet",
+    handle: "@YeshuKeGeet",
+    channelId: "UCQR09u1YUWrv79wmSBoJYKQ",
+    hasShorts: true,
+    category: "hindi",
+    secondaryCategory: "sermons",
+    language: "hi",
+    badge: "हिन्दी Yeshu",
+    defaultVerseSpec: { bookId: "psalms", chapter: 100, verse: 1, reference: "Psalm 100:1" },
   },
   {
-    id: "saddleback-kids",
-    name: "Saddleback Kids",
-    handle: "@SaddlebackKids",
-    channelId: "UCEbM1vIWVubIANRR54YuS0g",
-    shortsPlaylistId: "UUSHEbM1vIWVubIANRR54YuS0g",
-    category: "animated",
+    id: "karan-peter",
+    name: "Karan Peter",
+    handle: "@KaranPeter",
+    channelId: "UCFy3hTd4gXRDIkuRsKLc_5g",
+    hasShorts: true,
+    category: "hindi",
+    secondaryCategory: "sermons",
+    language: "hi",
+    badge: "हिन्दी Worship",
+    defaultVerseSpec: { bookId: "philippians", chapter: 2, verse: 9, reference: "Philippians 2:9" },
+  },
+  {
+    id: "hindi-worship-official",
+    name: "Hindi Worship Official",
+    handle: "@hindiworshipofficial67",
+    channelId: "UC8r0-nyvY2rsssuDCIHsHkw",
+    hasShorts: true,
+    category: "hindi",
+    secondaryCategory: "sermons",
+    language: "hi",
+    badge: "हिन्दी Worship",
+    defaultVerseSpec: { bookId: "john", chapter: 3, verse: 16, reference: "John 3:16" },
+  },
+  {
+    id: "yeshu-masih-official",
+    name: "Yeshu Masih Official",
+    handle: "@YeshuMasihOfficial",
+    channelId: "UChb8aNTip48EZC2rAg3BFhA",
+    hasShorts: false,
+    category: "hindi",
+    language: "hi",
+    badge: "हिन्दी Praise",
+    defaultVerseSpec: { bookId: "matthew", chapter: 1, verse: 21, reference: "Matthew 1:21" },
+  },
+
+  // Gospel Sermons, Spoken Word & Shorts
+  {
+    id: "spoken-gospel",
+    name: "Spoken Gospel",
+    handle: "@SpokenGospel",
+    channelId: "UCFOwIsXQ-MN3MkYIagbfPNw",
+    hasShorts: true,
+    category: "sermons",
     language: "en",
-    badge: "Bible Animation",
-    defaultVerseSpec: { bookId: "luke", chapter: 2, verse: 10, reference: "Luke 2:10" },
+    badge: "Jesus in Scripture",
+    defaultVerseSpec: { bookId: "luke", chapter: 24, verse: 27, reference: "Luke 24:27" },
   },
   {
     id: "desiring-god",
     name: "Desiring God",
     handle: "@desiringGod",
     channelId: "UCnrFlpro0xfYjz6s5Xa8WWw",
-    shortsPlaylistId: "UUSHnrFlpro0xfYjz6s5Xa8WWw",
+    hasShorts: true,
     category: "sermons",
     language: "en",
     badge: "Gospel Clip",
     defaultVerseSpec: { bookId: "philippians", chapter: 2, verse: 9, reference: "Philippians 2:9" },
+  },
+  {
+    id: "the-gospel-coalition",
+    name: "The Gospel Coalition",
+    handle: "@thegospelcoalition",
+    channelId: "UCQMwm-DeHyFK5VPp6KySR5Q",
+    hasShorts: true,
+    category: "sermons",
+    language: "en",
+    badge: "Gospel Teaching",
+    defaultVerseSpec: { bookId: "romans", chapter: 5, verse: 8, reference: "Romans 5:8" },
+  },
+  {
+    id: "living-waters",
+    name: "Living Waters",
+    handle: "@LivingWaters",
+    channelId: "UCmrVJGUS1u5-Hsm_BFS_1YA",
+    hasShorts: true,
+    category: "sermons",
+    language: "en",
+    badge: "Gospel Shorts",
+    defaultVerseSpec: { bookId: "john", chapter: 14, verse: 6, reference: "John 14:6" },
+  },
+  {
+    id: "crossway-books",
+    name: "Crossway",
+    handle: "@CrosswayBooks",
+    channelId: "UCfO5jI4DPGScH5LH8KKa4Fg",
+    hasShorts: true,
+    category: "sermons",
+    language: "en",
+    badge: "Scripture Short",
+    defaultVerseSpec: { bookId: "hebrews", chapter: 12, verse: 2, reference: "Hebrews 12:2" },
+  },
+  {
+    id: "got-questions",
+    name: "GotQuestions",
+    handle: "@GotQuestions",
+    channelId: "UCrHADU8H0P2Q_79sAhYjlGA",
+    hasShorts: true,
+    category: "sermons",
+    language: "en",
+    badge: "Bible Answers",
+    defaultVerseSpec: { bookId: "john", chapter: 8, verse: 32, reference: "John 8:32" },
   },
 ];
 
@@ -182,22 +357,35 @@ export const CURATED_FALLBACK_VIDEOS = [
 
 export function suggestVerseForVideoTitle(title = "", fallbackSpec = null) {
   const lower = String(title || "").toLowerCase();
-  if (lower.includes("christmas") || lower.includes("advent") || lower.includes("birth") || lower.includes("bethlehem") || lower.includes("nativity")) {
+  if (
+    lower.includes("christmas") ||
+    lower.includes("advent") ||
+    lower.includes("bethlehem") ||
+    lower.includes("nativity") ||
+    lower.includes("king tried to erase him")
+  ) {
     return { bookId: "luke", chapter: 2, verse: 11, reference: "Luke 2:11" };
   }
-  if (lower.includes("cross") || lower.includes("crucif") || lower.includes("arrest") || lower.includes("betray") || lower.includes("calvary") || lower.includes("good friday")) {
+  if (
+    lower.includes("cross") ||
+    lower.includes("crucif") ||
+    lower.includes("arrest") ||
+    lower.includes("betray") ||
+    lower.includes("calvary") ||
+    lower.includes("dies on")
+  ) {
     return { bookId: "isaiah", chapter: 53, verse: 5, reference: "Isaiah 53:5" };
   }
   if (lower.includes("resurrect") || lower.includes("risen") || lower.includes("easter") || lower.includes("tomb")) {
     return { bookId: "john", chapter: 11, verse: 25, reference: "John 11:25" };
   }
-  if (lower.includes("shepherd") || lower.includes("lost") || lower.includes("grace")) {
+  if (lower.includes("shepherd") || lower.includes("lost") || lower.includes("second chance") || lower.includes("grace")) {
     return { bookId: "john", chapter: 10, verse: 11, reference: "John 10:11" };
   }
   if (lower.includes("joy") || lower.includes("peace") || lower.includes("hope")) {
     return { bookId: "john", chapter: 14, verse: 27, reference: "John 14:27" };
   }
-  if (lower.includes("love") || lower.includes("gospel") || lower.includes("savior") || lower.includes("यीशु")) {
+  if (lower.includes("love") || lower.includes("gospel") || lower.includes("savior") || lower.includes("यीशु") || lower.includes("raja")) {
     return { bookId: "john", chapter: 3, verse: 16, reference: "John 3:16" };
   }
   return fallbackSpec || { bookId: "philippians", chapter: 2, verse: 9, reference: "Philippians 2:9" };
@@ -207,7 +395,6 @@ export function parseVideoUrl(rawInput = "") {
   const clean = String(rawInput || "").trim();
   if (!clean) return null;
 
-  // Allow local files under /videos/... or direct MP4/WebM URLs
   if (
     /^\/videos\/.+\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(clean) ||
     /^https?:\/\/.+\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(clean)
@@ -231,7 +418,6 @@ export function parseVideoUrl(rawInput = "") {
 
   const host = url.hostname.replace(/^www\./, "").toLowerCase();
 
-  // YouTube (watch, shorts, youtu.be, live, embed)
   if (
     host === "youtube.com" ||
     host === "m.youtube.com" ||
@@ -269,7 +455,6 @@ export function parseVideoUrl(rawInput = "") {
     }
   }
 
-  // Vimeo
   if (host === "vimeo.com" || host === "player.vimeo.com") {
     const segs = url.pathname.split("/").filter(Boolean);
     const num = segs.find((s) => /^\d{5,}$/.test(s));
@@ -285,7 +470,6 @@ export function parseVideoUrl(rawInput = "") {
     }
   }
 
-  // Internet Archive item details page
   if (host === "archive.org" && url.pathname.startsWith("/details/")) {
     const id = url.pathname.split("/")[2] || "";
     if (id) {

@@ -1,54 +1,44 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import {
-  BookOpen,
   ChevronDown,
   ChevronUp,
   Clapperboard,
-  ExternalLink,
   FolderPlus,
-  Heart,
-  HeartHandshake,
   Link2,
+  Loader2,
+  Pause,
   Play,
   Plus,
+  RotateCcw,
   Search,
-  Share2,
+  Shuffle,
   Trash2,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
+import YouTubeReelEmbed from "@/components/reels/YouTubeReelEmbed";
 import {
   CURATED_FALLBACK_VIDEOS,
   VIDEO_REEL_CATEGORIES,
   parseVideoUrl,
 } from "@/data/jesusVideoCatalog";
-import { buildPrayBackToJesusTemplate } from "@/data/jesusGloryData";
 import { useCustomVideoReels } from "@/hooks/useCustomVideoReels";
-import { usePrayers } from "@/hooks/usePrayers";
+import {
+  filterOutCooldownVideos,
+  shuffleVideoItems,
+  useWatchedVideoReels,
+} from "@/hooks/useWatchedVideoReels";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
-import { shareContent } from "@/lib/utils/share";
 
-function buildIframeSrc(item, { autoplay = true, muted = true } = {}) {
+function buildNonYouTubeIframeSrc(item, { autoplay = true, muted = true } = {}) {
   if (!item?.embedUrl) return "";
-  if (item.platform === "youtube") {
-    const base = `https://www.youtube-nocookie.com/embed/${item.videoId}`;
-    const params = new URLSearchParams({
-      rel: "0",
-      modestbranding: "1",
-      playsinline: "1",
-      autoplay: autoplay ? "1" : "0",
-      mute: muted ? "1" : "0",
-    });
-    return `${base}?${params.toString()}`;
-  }
   if (item.platform === "vimeo") {
     const sep = item.embedUrl.includes("?") ? "&" : "?";
-    return `${item.embedUrl}${sep}autoplay=${autoplay ? "1" : "0"}&muted=${muted ? "1" : "0"}`;
+    return `${item.embedUrl}${sep}autoplay=${autoplay ? "1" : "0"}&muted=${muted ? "1" : "0"}&controls=0`;
   }
   return item.embedUrl;
 }
@@ -56,27 +46,27 @@ function buildIframeSrc(item, { autoplay = true, muted = true } = {}) {
 export default function VideoReelsView({ modeSwitcher = null }) {
   const hydrated = useIsHydrated();
   const { customVideos, addCustomVideo, removeCustomVideo } = useCustomVideoReels();
-  const { addPrayer } = usePrayers();
+  const {
+    watchedMap,
+    activeWatchedCount,
+    markWatched,
+    clearWatchedHistory,
+  } = useWatchedVideoReels();
   const { showToast } = useAppShell();
 
   const [category, setCategory] = useState("all");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchInput, setSearchInput] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
-  const [serverItems, setServerItems] = useState(() =>
-    CURATED_FALLBACK_VIDEOS.map((it) => ({
-      ...it,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${it.videoId}?rel=0&modestbranding=1&playsinline=1`,
-      source: "curated-fallback",
-    }))
-  );
-  const [, setLoadingFeed] = useState(true);
+  const [serverItems, setServerItems] = useState([]);
+  const [loadingFeed, setLoadingFeed] = useState(true);
+  const [currentWave, setCurrentWave] = useState(0);
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [autoPlayEmbed, setAutoPlayEmbed] = useState(true);
+  const [pauseState, setPauseState] = useState({ slideId: null, paused: false });
   const [muted, setMuted] = useState(true);
-  const [likedIds, setLikedIds] = useState({});
   const [localSessionVideos, setLocalSessionVideos] = useState([]);
 
   // Add Reel Modal state
@@ -89,34 +79,81 @@ export default function VideoReelsView({ modeSwitcher = null }) {
   const [resolvingUrl, setResolvingUrl] = useState(false);
 
   const containerRef = useRef(null);
+  const mp4VideoRef = useRef(null);
+  const watchedMapRef = useRef(watchedMap);
+  const loadingMoreRef = useRef(false);
 
-  // Fetch real public videos from /api/reels/feed whenever category or search changes
   useEffect(() => {
-    if (category === "mine") {
-      return;
-    }
-    let cancelled = false;
-    const params = new URLSearchParams({
-      category,
-      q: submittedQuery,
-    });
-    fetch(`/api/reels/feed?${params.toString()}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled) return;
-        if (data?.status === "ok" && Array.isArray(data.items) && data.items.length > 0) {
-          setServerItems(data.items);
-        }
-        setLoadingFeed(false);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadingFeed(false);
-      });
+    watchedMapRef.current = watchedMap;
+  }, [watchedMap]);
 
+  // Fetch initial randomized unwatched batch across up to 3 waves once hydrated
+  useEffect(() => {
+    if (!hydrated || category === "mine") return;
+
+    let cancelled = false;
+    const loadFreshRandomBatch = async () => {
+      const startWave = refreshNonce % 4;
+      const snapshotWatched = watchedMapRef.current;
+      const seen = new Set();
+      const collected = [];
+      let lastWaveUsed = startWave;
+
+      for (let offset = 0; offset < 4; offset += 1) {
+        const wave = (startWave + offset) % 6;
+        lastWaveUsed = wave;
+        try {
+          const params = new URLSearchParams({
+            category,
+            q: submittedQuery,
+            wave: String(wave),
+            limit: "120",
+            t: String(Date.now()),
+          });
+          const res = await fetch(`/api/reels/feed?${params.toString()}`);
+          if (!res.ok) break;
+          const data = await res.json();
+          const rawItems = Array.isArray(data?.items) ? data.items : [];
+          const unwatched = filterOutCooldownVideos(rawItems, snapshotWatched);
+          for (const item of unwatched) {
+            if (item?.id && !seen.has(item.id)) {
+              seen.add(item.id);
+              collected.push(item);
+            }
+          }
+          if (collected.length >= 24) break;
+        } catch {
+          break;
+        }
+      }
+
+      if (cancelled) return;
+
+      // Offline fallback strictly filtered against 30-day cooldown
+      if (collected.length === 0) {
+        const fallbackPool = filterOutCooldownVideos(
+          CURATED_FALLBACK_VIDEOS.map((it) => ({
+            ...it,
+            embedUrl: `https://www.youtube-nocookie.com/embed/${it.videoId}?rel=0&modestbranding=1&playsinline=1`,
+            source: "curated-fallback",
+          })),
+          snapshotWatched
+        );
+        setServerItems(shuffleVideoItems(fallbackPool));
+      } else {
+        setServerItems(shuffleVideoItems(collected));
+      }
+
+      setCurrentWave(lastWaveUsed);
+      setLoadingFeed(false);
+      loadingMoreRef.current = false;
+    };
+
+    loadFreshRandomBatch();
     return () => {
       cancelled = true;
     };
-  }, [category, submittedQuery]);
+  }, [category, hydrated, refreshNonce, submittedQuery]);
 
   const displayedVideos = useMemo(() => {
     const saved = hydrated ? [...localSessionVideos, ...customVideos] : [];
@@ -128,7 +165,6 @@ export default function VideoReelsView({ modeSwitcher = null }) {
       );
     }
 
-    // Blend user's added links at the start if category matches or on "all"
     const matchingSaved = saved.filter(
       (v) => category === "all" || v.category === category || (category === "shorts" && v.isShort)
     );
@@ -144,6 +180,102 @@ export default function VideoReelsView({ modeSwitcher = null }) {
 
   const safeIndex = Math.min(activeIndex, Math.max(0, displayedVideos.length - 1));
   const currentVideo = displayedVideos[safeIndex] || null;
+  const isCurrentPaused =
+    Boolean(currentVideo) &&
+    pauseState.slideId === currentVideo.id &&
+    pauseState.paused;
+
+  const handleTogglePlayPause = useCallback(
+    (targetVideo = currentVideo) => {
+      if (!targetVideo) return;
+      setPauseState((prev) => {
+        const currentlyPaused = prev.slideId === targetVideo.id && prev.paused;
+        return { slideId: targetVideo.id, paused: !currentlyPaused };
+      });
+    },
+    [currentVideo]
+  );
+
+  // Sync HTML5 MP4 play/pause & mute state cleanly without restarting playback
+  useEffect(() => {
+    const vid = mp4VideoRef.current;
+    if (!vid || !currentVideo || currentVideo.platform !== "mp4") return;
+    vid.muted = muted;
+    if (isCurrentPaused) {
+      vid.pause();
+    } else {
+      vid.play().catch(() => {});
+    }
+  }, [currentVideo, isCurrentPaused, muted]);
+
+  // Record video as watched after 3 active seconds -> hidden for next 30 days on next feed load/refresh
+  useEffect(() => {
+    if (
+      !hydrated ||
+      !currentVideo ||
+      isCurrentPaused ||
+      category === "mine" ||
+      currentVideo.isLocalBlob
+    ) {
+      return;
+    }
+    const targetId = currentVideo.id;
+    const timer = setTimeout(() => {
+      markWatched(targetId);
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [category, currentVideo, hydrated, isCurrentPaused, markWatched]);
+
+  // Endless auto-load of additional random waves as user approaches bottom
+  useEffect(() => {
+    if (
+      !hydrated ||
+      loadingFeed ||
+      category === "mine" ||
+      displayedVideos.length === 0 ||
+      safeIndex < displayedVideos.length - 5 ||
+      loadingMoreRef.current
+    ) {
+      return;
+    }
+
+    loadingMoreRef.current = true;
+    let cancelled = false;
+    const nextWave = (currentWave + 1) % 6;
+    const params = new URLSearchParams({
+      category,
+      q: submittedQuery,
+      wave: String(nextWave),
+      limit: "120",
+      t: String(Date.now()),
+    });
+
+    fetch(`/api/reels/feed?${params.toString()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const fresh = filterOutCooldownVideos(
+          Array.isArray(data?.items) ? data.items : [],
+          watchedMapRef.current
+        );
+        if (fresh.length > 0) {
+          setServerItems((prev) => {
+            const seen = new Set(prev.map((x) => x.id));
+            const extra = shuffleVideoItems(fresh.filter((x) => x?.id && !seen.has(x.id)));
+            return extra.length > 0 ? [...prev, ...extra] : prev;
+          });
+          setCurrentWave(nextWave);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) loadingMoreRef.current = false;
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [category, currentWave, displayedVideos.length, hydrated, loadingFeed, safeIndex, submittedQuery]);
 
   const stepToIndex = useCallback(
     (targetIdx) => {
@@ -168,7 +300,7 @@ export default function VideoReelsView({ modeSwitcher = null }) {
   }, [displayedVideos.length, safeIndex]);
 
   const handleCategoryChange = (nextCat) => {
-    if (nextCat !== "mine") setLoadingFeed(true);
+    setLoadingFeed(nextCat !== "mine");
     setCategory(nextCat);
     setActiveIndex(0);
     if (containerRef.current) {
@@ -176,10 +308,22 @@ export default function VideoReelsView({ modeSwitcher = null }) {
     }
   };
 
+  const handleReshuffle = () => {
+    if (category === "mine") return;
+    setLoadingFeed(true);
+    setRefreshNonce((n) => n + 1);
+    setActiveIndex(0);
+    if (containerRef.current) {
+      containerRef.current.scrollTo({ top: 0, behavior: "auto" });
+    }
+    showToast("Loading fresh random Jesus Reels");
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setLoadingFeed(true);
     setSubmittedQuery(searchInput.trim());
+    setRefreshNonce((n) => n + 1);
     setActiveIndex(0);
     if (containerRef.current) {
       containerRef.current.scrollTo({ top: 0, behavior: "auto" });
@@ -271,37 +415,21 @@ export default function VideoReelsView({ modeSwitcher = null }) {
     showToast(`Loaded "${item.title}" for playback`);
   };
 
-  const handlePrayForClip = (video) => {
-    const spec = video?.verseSpec || {};
-    addPrayer({
-      ...buildPrayBackToJesusTemplate({
-        reference: spec.reference || "Philippians 2:9",
-        text: video.title,
-        jesusTitle: "Lord Jesus Christ",
-        prayerPrompt: `Thank You Jesus for this reminder from "${video.title}" (${video.creator}).`,
-      }),
-      bookId: spec.bookId || "philippians",
-      chapter: spec.chapter || 2,
-      verse: spec.verse || 9,
-    });
-    showToast("Saved worship prayer to Prayer Journal");
-  };
-
   return (
-    <div className="relative flex flex-col h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-4rem)] w-full overflow-hidden bg-[#0a0d0c] text-[#f4f1ea]">
-      {/* Top Control Header (aligned to .vf-container, cleanly above video stage) */}
+    <div className="relative flex flex-col h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-4rem)] w-full overflow-hidden bg-black text-[#f4f1ea]">
+      {/* Compact Top Header */}
       <div className="shrink-0 border-b border-white/10 bg-[#0d1210] z-30">
-        <div className="vf-container py-2 flex flex-col gap-2">
-          {/* Row 1: Mode Pill + Crisp Icon Controls */}
-          <div className="flex items-center justify-between gap-2">
+        <div className="vf-container py-1.5 flex flex-col gap-1">
+          {/* Row 1: Compact Mode Switch + Minimal Action Icons */}
+          <div className="flex items-center justify-between gap-1.5">
             <div>{modeSwitcher}</div>
 
-            <div className="flex items-center gap-1 rounded-full border border-white/15 bg-black/60 px-1.5 py-1">
+            <div className="flex items-center gap-0.5 rounded-full border border-white/15 bg-black/60 px-1 py-0.5">
               <button
                 type="button"
                 onClick={() => setSearchOpen((v) => !v)}
                 aria-label="Search Jesus videos"
-                className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+                className={`flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full transition-colors ${
                   searchOpen || submittedQuery
                     ? "bg-[#c8a96a] text-[#111513]"
                     : "text-white/85 hover:text-white"
@@ -310,35 +438,32 @@ export default function VideoReelsView({ modeSwitcher = null }) {
                 <Search className="h-3.5 w-3.5" />
               </button>
 
-              <button
-                type="button"
-                aria-pressed={!muted}
-                onClick={() => {
-                  setMuted((m) => !m);
-                  showToast(!muted ? "Sound muted" : "Sound unmuted");
-                }}
-                aria-label={muted ? "Unmute video" : "Mute video"}
-                className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
-                  !muted ? "bg-[#c8a96a]/25 text-[#e6c888]" : "text-white/85 hover:text-white"
-                }`}
-              >
-                {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-              </button>
+              {category !== "mine" && (
+                <button
+                  type="button"
+                  onClick={handleReshuffle}
+                  aria-label="Shuffle new random reels"
+                  title="Shuffle fresh random reels"
+                  className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full text-white/85 hover:text-[#e6c888] transition-colors"
+                >
+                  <Shuffle className="h-3.5 w-3.5" />
+                </button>
+              )}
 
               <button
                 type="button"
                 onClick={() => setAddModalOpen(true)}
                 aria-label="Add Video Reel"
-                className="inline-flex h-7 items-center gap-1 rounded-full bg-[#24382f] border border-[#c8a96a]/50 px-2.5 text-[11px] font-semibold text-[#f4f1ea] hover:border-[#c8a96a]"
+                className="inline-flex h-6 sm:h-7 items-center gap-1 rounded-full bg-[#24382f] border border-[#c8a96a]/50 px-2 sm:px-2.5 text-[10px] sm:text-[11px] font-semibold text-[#f4f1ea] hover:border-[#c8a96a]"
               >
-                <Plus className="h-3.5 w-3.5 text-[#e6c888]" />
-                <span>Add</span>
+                <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-[#e6c888]" />
+                <span className="hidden sm:inline">Add</span>
               </button>
             </div>
           </div>
 
-          {/* Row 2: Single-Line Horizontal Scrollable Category Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto vf-no-scrollbar">
+          {/* Row 2: Slim Single-Line Category Pills */}
+          <div className="flex items-center gap-1 overflow-x-auto vf-no-scrollbar">
             {VIDEO_REEL_CATEGORIES.map((cat) => {
               const active = category === cat.id;
               return (
@@ -346,9 +471,9 @@ export default function VideoReelsView({ modeSwitcher = null }) {
                   key={cat.id}
                   type="button"
                   onClick={() => handleCategoryChange(cat.id)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-all shrink-0 ${
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-medium whitespace-nowrap transition-all shrink-0 ${
                     active
-                      ? "bg-[#c8a96a] text-[#111513] font-semibold shadow-xs"
+                      ? "bg-[#c8a96a] text-[#111513] font-semibold"
                       : "border border-white/15 bg-white/5 text-white/80 hover:text-white"
                   }`}
                 >
@@ -398,8 +523,52 @@ export default function VideoReelsView({ modeSwitcher = null }) {
 
       {/* Main Stage Area */}
       <div className="relative flex-1 min-h-0 w-full overflow-hidden">
-        {/* Empty Custom Reels Prompt */}
-        {category === "mine" && displayedVideos.length === 0 ? (
+        {loadingFeed && category !== "mine" && displayedVideos.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center gap-3 text-center px-6">
+            <Loader2 className="h-7 w-7 animate-spin text-[#e6c888]" />
+            <p className="text-xs sm:text-sm text-white/75">
+              Finding fresh random Jesus Reels...
+            </p>
+          </div>
+        ) : category !== "mine" && displayedVideos.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center px-6 text-center space-y-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/5 border border-[#c8a96a]/40">
+              <RotateCcw className="h-6 w-6 text-[#e6c888]" />
+            </div>
+            <div className="space-y-1 max-w-sm">
+              <h2 className="font-serif-display text-xl font-medium text-white">
+                All Caught Up for 30 Days
+              </h2>
+              <p className="text-xs text-white/70 leading-relaxed">
+                {activeWatchedCount} watched reels are hidden for 1 month and will automatically return after 30 days.
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              {category !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => handleCategoryChange("all")}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#c8a96a] px-4 py-1.5 text-xs font-semibold text-[#111513]"
+                >
+                  Browse All Categories
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  clearWatchedHistory();
+                  setLoadingFeed(true);
+                  setRefreshNonce((n) => n + 1);
+                  showToast("Cleared 30-day watched history");
+                }}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/25 px-4 py-1.5 text-xs font-medium text-white hover:border-[#c8a96a]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset 30-Day History
+              </button>
+            </div>
+          </div>
+        ) : category === "mine" && displayedVideos.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center px-6 text-center space-y-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/5 border border-[#c8a96a]/40">
               <Clapperboard className="h-6 w-6 text-[#e6c888]" />
@@ -440,9 +609,11 @@ export default function VideoReelsView({ modeSwitcher = null }) {
           >
             {displayedVideos.map((video, idx) => {
               const isActiveSlide = idx === safeIndex;
-              const iframeSrc =
-                isActiveSlide && autoPlayEmbed && video.platform !== "mp4"
-                  ? buildIframeSrc(video, { autoplay: true, muted })
+              const slidePaused =
+                isActiveSlide && pauseState.slideId === video.id && pauseState.paused;
+              const otherIframeSrc =
+                isActiveSlide && video.platform !== "mp4" && video.platform !== "youtube"
+                  ? buildNonYouTubeIframeSrc(video, { autoplay: true, muted })
                   : "";
 
               return (
@@ -471,89 +642,67 @@ export default function VideoReelsView({ modeSwitcher = null }) {
                               }
                         }
                       >
-                      {isActiveSlide && video.platform === "mp4" ? (
-                        <video
-                          key={video.embedUrl}
-                          src={video.embedUrl}
-                          controls
-                          autoPlay
-                          loop
-                          playsInline
-                          muted={muted}
-                          className="absolute inset-0 block h-full w-full object-contain bg-black"
-                        />
-                      ) : isActiveSlide && autoPlayEmbed && iframeSrc ? (
-                        <iframe
-                          key={`${video.id}:${muted ? "m" : "s"}`}
-                          src={iframeSrc}
-                          title={video.title}
-                          width="100%"
-                          height="100%"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          allowFullScreen
-                          className="absolute inset-0 block h-full w-full border-0"
-                        />
-                      ) : (
-                        <div
-                          className="absolute inset-0 bg-cover bg-center flex items-center justify-center"
-                          style={
-                            video.thumbnail
-                              ? { backgroundImage: `url(${video.thumbnail})` }
-                              : undefined
-                          }
-                        >
-                          <div className="absolute inset-0 bg-black/40" />
+                        {isActiveSlide && video.platform === "mp4" ? (
+                          <video
+                            ref={mp4VideoRef}
+                            key={video.embedUrl}
+                            src={video.embedUrl}
+                            autoPlay
+                            loop
+                            playsInline
+                            muted={muted}
+                            className="absolute inset-0 block h-full w-full object-contain bg-black pointer-events-none"
+                          />
+                        ) : isActiveSlide && video.platform === "youtube" ? (
+                          <YouTubeReelEmbed
+                            videoId={video.videoId}
+                            title={video.title}
+                            muted={muted}
+                            paused={slidePaused}
+                            isShort={Boolean(video.isShort)}
+                          />
+                        ) : isActiveSlide && otherIframeSrc ? (
+                          <iframe
+                            key={video.id}
+                            src={otherIframeSrc}
+                            title={video.title}
+                            width="100%"
+                            height="100%"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            className="absolute inset-0 block h-full w-full border-0 pointer-events-none"
+                          />
+                        ) : (
+                          <div
+                            className="absolute inset-0 bg-cover bg-center flex items-center justify-center"
+                            style={
+                              video.thumbnail
+                                ? { backgroundImage: `url(${video.thumbnail})` }
+                                : undefined
+                            }
+                          >
+                            <div className="absolute inset-0 bg-black/40" />
+                            <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-black/70 border border-white/25 text-white">
+                              <Play className="h-5 w-5 ml-0.5" fill="currentColor" />
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Transparent Touch-Shield + Play/Pause Tap Layer (blocks YT Share/Like chrome & preserves vertical swipe) */}
+                        {isActiveSlide && (
                           <button
                             type="button"
-                            onClick={() => setAutoPlayEmbed(true)}
-                            className="relative z-10 flex h-14 w-14 items-center justify-center rounded-full bg-[#c8a96a] text-[#111513] shadow-lg"
-                            aria-label={`Play ${video.title}`}
+                            onClick={() => handleTogglePlayPause(video)}
+                            aria-label={slidePaused ? "Play reel" : "Pause reel"}
+                            className={`absolute inset-0 z-10 w-full h-full touch-pan-y cursor-pointer flex items-center justify-center transition-colors focus:outline-none ${
+                              slidePaused ? "bg-black/45 backdrop-blur-[2px]" : "bg-transparent"
+                            }`}
                           >
-                            <Play className="h-6 w-6 ml-0.5" fill="currentColor" />
+                            {slidePaused && (
+                              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#c8a96a] text-[#111513] shadow-xl">
+                                <Play className="h-7 w-7 ml-0.5" fill="currentColor" />
+                              </span>
+                            )}
                           </button>
-                        </div>
-                      )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Clean Aligned Bottom Info Bar (Never Overlaps Video Controls) */}
-                  <div className="shrink-0 w-full border-t border-white/10 bg-[#0d1210]/95">
-                    <div className="vf-container py-2.5 pr-12 sm:pr-14 md:pr-16 space-y-1">
-                      <div className="flex items-center gap-2 text-[11px] font-semibold text-[#e6c888]">
-                        <span>{video.creator}</span>
-                        <span className="text-white/40">•</span>
-                        <span className="text-white/75 font-normal">
-                          {video.isShort ? "Short" : "Video"} · {idx + 1}/{displayedVideos.length}
-                        </span>
-                      </div>
-
-                      <h2 className="text-xs sm:text-sm font-medium text-white leading-snug line-clamp-2">
-                        {video.title}
-                      </h2>
-
-                      <div className="flex items-center gap-2 pt-0.5">
-                        {video.verseSpec && (
-                          <Link
-                            href={`/read?book=${video.verseSpec.bookId || "john"}&chapter=${
-                              video.verseSpec.chapter || 3
-                            }&verse=${video.verseSpec.verse || 16}`}
-                            className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white hover:bg-[#c8a96a] hover:text-[#111513] transition-colors"
-                          >
-                            <BookOpen className="h-3 w-3 text-[#e6c888]" />
-                            <span>{video.verseSpec.reference}</span>
-                          </Link>
-                        )}
-                        {video.watchUrl && !video.isLocalBlob && (
-                          <a
-                            href={video.watchUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] text-white/80 hover:text-white"
-                          >
-                            <ExternalLink className="h-2.5 w-2.5" />
-                            <span>Open</span>
-                          </a>
                         )}
                       </div>
                     </div>
@@ -564,82 +713,53 @@ export default function VideoReelsView({ modeSwitcher = null }) {
           </div>
         )}
 
-        {/* Balanced Right Action Rail Aligned Inside Container Gutter */}
+        {/* Strict Minimal On-Stage Controls: ONLY Play/Pause & Mute/Unmute (+ Desktop Nav & My Reels Delete) */}
         {currentVideo && (
           <aside
-            aria-label="Video Reel controls"
-            className="absolute right-[4%] sm:right-5 bottom-3 md:top-1/2 md:-translate-y-1/2 md:bottom-auto z-30 flex flex-col items-center gap-2"
+            aria-label="Playback controls"
+            className="absolute right-3 sm:right-5 bottom-4 md:top-1/2 md:-translate-y-1/2 md:bottom-auto z-30 flex flex-col items-center gap-2"
           >
             <button
               type="button"
               onClick={() => stepToIndex(safeIndex - 1)}
               disabled={safeIndex === 0}
               aria-label="Previous Video Reel"
-              className="hidden md:flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white disabled:opacity-30"
+              className="hidden md:flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white hover:border-[#c8a96a] disabled:opacity-30 transition-colors"
             >
               <ChevronUp className="h-4 w-4" />
             </button>
 
             <button
               type="button"
+              onClick={() => handleTogglePlayPause(currentVideo)}
+              aria-label={isCurrentPaused ? "Play reel" : "Pause reel"}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/70 backdrop-blur-md text-white hover:border-[#c8a96a] active:scale-90 transition-all"
+            >
+              {isCurrentPaused ? (
+                <Play className="h-4 w-4 ml-0.5" fill="currentColor" />
+              ) : (
+                <Pause className="h-4 w-4" fill="currentColor" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={!muted}
               onClick={() => {
-                setLikedIds((prev) => ({
-                  ...prev,
-                  [currentVideo.id]: !prev[currentVideo.id],
-                }));
-                showToast(likedIds[currentVideo.id] ? "Removed like" : "Loved reel");
+                setMuted((m) => !m);
+                showToast(!muted ? "Muted" : "Unmuted");
               }}
-              className="flex flex-col items-center gap-0.5"
-              aria-label="Like video"
+              aria-label={muted ? "Unmute reel" : "Mute reel"}
+              className={`flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md active:scale-90 transition-all ${
+                !muted
+                  ? "bg-[#c8a96a] border-[#c8a96a] text-[#111513]"
+                  : "border-white/25 bg-black/70 text-white hover:border-[#c8a96a]"
+              }`}
             >
-              <span
-                className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border backdrop-blur-md transition-all active:scale-90 ${
-                  likedIds[currentVideo.id]
-                    ? "bg-red-500/25 border-red-400 text-red-400"
-                    : "border-white/20 bg-black/75 text-white"
-                }`}
-              >
-                <Heart
-                  className="h-4 w-4"
-                  fill={likedIds[currentVideo.id] ? "currentColor" : "none"}
-                />
-              </span>
-              <span className="text-[10px] font-medium text-white/80">
-                {likedIds[currentVideo.id] ? "Loved" : "Love"}
-              </span>
+              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
 
-            <button
-              type="button"
-              onClick={() => handlePrayForClip(currentVideo)}
-              className="flex flex-col items-center gap-0.5"
-              aria-label="Pray about this video"
-            >
-              <span className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/20 bg-black/75 backdrop-blur-md text-white hover:border-[#e6c888] active:scale-90 transition-all">
-                <HeartHandshake className="h-4 w-4 text-[#e6c888]" />
-              </span>
-              <span className="text-[10px] font-medium text-white/80">Pray</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={async () => {
-                const res = await shareContent({
-                  title: currentVideo.title,
-                  text: `${currentVideo.title} — ${currentVideo.creator}\n${currentVideo.watchUrl}`,
-                });
-                if (res.ok) showToast("Copied link");
-              }}
-              className="flex flex-col items-center gap-0.5"
-              aria-label="Share video"
-            >
-              <span className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full border border-white/20 bg-black/75 backdrop-blur-md text-white hover:border-[#e6c888] active:scale-90 transition-all">
-                <Share2 className="h-4 w-4" />
-              </span>
-              <span className="text-[10px] font-medium text-white/80">Share</span>
-            </button>
-
-            {currentVideo.isCustom && (
+            {category === "mine" && currentVideo.isCustom && (
               <button
                 type="button"
                 onClick={() => {
@@ -653,7 +773,7 @@ export default function VideoReelsView({ modeSwitcher = null }) {
                   showToast("Removed custom reel");
                 }}
                 aria-label="Delete custom reel"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white/70 hover:text-red-400"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white/80 hover:text-red-400"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -664,7 +784,7 @@ export default function VideoReelsView({ modeSwitcher = null }) {
               onClick={() => stepToIndex(safeIndex + 1)}
               disabled={safeIndex >= displayedVideos.length - 1}
               aria-label="Next Video Reel"
-              className="hidden md:flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white disabled:opacity-30"
+              className="hidden md:flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/70 text-white hover:border-[#c8a96a] disabled:opacity-30 transition-colors"
             >
               <ChevronDown className="h-4 w-4" />
             </button>

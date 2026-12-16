@@ -119,7 +119,7 @@ function JesusReelsRouter() {
         role="tab"
         aria-selected={activeMode === "video"}
         onClick={() => selectMode("video")}
-        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all ${
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 sm:px-3 py-0.5 sm:py-1 text-[11px] sm:text-xs font-semibold transition-all ${
           activeMode === "video"
             ? "bg-[#c8a96a] text-[#111513] shadow-xs"
             : isDarkVideo
@@ -128,14 +128,15 @@ function JesusReelsRouter() {
         }`}
       >
         <Film className="h-3 w-3" />
-        <span>Video Reels</span>
+        <span>Video</span>
+        <span className="hidden sm:inline">Reels</span>
       </button>
       <button
         type="button"
         role="tab"
         aria-selected={activeMode === "scripture"}
         onClick={() => selectMode("scripture")}
-        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all ${
+        className={`inline-flex items-center gap-1 rounded-full px-2.5 sm:px-3 py-0.5 sm:py-1 text-[11px] sm:text-xs font-semibold transition-all ${
           activeMode === "scripture"
             ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] shadow-xs"
             : isDarkVideo
@@ -623,19 +624,19 @@ function ScriptureReelsView({ activeUrlChannel, modeSwitcher }) {
 
       {/* Compact Top Control Header (aligned to .vf-container, cleanly above Verses stage) */}
       <div className="shrink-0 border-b border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/90 backdrop-blur-md z-30">
-        <div className="vf-container py-2 flex flex-col gap-2">
+        <div className="vf-container py-1.5 flex flex-col gap-1">
           {/* Row 1: Mode Pill + Crisp Icon Controls */}
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-1.5">
             <div>{modeSwitcher}</div>
 
-            <div className="flex items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-bg)]/80 px-1.5 py-1">
+            <div className="flex items-center gap-0.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-bg)]/80 px-1 py-0.5">
               <button
                 type="button"
                 aria-pressed={ambientPlaying}
                 onClick={toggleAmbientPad}
                 title="Toggle soft offline worship pad"
                 aria-label="Toggle worship pad"
-                className={`flex h-7 w-7 sm:w-auto sm:px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-medium transition-colors ${
+                className={`flex h-6 w-6 sm:h-7 sm:w-auto sm:px-2 items-center justify-center gap-1 rounded-full text-[11px] font-medium transition-colors ${
                   ambientPlaying
                     ? "bg-[var(--vf-gold-soft)] text-[var(--vf-gold)] border border-[var(--vf-gold)]/45"
                     : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
@@ -651,7 +652,7 @@ function ScriptureReelsView({ activeUrlChannel, modeSwitcher }) {
                 onClick={toggleHandsFreeStream}
                 title="Hands-free voice & auto-next Jesus stream"
                 aria-label="Toggle auto stream"
-                className={`flex h-7 w-7 sm:w-auto sm:px-2.5 items-center justify-center gap-1 rounded-full text-[11px] font-medium transition-colors ${
+                className={`flex h-6 w-6 sm:h-7 sm:w-auto sm:px-2 items-center justify-center gap-1 rounded-full text-[11px] font-medium transition-colors ${
                   handsFreeStream
                     ? "bg-[var(--vf-crimson-soft)] text-[var(--vf-crimson)] border border-[var(--vf-crimson)]/40"
                     : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
@@ -667,7 +668,7 @@ function ScriptureReelsView({ activeUrlChannel, modeSwitcher }) {
                 onClick={() => setShowHindiCompanion(!showHindi)}
                 title="Toggle Hindi companion text"
                 aria-label="Toggle Hindi text"
-                className={`flex h-7 w-7 sm:w-auto sm:px-2 items-center justify-center gap-1 rounded-full text-[11px] font-medium transition-colors ${
+                className={`flex h-6 w-6 sm:h-7 sm:w-auto sm:px-2 items-center justify-center gap-1 rounded-full text-[11px] font-medium transition-colors ${
                   showHindi
                     ? "bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
                     : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
@@ -689,7 +690,7 @@ function ScriptureReelsView({ activeUrlChannel, modeSwitcher }) {
                 }}
                 aria-label="Shuffle reels"
                 title="Shuffle Jesus Reels"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)] transition-colors"
+                className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)] transition-colors"
               >
                 <Shuffle className="h-3.5 w-3.5" />
               </button>
@@ -697,7 +698,7 @@ function ScriptureReelsView({ activeUrlChannel, modeSwitcher }) {
           </div>
 
           {/* Row 2: Single-Line Horizontal Scrollable Channel Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto vf-no-scrollbar">
+          <div className="flex items-center gap-1 overflow-x-auto vf-no-scrollbar">
             {JESUS_REEL_CHANNELS.map((ch) => {
               const active = ch.id === channelId;
               return (
@@ -705,7 +706,7 @@ function ScriptureReelsView({ activeUrlChannel, modeSwitcher }) {
                   key={ch.id}
                   type="button"
                   onClick={() => setChannelId(ch.id)}
-                  className={`rounded-full px-3 py-1 text-[11px] font-medium whitespace-nowrap transition-all shrink-0 ${
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-medium whitespace-nowrap transition-all shrink-0 ${
                     active
                       ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] shadow-xs"
                       : "border border-[var(--vf-border)] bg-[var(--vf-bg)]/60 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
