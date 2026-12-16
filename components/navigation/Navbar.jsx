@@ -19,6 +19,7 @@ import {
   Menu,
   Moon,
   NotebookPen,
+  Play,
   Search,
   Settings,
   Sparkles,
@@ -39,13 +40,14 @@ const FULL_NAV = [
   { href: "/read", label: "Chapters", icon: BookOpen },
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/bookmarks", label: "Saved", icon: Bookmark },
-  { href: "/notes", label: "Notes", icon: NotebookPen },
+  { href: "/reels", label: "Jesus Reels", icon: Play },
   { href: "/plans", label: "Plans", icon: CalendarDays },
 ];
 
 const CORE_FIVE_NAV = FULL_NAV.slice(0, 5);
 
 const MORE_MENU_LINKS = [
+  { href: "/reels", label: "Jesus Reels (Vertical)", icon: Play },
   { href: "/competition", label: "Verse Competition (Jan)", icon: Trophy },
   { href: "/characters", label: "Bible Characters (96)", icon: Users },
   { href: "/study", label: "Study Library (66 Books)", icon: Library },

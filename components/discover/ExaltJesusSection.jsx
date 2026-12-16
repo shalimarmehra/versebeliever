@@ -12,6 +12,7 @@ import {
   Cross,
   Crown,
   Image as ImageIcon,
+  Play,
   Sparkles,
   Trophy,
 } from "lucide-react";
@@ -158,6 +159,14 @@ export default function ExaltJesusSection({ variant = "discover" }) {
               7 Cross Words &amp; Risen
             </button>
           </div>
+
+          <Link
+            href="/reels"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-3.5 py-1.5 text-xs font-semibold hover:opacity-95 transition-opacity"
+          >
+            <Play className="h-3.5 w-3.5" fill="currentColor" />
+            <span>Jesus Reels</span>
+          </Link>
 
           <Link
             href="/moments?filter=red-letter"

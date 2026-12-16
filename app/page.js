@@ -13,10 +13,12 @@ import {
   Heart,
   History,
   Layers,
+  Play,
   Sparkles,
   Trophy,
 } from "lucide-react";
 import DailyVerseCard from "@/components/discover/DailyVerseCard";
+import DailyJesusNameCard from "@/components/discover/DailyJesusNameCard";
 import AdventWreath from "@/components/discover/AdventWreath";
 import CompetitionHomeSpotlight from "@/components/competition/CompetitionHomeSpotlight";
 import NativityStorySection from "@/components/discover/NativityStorySection";
@@ -220,12 +222,12 @@ export default function HomePage() {
             </span>
           </Link>
           <Link
-            href="/moments"
-            className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-1.5 py-2.5 text-center active:scale-95 transition-transform"
+            href="/reels"
+            className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--vf-crimson)]/35 bg-[var(--vf-crimson-soft)]/70 px-1.5 py-2.5 text-center active:scale-95 transition-transform"
           >
-            <Layers className="h-4 w-4 text-[var(--vf-sage)]" />
+            <Play className="h-4 w-4 text-[var(--vf-crimson)]" />
             <span className="text-[11px] font-semibold text-[var(--vf-text)] leading-tight">
-              Moments
+              Jesus Reels
             </span>
           </Link>
           <Link
@@ -332,6 +334,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Daily Name of Jesus Devotional & Reels Launch */}
+      <DailyJesusNameCard />
 
       {/* Bible Verse Competition Glimpse + Direct Mode Shortcuts */}
       <CompetitionHomeSpotlight />

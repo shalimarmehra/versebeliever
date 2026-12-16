@@ -137,6 +137,7 @@ const TEMPLATES = [
 const FORMATS = [
   { id: "portrait", label: "Instagram (4:5)", width: 1080, height: 1350, aspectClass: "aspect-[4/5]" },
   { id: "square", label: "Square (1:1)", width: 1080, height: 1080, aspectClass: "aspect-square" },
+  { id: "story", label: "Reels / Status (9:16)", width: 1080, height: 1920, aspectClass: "aspect-[9/16]" },
   { id: "pinterest", label: "Story / Pin (2:3)", width: 1080, height: 1620, aspectClass: "aspect-[2/3]" },
   { id: "wallpaper", label: "Phone Wallpaper (9:16)", width: 1080, height: 1920, aspectClass: "aspect-[9/16]" },
 ];
@@ -351,6 +352,8 @@ export default function VerseCardModal({
   verses,
   reference,
   defaultTemplateId = null,
+  defaultFormatId = null,
+  defaultGreeting = null,
   onClose,
 }) {
   const { showToast } = useAppShell();
@@ -390,15 +393,19 @@ export default function VerseCardModal({
   const [templateId, setTemplateId] = useState(
     () => defaultTemplateId || "minimal-parchment"
   );
-  const [formatId, setFormatId] = useState("portrait");
+  const [formatId, setFormatId] = useState(
+    () => defaultFormatId || "portrait"
+  );
   const [typoId, setTypoId] = useState("serif");
   const [alignment, setAlignment] = useState("center");
   const [useGradient, setUseGradient] = useState(true);
   const [customBg, setCustomBg] = useState("");
   const [showOrnament, setShowOrnament] = useState(true);
   const [includeBilingual, setIncludeBilingual] = useState(true);
-  const [greeting, setGreeting] = useState(() =>
-    defaultTemplateId === "candlelight-gold" ? "Peace & Joy This Christmas" : ""
+  const [greeting, setGreeting] = useState(
+    () =>
+      defaultGreeting ||
+      (defaultTemplateId === "candlelight-gold" ? "Peace & Joy This Christmas" : "")
   );
   const [exporting, setExporting] = useState(false);
   const dialogRef = useRef(null);
@@ -575,7 +582,11 @@ export default function VerseCardModal({
           {/* Live Preview */}
           <div className="lg:col-span-7 flex items-center justify-center p-4 sm:p-6 lg:p-8 bg-[var(--vf-bg)]/80 border-b lg:border-b-0 lg:border-r border-[var(--vf-border)]">
             <div
-              className={`w-full max-w-[235px] sm:max-w-[280px] lg:max-w-[340px] ${format.aspectClass} rounded-2xl shadow-[var(--vf-shadow-float)] p-5 sm:p-7 lg:p-9 flex flex-col justify-between relative overflow-hidden transition-all`}
+              className={`w-full ${
+                format.id === "story"
+                  ? "max-w-[185px] sm:max-w-[225px] lg:max-w-[255px]"
+                  : "max-w-[235px] sm:max-w-[280px] lg:max-w-[340px]"
+              } ${format.aspectClass} rounded-2xl shadow-[var(--vf-shadow-float)] p-5 sm:p-7 lg:p-9 flex flex-col justify-between relative overflow-hidden transition-all`}
               style={{
                 background: previewBackground,
                 color: template.text,
@@ -710,7 +721,7 @@ export default function VerseCardModal({
               <span className="block text-xs font-medium uppercase tracking-wider text-[var(--vf-muted)] mb-2">
                 Card Format
               </span>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {FORMATS.map((f) => (
                   <button
                     key={f.id}

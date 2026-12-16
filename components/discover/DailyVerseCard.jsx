@@ -2,8 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bookmark, BookOpen, Copy, Image as ImageIcon, Share2, Sparkles } from "lucide-react";
+import {
+  Bookmark,
+  BookOpen,
+  Copy,
+  HeartHandshake,
+  Image as ImageIcon,
+  Share2,
+  Sparkles,
+} from "lucide-react";
 import { DAILY_VERSES } from "@/data/dailyVerses";
+import { buildPrayBackToJesusTemplate } from "@/data/jesusGloryData";
 import { getPassageFromDataset, loadPassage } from "@/lib/bible/bibleProvider";
 import {
   formatReadableDate,
@@ -13,6 +22,7 @@ import {
 import { getTranslationMeta, resolveTranslationId } from "@/lib/bible/bibleTranslations";
 import { copyToClipboard, shareContent } from "@/lib/utils/share";
 import { useBookmarks } from "@/hooks/useBookmarks";
+import { usePrayers } from "@/hooks/usePrayers";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
@@ -20,6 +30,7 @@ import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/Hind
 
 export default function DailyVerseCard({ compact = false }) {
   const { isBookmarked, toggleBookmark } = useBookmarks();
+  const { addPrayer } = usePrayers();
   const { preferences } = useReadingPreferences();
   const hydrated = useIsHydrated();
   const { openVerseCardModal, showToast } = useAppShell();
@@ -218,6 +229,27 @@ export default function DailyVerseCard({ compact = false }) {
           >
             <ImageIcon className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
             Create Image
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              addPrayer({
+                ...buildPrayBackToJesusTemplate({
+                  reference: passage.reference,
+                  text: passage.text,
+                  jesusTitle: "Lord Jesus Christ",
+                }),
+                bookId: entry.bookId,
+                chapter: entry.chapter,
+                verse: entry.verse,
+              });
+              showToast(`Saved prayer from ${passage.reference}`);
+            }}
+            className="col-span-2 sm:col-span-1 inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-full border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/70 px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
+          >
+            <HeartHandshake className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+            Pray Back
           </button>
         </div>
 

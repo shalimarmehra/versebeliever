@@ -282,3 +282,328 @@ export const CHAPTER_DOXOLOGIES = [
     praiseLine: "For Yahweh is good; His loving kindness endures forever, His faithfulness to all generations.",
   },
 ];
+
+export const DAILY_NAMES_OF_JESUS = [
+  {
+    id: "jesus-name-yeshua",
+    name: "Yeshua (Savior)",
+    hebrewOrGreek: "יֵשׁוּעַ · Matthew 1:21",
+    meaning: "The Lord is salvation—He rescues His people from their sins.",
+    devotionLine: "Begin today remembering Jesus saves completely by grace, not by our striving.",
+    channelId: "all-glory",
+    bookId: "matthew",
+    chapter: 1,
+    verse: 21,
+  },
+  {
+    id: "jesus-name-immanuel",
+    name: "Immanuel (God With Us)",
+    hebrewOrGreek: "עִמָּנוּאֵל · Isaiah 7:14 / Matthew 1:23",
+    meaning: "Almighty God stepped personally into our dust, grief, and daily footsteps.",
+    devotionLine: "You never walk into a single conversation or trial alone today—Jesus is with you.",
+    channelId: "prophecy",
+    bookId: "matthew",
+    chapter: 1,
+    verse: 23,
+  },
+  {
+    id: "jesus-name-eternal-word",
+    name: "The Living Word (Logos)",
+    hebrewOrGreek: "ὁ Λόγος · John 1:14",
+    meaning: "The eternal Creator Word took on human flesh full of steadfast grace and truth.",
+    devotionLine: "When voices around you feel loud or confusing, anchor your heart in Christ the Word.",
+    channelId: "i-am",
+    bookId: "john",
+    chapter: 1,
+    verse: 14,
+  },
+  {
+    id: "jesus-name-lamb",
+    name: "Lamb of God",
+    hebrewOrGreek: "Ἀμνὸς τοῦ Θεοῦ · John 1:29",
+    meaning: "God's spotless Passover Lamb who carries away the sin of the whole world.",
+    devotionLine: "Rest cleanly in what His cross already finished—guilt has no claim over those in Christ.",
+    channelId: "cross-risen",
+    bookId: "john",
+    chapter: 1,
+    verse: 29,
+  },
+  {
+    id: "jesus-name-good-shepherd",
+    name: "Good Shepherd",
+    hebrewOrGreek: "Ὁ Ποιμὴν ὁ Καλός · John 10:11",
+    meaning: "He calls each sheep by name, walks ahead of them, and lays down His own life.",
+    devotionLine: "Listen for His gentle voice today; the Good Shepherd knows every steep path ahead of you.",
+    channelId: "i-am",
+    bookId: "john",
+    chapter: 10,
+    verse: 11,
+  },
+  {
+    id: "jesus-name-way-truth-life",
+    name: "The Way, Truth & Life",
+    hebrewOrGreek: "Ἡ Ὁδὸς καὶ ἡ Ἀλήθεια · John 14:6",
+    meaning: "Not merely a teacher pointing afar—Jesus Himself is our open bridge to the Father.",
+    devotionLine: "Come boldly to God through Jesus; He is the living Door welcoming you home.",
+    channelId: "jesus-spoke",
+    bookId: "john",
+    chapter: 14,
+    verse: 6,
+  },
+  {
+    id: "jesus-name-true-vine",
+    name: "The True Vine",
+    hebrewOrGreek: "Ἡ Ἄμπελος ἡ Ἀληθινή · John 15:5",
+    meaning: "Every lasting fruit of love, peace, and endurance flows out of abiding closely in Him.",
+    devotionLine: "Pause and abide—branches don't strain to bear fruit; they stay joined to the Vine.",
+    channelId: "jesus-spoke",
+    bookId: "john",
+    chapter: 15,
+    verse: 5,
+  },
+  {
+    id: "jesus-name-prince-of-peace",
+    name: "Prince of Peace",
+    hebrewOrGreek: "שַׂר־שָׁלוֹם · Isaiah 9:6",
+    meaning: "He reigns over anxious storms with wholeness that the world cannot give or steal.",
+    devotionLine: "Hand every restless burden to Christ—His peace guards both mind and heart today.",
+    channelId: "prophecy",
+    bookId: "isaiah",
+    chapter: 9,
+    verse: 6,
+  },
+  {
+    id: "jesus-name-chief-cornerstone",
+    name: "Chief Cornerstone",
+    hebrewOrGreek: "Ἀκρογωνιαῖος · Ephesians 2:20",
+    meaning: "Rejected by human pride yet chosen by God as the unshakeable foundation of His church.",
+    devotionLine: "Build every decision today upon Christ's faithful word—storms cannot move His foundation.",
+    channelId: "all-glory",
+    bookId: "ephesians",
+    chapter: 2,
+    verse: 20,
+  },
+  {
+    id: "jesus-name-lord-above-all",
+    name: "Lord Above Every Name",
+    hebrewOrGreek: "Κύριος · Philippians 2:9–11",
+    meaning: "Because He humbled Himself to Calvary, every knee in heaven and earth bows at Jesus' name.",
+    devotionLine: "Speak the name of Jesus with reverence and praise today—He rules above every power.",
+    channelId: "all-glory",
+    bookId: "philippians",
+    chapter: 2,
+    verse: 9,
+    endVerse: 11,
+  },
+  {
+    id: "jesus-name-perfecter",
+    name: "Author & Perfecter of Faith",
+    hebrewOrGreek: "Ἀρχηγός · Hebrews 12:2",
+    meaning: "He started your faith and faithfully carries it all the way across the finish line.",
+    devotionLine: "Fix your eyes off past stumbles and look upward to Jesus, who joyfully leads you forward.",
+    channelId: "cross-risen",
+    bookId: "hebrews",
+    chapter: 12,
+    verse: 2,
+  },
+  {
+    id: "jesus-name-suffering-servant",
+    name: "Our Healer & Sin-Bearer",
+    hebrewOrGreek: "עֶבֶד יְהוָה · Isaiah 53:5",
+    meaning: "Wounded for our rebellion, crushed for our iniquities—by His stripes we are made whole.",
+    devotionLine: "Thank Jesus specifically today for every scar He willingly accepted for your healing.",
+    channelId: "prophecy",
+    bookId: "isaiah",
+    chapter: 53,
+    verse: 5,
+  },
+  {
+    id: "jesus-name-eternal-shepherd-king",
+    name: "Ruler from Eternity",
+    hebrewOrGreek: "מֹשֵׁל בְּיִשְׂרָאֵל · Micah 5:2",
+    meaning: "Born humbly in Bethlehem yet His goings forth are from everlasting days of eternity.",
+    devotionLine: "Nothing you face surprises the Eternal King whose timeline spans eternity past to future.",
+    channelId: "prophecy",
+    bookId: "micah",
+    chapter: 5,
+    verse: 2,
+  },
+  {
+    id: "jesus-name-morning-star",
+    name: "Bright Morning Star",
+    hebrewOrGreek: "Ἀστὴρ ὁ Λαμπρὸς · Revelation 22:16",
+    meaning: "The shining dawn announcing God's eternal morning where night and weeping are no more.",
+    devotionLine: "Even before dawn breaks over hard seasons, Christ the Morning Star guarantees coming day.",
+    channelId: "i-am",
+    bookId: "revelation",
+    chapter: 22,
+    verse: 16,
+  },
+];
+
+export function getDailyJesusName(date = new Date(), { utc = false } = {}) {
+  const year = utc ? date.getUTCFullYear() : date.getFullYear();
+  const month = utc ? date.getUTCMonth() : date.getMonth();
+  const day = utc ? date.getUTCDate() : date.getDate();
+  const dayNumber = Math.floor(Date.UTC(year, month, day) / 86400000);
+  const idx =
+    ((dayNumber % DAILY_NAMES_OF_JESUS.length) + DAILY_NAMES_OF_JESUS.length) %
+    DAILY_NAMES_OF_JESUS.length;
+  return DAILY_NAMES_OF_JESUS[idx] || DAILY_NAMES_OF_JESUS[0];
+}
+
+export const JOHNS_SEVEN_SIGNS = [
+  {
+    id: "sign-1-cana",
+    signNumber: 1,
+    signTitle: "Water Turned to Vintage Wine",
+    signSpec: { bookId: "john", chapter: 2, verse: 11 },
+    signRefLabel: "John 2:11",
+    iAmTitle: "Manifested Glory & New Covenant Joy",
+    iAmSpec: { bookId: "john", chapter: 1, verse: 14 },
+    iAmRefLabel: "John 1:14",
+    worshipReflection:
+      "Empty ritual stone jars become overflowing celebration wine—Jesus brings living joy where religion ran dry.",
+    prayerPrompt:
+      "Lord Jesus, turn every dry, ordinary corner of my life today into fresh praise that reveals Your glory.",
+  },
+  {
+    id: "sign-2-official-son",
+    signNumber: 2,
+    signTitle: "Healing the Royal Official's Son at a Distance",
+    signSpec: { bookId: "john", chapter: 4, verse: 50, endVerse: 53 },
+    signRefLabel: "John 4:50–53",
+    iAmTitle: "His Spoken Word Restores Life Instantly",
+    iAmSpec: { bookId: "john", chapter: 4, verse: 14 },
+    iAmRefLabel: "John 4:14",
+    worshipReflection:
+      "Distance cannot limit Jesus' mercy—the exact hour He speaks 'Your son lives,' fever obeys from miles away.",
+    prayerPrompt:
+      "Jesus, I trust Your spoken word over loved ones near and far today; speak peace and healing.",
+  },
+  {
+    id: "sign-3-bethesda",
+    signNumber: 3,
+    signTitle: "Healing at Bethesda After 38 Years",
+    signSpec: { bookId: "john", chapter: 5, verse: 8, endVerse: 9 },
+    signRefLabel: "John 5:8–9",
+    iAmTitle: "One With the Father Who Always Works Mercy",
+    iAmSpec: { bookId: "john", chapter: 5, verse: 24 },
+    iAmRefLabel: "John 5:24",
+    worshipReflection:
+      "Where crowds stepped past a helpless invalid for decades, Jesus stepped right toward him with rising power.",
+    prayerPrompt:
+      "Lord Jesus, lift every long-standing weakness and help me hear Your call to rise and walk faithfully.",
+  },
+  {
+    id: "sign-4-bread",
+    signNumber: 4,
+    signTitle: "Feeding 5,000 From Five Barley Loaves",
+    signSpec: { bookId: "john", chapter: 6, verse: 11, endVerse: 13 },
+    signRefLabel: "John 6:11–13",
+    iAmTitle: 'I AM the Bread of Life ("Whoever comes shall never hunger")',
+    iAmSpec: { bookId: "john", chapter: 6, verse: 35 },
+    iAmRefLabel: "John 6:35",
+    worshipReflection:
+      "First filling hungry bodies on a hillside, Jesus points deeper to Himself—true heavenly bread for hungry souls.",
+    prayerPrompt:
+      "Jesus, Bread of Life, satisfy my deepest hunger with Your presence instead of passing distractions.",
+  },
+  {
+    id: "sign-5-sea",
+    signNumber: 5,
+    signTitle: "Walking Across Stormy Waves at Night",
+    signSpec: { bookId: "john", chapter: 6, verse: 19, endVerse: 21 },
+    signRefLabel: "John 6:19–21",
+    iAmTitle: 'I AM ("Egō Eimi — Do Not Be Afraid!")',
+    iAmSpec: { bookId: "john", chapter: 14, verse: 27 },
+    iAmRefLabel: "John 14:27",
+    worshipReflection:
+      "Walking atop roaring waves at 3am, Jesus speaks God's covenant 'I AM' name and brings their boat safely ashore.",
+    prayerPrompt:
+      "Lord Jesus, ruler of wind and waves, step into every turbulent storm around me and quiet fear.",
+  },
+  {
+    id: "sign-6-blind-man",
+    signNumber: 6,
+    signTitle: "Sight Given to Man Born Blind",
+    signSpec: { bookId: "john", chapter: 9, verse: 5, endVerse: 7 },
+    signRefLabel: "John 9:5–7",
+    iAmTitle: "I AM the Light of the World",
+    iAmSpec: { bookId: "john", chapter: 1, verse: 5 },
+    iAmRefLabel: "John 1:5",
+    worshipReflection:
+      "Light shines where darkness existed from birth—opening eyes first physically and then in worship at Jesus' feet.",
+    prayerPrompt:
+      "Jesus, Light of the World, open my eyes wider today to see Your truth clearly and worship joyfully.",
+  },
+  {
+    id: "sign-7-lazarus",
+    signNumber: 7,
+    signTitle: "Calling Lazarus Out After Four Days",
+    signSpec: { bookId: "john", chapter: 11, verse: 43, endVerse: 44 },
+    signRefLabel: "John 11:43–44",
+    iAmTitle: "I AM the Resurrection and the Life",
+    iAmSpec: { bookId: "john", chapter: 11, verse: 25, endVerse: 26 },
+    iAmRefLabel: "John 11:25–26",
+    worshipReflection:
+      "Jesus wept honestly beside a grave—then commanded death itself to let go, foreshadowing His own empty tomb.",
+    prayerPrompt:
+      "Risen Lord Jesus, Resurrection and the Life, thank You for conquering sin and death forever. Amen!",
+  },
+];
+
+export const JESUS_REEL_CHANNELS = [
+  {
+    id: "all-glory",
+    label: "All Glory",
+    subtitle: "Christ-Hymns, Exaltation & Kingdom Glory",
+  },
+  {
+    id: "jesus-spoke",
+    label: "Jesus Spoke",
+    subtitle: "Direct Red-Letter Words of Jesus (EN + हिन्दी)",
+  },
+  {
+    id: "i-am",
+    label: '"I AM" & Names',
+    subtitle: "Divine Titles & Self-Revelations of Christ",
+  },
+  {
+    id: "cross-risen",
+    label: "Cross & Risen",
+    subtitle: "7 Words on Calvary & Empty Tomb Victory",
+  },
+  {
+    id: "prophecy",
+    label: "Prophecy",
+    subtitle: "Old Testament Promises Fulfilled in Jesus",
+  },
+];
+
+export function buildPrayBackToJesusTemplate({
+  reference = "",
+  text = "",
+  jesusTitle = "Lord Jesus Christ",
+  prayerPrompt = "",
+} = {}) {
+  const cleanTitle = String(jesusTitle || "Lord Jesus Christ").trim();
+  const cleanRef = String(reference || "").trim();
+  const cleanPrompt = String(prayerPrompt || "").trim();
+  const snippet = text
+    ? `Reflecting on Your word in ${cleanRef || "Scripture"}: "${String(text).slice(0, 180)}${
+        String(text).length > 180 ? "…" : ""
+      }"`
+    : `Lifting up Your name ${cleanTitle} from ${cleanRef || "Scripture"}.`;
+
+  return {
+    title: cleanRef
+      ? `Glory to ${cleanTitle} (${cleanRef})`
+      : `Praise to ${cleanTitle}`,
+    details: cleanPrompt
+      ? `${cleanPrompt}\n\n${snippet}\n\nAll glory, honor, and thanks belong to You, Jesus. Amen.`
+      : `${snippet}\n\nLord Jesus Christ, thank You for revealing Your heart here. Glorify Your name in my life today. Amen.`,
+    category: "praise",
+    anchorRef: cleanRef,
+  };
+}

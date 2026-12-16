@@ -44,6 +44,10 @@ const ExaltJesusSection = dynamic(
   () => import("@/components/discover/ExaltJesusSection"),
   { loading: PanelSkeleton }
 );
+const JohnsSevenSignsPanel = dynamic(
+  () => import("@/components/study/JesusFulfillmentPanels").then((m) => m.JohnsSevenSignsPanel),
+  { loading: PanelSkeleton }
+);
 const JesusIAmPanel = dynamic(
   () => import("@/components/study/ChristAndLifePanels").then((m) => m.JesusIAmPanel),
   { loading: PanelSkeleton }
@@ -107,6 +111,7 @@ const STUDY_PILLARS = [
     tabs: [
       { id: "i-am", label: 'Jesus "I AM" & Titles' },
       { id: "exalt-jesus", label: "Exalted Name & Cross" },
+      { id: "seven-signs", label: "John's 7 Signs & I AM" },
       { id: "beatitudes", label: "Beatitudes & 1 Cor 13" },
       { id: "spirit-armor", label: "Fruit of Spirit & Armor" },
     ],
@@ -775,6 +780,9 @@ export default function StudyHubClient() {
         <JesusIAmPanel query={query} expandedMap={expandedPassages} onToggle={toggleExpanded} />
       )}
       {activeTab === "exalt-jesus" && <ExaltJesusSection variant="discover" />}
+      {activeTab === "seven-signs" && (
+        <JohnsSevenSignsPanel query={query} expandedMap={expandedPassages} onToggle={toggleExpanded} />
+      )}
       {activeTab === "beatitudes" && (
         <BeatitudesAndLovePanel query={query} expandedMap={expandedPassages} onToggle={toggleExpanded} />
       )}

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Play } from "lucide-react";
 import {
   BIBLICAL_COVENANTS,
   HEBREWS_HALL_OF_FAITH,
@@ -139,9 +140,18 @@ export function PropheciesPanel({ query, expandedMap, onToggle }) {
 
   return (
     <section className="space-y-4">
-      <p className="text-xs sm:text-sm text-[var(--vf-muted)]">
-        Compare Old Testament prophecies spoken centuries earlier side-by-side with their New Testament fulfillments.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs sm:text-sm text-[var(--vf-muted)]">
+          Compare Old Testament prophecies spoken centuries earlier side-by-side with their New Testament fulfillments.
+        </p>
+        <Link
+          href="/reels?channel=prophecy"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-3.5 py-1.5 text-xs font-medium hover:opacity-95"
+        >
+          <Play className="h-3.5 w-3.5" fill="currentColor" />
+          <span>Watch Prophecy Reels</span>
+        </Link>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {items.map((p) => (
           <article

@@ -22,6 +22,11 @@
   ],
   "shortcuts": [
     {
+      "name": "Jesus Reels",
+      "short_name": "Jesus Reels",
+      "url": "/reels"
+    },
+    {
       "name": "Bible Chapters",
       "short_name": "Chapters",
       "url": "/read"

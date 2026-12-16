@@ -265,6 +265,8 @@ export function AppProviders({ children }) {
         verses: list,
         reference: reference || list[0].reference,
         defaultTemplateId: options?.defaultTemplateId || null,
+        defaultFormatId: options?.defaultFormatId || null,
+        defaultGreeting: options?.defaultGreeting || null,
       });
     },
     [captureFocusOrigin]
@@ -352,6 +354,8 @@ export function AppProviders({ children }) {
           verses={cardTarget.verses}
           reference={cardTarget.reference}
           defaultTemplateId={cardTarget.defaultTemplateId}
+          defaultFormatId={cardTarget.defaultFormatId}
+          defaultGreeting={cardTarget.defaultGreeting}
           onClose={closeVerseCardModal}
         />
       )}
