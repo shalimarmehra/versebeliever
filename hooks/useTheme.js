@@ -38,27 +38,17 @@ export function useTheme() {
         : "light"
       : theme;
 
-  const rawSeason = safePreferences.seasonalTheme || "auto";
-  const resolvedSeason =
-    rawSeason === "christmas"
-      ? "christmas"
-      : rawSeason === "standard"
-      ? "standard"
-      : hydrated && new Date().getMonth() === 11
-      ? "christmas"
-      : "standard";
-
   useEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
     root.dataset.theme = resolvedTheme;
-    root.dataset.season = resolvedSeason;
+    delete root.dataset.season;
     if (resolvedTheme === "dark") {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
     }
-  }, [resolvedSeason, resolvedTheme]);
+  }, [resolvedTheme]);
 
   const setTheme = useCallback(
     (nextTheme) => {
@@ -72,27 +62,11 @@ export function useTheme() {
     updatePreference("theme", next);
   }, [resolvedTheme, updatePreference]);
 
-  const setSeason = useCallback(
-    (nextSeason) => {
-      updatePreference("seasonalTheme", nextSeason);
-    },
-    [updatePreference]
-  );
-
-  const toggleSeason = useCallback(() => {
-    const next = resolvedSeason === "christmas" ? "standard" : "christmas";
-    updatePreference("seasonalTheme", next);
-  }, [resolvedSeason, updatePreference]);
-
   return {
     theme,
     resolvedTheme,
     setTheme,
     toggleTheme,
-    seasonalTheme: rawSeason,
-    resolvedSeason,
-    setSeason,
-    toggleSeason,
     hydrated,
   };
 }

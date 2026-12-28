@@ -950,6 +950,22 @@ export default function ContinuousReader() {
         onNextChapter={() => handleToolbarStep("next")}
         onJumpToVerse={handleJumpToVerse}
         isAudioOpen={Boolean(audioSession)}
+        hideMobileBottomDock={selectedVerses.length > 0 || Boolean(audioSession)}
+        isActiveChapterCompleted={
+          activePosition.book
+            ? isChapterCompleted(activePosition.book.id, activePosition.chapter)
+            : false
+        }
+        onToggleActiveChapterCompleted={
+          activePosition.book
+            ? () =>
+                markChapterCompleted(
+                  activePosition.book.id,
+                  activePosition.chapter,
+                  !isChapterCompleted(activePosition.book.id, activePosition.chapter)
+                )
+            : undefined
+        }
         onToggleAudio={sections.length > 0 ? handleToggleAudio : undefined}
         onOpenCompare={
           sections.length > 0
@@ -958,7 +974,7 @@ export default function ContinuousReader() {
         }
       />
 
-      <div className="vf-container pb-36 md:pb-24">
+      <div className="vf-container pb-44 md:pb-24">
         <div
           ref={streamContainerRef}
           className={`mx-auto ${widthClass} transition-[max-width] duration-300`}

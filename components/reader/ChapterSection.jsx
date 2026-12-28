@@ -226,7 +226,7 @@ const ChapterSection = memo(function ChapterSection({
                 <button
                   type="button"
                   onClick={() => onStartAudio(section)}
-                  className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/70 px-2.5 py-0.5 text-[11px] font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/70 px-3 py-1 text-[11px] font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
                 >
                   <Volume2 className="h-3 w-3 text-[var(--vf-gold)]" />
                   <span>Listen</span>
@@ -237,7 +237,7 @@ const ChapterSection = memo(function ChapterSection({
                 <button
                   type="button"
                   onClick={() => onOpenCompareChapter(section)}
-                  className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/70 px-2.5 py-0.5 text-[11px] font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/70 px-3 py-1 text-[11px] font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
                 >
                   <Columns2 className="h-3 w-3 text-[var(--vf-sage)]" />
                   <span>Compare</span>
@@ -249,7 +249,7 @@ const ChapterSection = memo(function ChapterSection({
                   type="button"
                   aria-pressed={showHindi}
                   onClick={onToggleHindi}
-                  className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                  className={`inline-flex min-h-[34px] items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
                     showHindi
                       ? "border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)]/70 text-[var(--vf-text)]"
                       : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/70 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
@@ -264,7 +264,7 @@ const ChapterSection = memo(function ChapterSection({
                 <button
                   type="button"
                   onClick={() => setFootnotesOpen((p) => !p)}
-                  className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/70 px-2.5 py-0.5 text-[11px] font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/70 px-3 py-1 text-[11px] font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
                 >
                   <BookMarked className="h-3 w-3 text-[var(--vf-gold)]" />
                   <span>{footnotesList.length} notes</span>
@@ -464,6 +464,11 @@ const ChapterSection = memo(function ChapterSection({
         </div>
       ) : (
         <div className="space-y-1.5 sm:space-y-2">
+          {isFirst && selectedKeys.size === 0 && (
+            <p className="md:hidden pb-1 text-[11px] text-[var(--vf-muted)]">
+              Tap any verse to save, highlight, compare, or add a personal note.
+            </p>
+          )}
           {section.verses.map((verse) => {
             const selected = selectedKeys.has(verse.key);
             const bookmarked = isBookmarked(verse.key);

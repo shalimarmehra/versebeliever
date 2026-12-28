@@ -16,21 +16,23 @@ import {
   TABERNACLE_STATIONS,
   TWELVE_TRIBES_OF_ISRAEL,
 } from "@/data/bibleWorshipAndHistory";
-import { CharacterChipsRow, StudyPassageFooter } from "@/components/study/StudyCardPrimitives";
+import { CharacterChipsRow, StudyEmptyState, StudyPassageFooter } from "@/components/study/StudyCardPrimitives";
+import { matchesStudyQuery } from "@/lib/bible/studySearch";
 
-function matches(query, fields) {
-  const q = String(query || "").trim().toLowerCase();
-  if (!q) return true;
-  return fields.join(" ").toLowerCase().includes(q);
-}
-
-export function GreatPrayersPanel({ query, expandedMap, onToggle }) {
+export function GreatPrayersPanel({ query, expandedMap, onToggle, onReset }) {
   const lpItems = LORDS_PRAYER_PHRASES.filter((p) =>
-    matches(query, [p.phrase, p.focus, p.meaning])
+    matchesStudyQuery(query, [p.phrase, p.focus, p.meaning])
   );
   const prayers = GREAT_BIBLE_PRAYERS.filter((g) =>
-    matches(query, [g.title, g.person, g.theme, g.highlight])
+    matchesStudyQuery(query, [g.title, g.person, g.theme, g.highlight])
   );
+  const hymns = BIBLICAL_BENEDICTIONS_AND_HYMNS.filter((b) =>
+    matchesStudyQuery(query, [b.title, b.tag, b.summary])
+  );
+
+  if (lpItems.length === 0 && prayers.length === 0 && hymns.length === 0) {
+    return <StudyEmptyState query={query} label="prayers or hymns" onReset={onReset} />;
+  }
 
   return (
     <div className="space-y-10">
@@ -117,9 +119,7 @@ export function GreatPrayersPanel({ query, expandedMap, onToggle }) {
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {BIBLICAL_BENEDICTIONS_AND_HYMNS.filter((b) =>
-            matches(query, [b.title, b.tag, b.summary])
-          ).map((b) => (
+          {hymns.map((b) => (
             <article
               key={b.id}
               className="rounded-2xl vf-card p-5 flex flex-col justify-between gap-3 border border-[var(--vf-border)]"
@@ -150,10 +150,17 @@ export function GreatPrayersPanel({ query, expandedMap, onToggle }) {
   );
 }
 
-export function PsalmsBySeasonPanel({ query, expandedMap, onToggle }) {
+export function PsalmsBySeasonPanel({ query, expandedMap, onToggle, onReset }) {
   const seasons = PSALMS_BY_SEASON.filter((s) =>
-    matches(query, [s.season, s.subtitle, ...s.examples.map((e) => e.label)])
+    matchesStudyQuery(query, [s.season, s.subtitle, ...s.examples.map((e) => e.label)])
   );
+  const proverbs = PROVERBS_DAILY_WISDOM.filter((p) =>
+    matchesStudyQuery(query, [p.topic, p.theme, p.summary])
+  );
+
+  if (seasons.length === 0 && proverbs.length === 0) {
+    return <StudyEmptyState query={query} label="psalms or proverbs" onReset={onReset} />;
+  }
 
   return (
     <section className="space-y-4">
@@ -212,17 +219,15 @@ export function PsalmsBySeasonPanel({ query, expandedMap, onToggle }) {
             </p>
           </div>
           <Link
-            href="/plans?plan=31-days-proverbs"
+            href="/read?book=proverbs&chapter=1&verse=1"
             className="text-xs font-medium text-[var(--vf-forest)] hover:underline"
           >
-            Open 31-Day Proverbs Plan →
+            Read Proverbs →
           </Link>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {PROVERBS_DAILY_WISDOM.filter((p) =>
-            matches(query, [p.topic, p.theme, p.summary])
-          ).map((p) => (
+          {proverbs.map((p) => (
             <article
               key={p.id}
               className="rounded-2xl vf-card p-5 flex flex-col justify-between gap-3 border border-[var(--vf-border)]"
@@ -253,13 +258,17 @@ export function PsalmsBySeasonPanel({ query, expandedMap, onToggle }) {
   );
 }
 
-export function FeastsAndTabernaclePanel({ query, expandedMap, onToggle }) {
+export function FeastsAndTabernaclePanel({ query, expandedMap, onToggle, onReset }) {
   const feasts = ISRAEL_FEASTS.filter((f) =>
-    matches(query, [f.name, f.timing, f.otMeaning, f.christFulfillment])
+    matchesStudyQuery(query, [f.name, f.timing, f.otMeaning, f.christFulfillment])
   );
   const stations = TABERNACLE_STATIONS.filter((st) =>
-    matches(query, [st.station, st.location, st.design, st.christConnection])
+    matchesStudyQuery(query, [st.station, st.location, st.design, st.christConnection])
   );
+
+  if (feasts.length === 0 && stations.length === 0) {
+    return <StudyEmptyState query={query} label="feasts or tabernacle stations" onReset={onReset} />;
+  }
 
   return (
     <div className="space-y-10">
@@ -363,13 +372,17 @@ export function FeastsAndTabernaclePanel({ query, expandedMap, onToggle }) {
   );
 }
 
-export function TribesAndKingsPanel({ query, expandedMap, onToggle }) {
+export function TribesAndKingsPanel({ query, expandedMap, onToggle, onReset }) {
   const tribes = TWELVE_TRIBES_OF_ISRAEL.filter((t) =>
-    matches(query, [t.tribe, t.mother, t.meaning, t.note])
+    matchesStudyQuery(query, [t.tribe, t.mother, t.meaning, t.note])
   );
   const kings = KINGS_TIMELINE.filter((k) =>
-    matches(query, [k.monarch, k.realm, k.evaluation, k.prophet, k.summary])
+    matchesStudyQuery(query, [k.monarch, k.realm, k.evaluation, k.prophet, k.summary])
   );
+
+  if (tribes.length === 0 && kings.length === 0) {
+    return <StudyEmptyState query={query} label="tribes or kings" onReset={onReset} />;
+  }
 
   return (
     <div className="space-y-10">
@@ -468,16 +481,20 @@ export function TribesAndKingsPanel({ query, expandedMap, onToggle }) {
   );
 }
 
-export function PlacesSymbolsCreationPanel({ query, expandedMap, onToggle }) {
+export function PlacesSymbolsCreationPanel({ query, expandedMap, onToggle, onReset }) {
   const places = SACRED_PLACES.filter((pl) =>
-    matches(query, [pl.place, pl.region, pl.significance])
+    matchesStudyQuery(query, [pl.place, pl.region, pl.significance])
   );
   const symbols = BIBLICAL_NUMBERS_AND_SYMBOLS.filter((s) =>
-    matches(query, [s.symbol, s.category, s.meaning])
+    matchesStudyQuery(query, [s.symbol, s.category, s.meaning])
   );
   const days = CREATION_SEVEN_DAYS.filter((d) =>
-    matches(query, [`day ${d.day}`, d.pairing, d.work])
+    matchesStudyQuery(query, [`day ${d.day}`, d.pairing, d.work])
   );
+
+  if (places.length === 0 && symbols.length === 0 && days.length === 0) {
+    return <StudyEmptyState query={query} label="places, symbols, or creation days" onReset={onReset} />;
+  }
 
   return (
     <div className="space-y-10">

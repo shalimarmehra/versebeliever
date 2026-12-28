@@ -21,6 +21,13 @@ function normalizeNotes(candidate, fallback) {
   if (!Array.isArray(candidate)) return fallback;
   return candidate.map((n) => {
     if (!n || typeof n !== "object") return n;
+    const isGeneral = !n.bookId && !n.apiBookId;
+    if (isGeneral) {
+      return {
+        ...n,
+        pinned: Boolean(n.pinned),
+      };
+    }
     const book = resolveCanonicalBook(n.bookId || n.apiBookId);
     const txId =
       n.translationId ||
@@ -29,9 +36,11 @@ function normalizeNotes(candidate, fallback) {
       ...n,
       bookId: book?.id || n.bookId,
       apiBookId: book?.apiId || n.apiBookId || null,
-      canonicalId: n.canonicalId || makeCanonicalVerseId(n) || makeCanonicalVerseId(n.verseKey),
+      canonicalId:
+        n.canonicalId || makeCanonicalVerseId(n) || makeCanonicalVerseId(n.verseKey),
       translationId: txId,
       translation: n.translation || getTranslationMeta(txId)?.abbreviation || "WEB",
+      pinned: Boolean(n.pinned),
     };
   });
 }
@@ -47,11 +56,16 @@ export function useNotes() {
     const byKey = new Map();
     const byCanon = new Map();
     for (const note of notes) {
-      const existing = byKey.get(note.verseKey) || [];
-      existing.push(note);
-      byKey.set(note.verseKey, existing);
+      if (note.verseKey) {
+        const existing = byKey.get(note.verseKey) || [];
+        existing.push(note);
+        byKey.set(note.verseKey, existing);
+      }
 
-      const canon = note.canonicalId || makeCanonicalVerseId(note) || makeCanonicalVerseId(note.verseKey);
+      const canon =
+        note.canonicalId ||
+        makeCanonicalVerseId(note) ||
+        makeCanonicalVerseId(note.verseKey);
       if (canon) {
         const canonList = byCanon.get(canon) || [];
         canonList.push(note);
@@ -85,24 +99,30 @@ export function useNotes() {
   );
 
   const saveNote = useCallback(
-    (verseObj, { id = null, title = "", content = "", tags = [] }) => {
+    (verseObj, { id = null, title = "", content = "", tags = [], pinned = false }) => {
       const cleanContent = String(content || "").trim();
       if (!cleanContent) return null;
 
-      const book = resolveCanonicalBook(verseObj.bookId || verseObj.apiBookId);
-      const bookId = book?.id || verseObj.bookId;
-      const chapter = Number(verseObj.chapter);
-      const verse = Number(verseObj.verse);
-      const txId = resolveTranslationId(verseObj.translationId || verseObj.translation, {
-        fallbackToDefault: true,
-      });
-      const txAbbr =
-        verseObj.translation ||
-        getTranslationMeta(txId)?.abbreviation ||
-        "WEB";
-      const canonicalId = `${bookId}:${chapter}:${verse}`;
-      const verseKey = verseObj.key || makeVerseKey({ translation: txId, bookId, chapter, verse });
+      const hasVerse = Boolean(verseObj?.bookId || verseObj?.apiBookId);
+      const book = hasVerse
+        ? resolveCanonicalBook(verseObj.bookId || verseObj.apiBookId)
+        : null;
+      const bookId = hasVerse ? book?.id || verseObj.bookId : "";
+      const chapter = hasVerse ? Number(verseObj.chapter) || 1 : 0;
+      const verse = hasVerse ? Number(verseObj.verse) || 1 : 0;
+      const txId = hasVerse
+        ? resolveTranslationId(verseObj.translationId || verseObj.translation, {
+            fallbackToDefault: true,
+          })
+        : "WEB";
+      const txAbbr = hasVerse
+        ? verseObj.translation || getTranslationMeta(txId)?.abbreviation || "WEB"
+        : "";
+      const canonicalId = hasVerse ? `${bookId}:${chapter}:${verse}` : "";
       const now = new Date().toISOString();
+      const verseKey = hasVerse
+        ? verseObj.key || makeVerseKey({ translation: txId, bookId, chapter, verse })
+        : `general:${Date.now()}`;
 
       let savedRecord = null;
       setNotes((prev) => {
@@ -115,6 +135,7 @@ export function useNotes() {
                 title: String(title || "").trim(),
                 content: cleanContent,
                 tags: Array.isArray(tags) ? tags : n.tags || [],
+                pinned: Boolean(pinned),
                 updatedAt: now,
               },
               n
@@ -130,18 +151,20 @@ export function useNotes() {
           translationId: txId,
           translation: txAbbr,
           bookId,
-          apiBookId: book?.apiId || verseObj.apiBookId || null,
-          bookName: verseObj.bookName || book?.name || bookId,
-          bookOrder: verseObj.bookOrder || book?.order || 0,
+          apiBookId: book?.apiId || verseObj?.apiBookId || null,
+          bookName: hasVerse ? verseObj?.bookName || book?.name || bookId : "",
+          bookOrder: hasVerse ? verseObj?.bookOrder || book?.order || 0 : 0,
           chapter,
           verse,
-          verseText: verseObj.text || "",
-          reference:
-            verseObj.reference ||
-            formatVerseReference({ bookId, bookName: book?.name, chapter, verse }),
+          verseText: hasVerse ? verseObj?.text || "" : "",
+          reference: hasVerse
+            ? verseObj?.reference ||
+              formatVerseReference({ bookId, bookName: book?.name, chapter, verse })
+            : "Personal Study Note",
           title: String(title || "").trim(),
           content: cleanContent,
           tags: Array.isArray(tags) ? tags : [],
+          pinned: Boolean(pinned),
           createdAt: now,
           updatedAt: now,
         });
@@ -149,6 +172,26 @@ export function useNotes() {
       });
 
       return savedRecord;
+    },
+    [setNotes]
+  );
+
+  const togglePinned = useCallback(
+    (noteId) => {
+      setNotes((prev) =>
+        prev.map((n) =>
+          n.id === noteId
+            ? stampSyncFields(
+                {
+                  ...n,
+                  pinned: !n.pinned,
+                  updatedAt: new Date().toISOString(),
+                },
+                n
+              )
+            : n
+        )
+      );
     },
     [setNotes]
   );
@@ -166,6 +209,7 @@ export function useNotes() {
     getNotesForVerse,
     hasNotesForVerse,
     saveNote,
+    togglePinned,
     deleteNote,
   };
 }

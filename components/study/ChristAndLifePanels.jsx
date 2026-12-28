@@ -8,18 +8,17 @@ import {
   JESUS_I_AM_AND_TITLES,
   LOVE_TRAITS_1COR13,
 } from "@/data/bibleTheology";
-import { CharacterChipsRow, StudyPassageFooter } from "@/components/study/StudyCardPrimitives";
+import { CharacterChipsRow, StudyEmptyState, StudyPassageFooter } from "@/components/study/StudyCardPrimitives";
+import { matchesStudyQuery } from "@/lib/bible/studySearch";
 
-function matches(query, fields) {
-  const q = String(query || "").trim().toLowerCase();
-  if (!q) return true;
-  return fields.join(" ").toLowerCase().includes(q);
-}
-
-export function JesusIAmPanel({ query, expandedMap, onToggle }) {
+export function JesusIAmPanel({ query, expandedMap, onToggle, onReset }) {
   const items = JESUS_I_AM_AND_TITLES.filter((x) =>
-    matches(query, [x.title, x.referenceLabel, x.oldTestamentRoot, x.meaning, x.jesusDeclaration])
+    matchesStudyQuery(query, [x.title, x.referenceLabel, x.oldTestamentRoot, x.meaning, x.jesusDeclaration])
   );
+
+  if (items.length === 0) {
+    return <StudyEmptyState query={query} label='"I AM" titles' onReset={onReset} />;
+  }
 
   return (
     <section className="space-y-4">
@@ -72,13 +71,17 @@ export function JesusIAmPanel({ query, expandedMap, onToggle }) {
   );
 }
 
-export function BeatitudesAndLovePanel({ query, expandedMap, onToggle }) {
+export function BeatitudesAndLovePanel({ query, expandedMap, onToggle, onReset }) {
   const beatitudes = BEATITUDES_LIST.filter((b) =>
-    matches(query, [b.blessing, b.promise, b.plainMeaning, b.contrast])
+    matchesStudyQuery(query, [b.blessing, b.promise, b.plainMeaning, b.contrast])
   );
   const loveTraits = LOVE_TRAITS_1COR13.filter((l) =>
-    matches(query, [l.trait, l.meaning])
+    matchesStudyQuery(query, [l.trait, l.meaning])
   );
+
+  if (beatitudes.length === 0 && loveTraits.length === 0) {
+    return <StudyEmptyState query={query} label="Beatitudes or love traits" onReset={onReset} />;
+  }
 
   return (
     <div className="space-y-10">
@@ -179,13 +182,17 @@ export function BeatitudesAndLovePanel({ query, expandedMap, onToggle }) {
   );
 }
 
-export function SpiritAndArmorPanel({ query, expandedMap, onToggle }) {
+export function SpiritAndArmorPanel({ query, expandedMap, onToggle, onReset }) {
   const fruits = FRUIT_OF_THE_SPIRIT.filter((f) =>
-    matches(query, [f.name, f.greek, f.meaning, f.biblicalExample])
+    matchesStudyQuery(query, [f.name, f.greek, f.meaning, f.biblicalExample])
   );
   const armor = ARMOR_OF_GOD.filter((a) =>
-    matches(query, [a.piece, a.otEcho, a.soldierRole, a.spiritualPractice])
+    matchesStudyQuery(query, [a.piece, a.otEcho, a.soldierRole, a.spiritualPractice])
   );
+
+  if (fruits.length === 0 && armor.length === 0) {
+    return <StudyEmptyState query={query} label="Fruit or Armor entries" onReset={onReset} />;
+  }
 
   return (
     <div className="space-y-10">

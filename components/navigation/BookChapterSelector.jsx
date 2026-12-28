@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { BIBLE_BOOKS, getBookById } from "@/data/bibleBooks";
 import { getHindiBookName } from "@/data/hindiBookNames";
+import { findMatchingBooksMultiLang } from "@/lib/bible/hinglishSearch";
 import { getOfflineCacheStats, isChapterInSample } from "@/lib/bible/bibleProvider";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
@@ -29,7 +30,7 @@ export default function BookChapterSelector({
   const { history, favoriteBooks, toggleFavoriteBook, isChapterCompleted } =
     useReadingProgress();
   const { preferences } = useReadingPreferences();
-  const { isOnline } = useAppShell();
+  const { isOnline, openSearch } = useAppShell();
 
   const [testament, setTestament] = useState(() => {
     const b = getBookById(initialBookId);
@@ -65,6 +66,8 @@ export default function BookChapterSelector({
 
   const filteredBooks = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const multiMatchedIds = q ? new Set(findMatchingBooksMultiLang(q, 66).map((b) => b.id)) : null;
+
     return BIBLE_BOOKS.filter((book) => {
       if (testament !== "all" && book.testament !== testament) return false;
       if (onlySample) {
@@ -80,6 +83,7 @@ export default function BookChapterSelector({
       if (!q) return true;
       const hiName = getHindiBookName(book.id)?.name || "";
       return (
+        multiMatchedIds?.has(book.id) ||
         book.name.toLowerCase().includes(q) ||
         hiName.toLowerCase().includes(q) ||
         book.shortName.toLowerCase().includes(q) ||
@@ -246,7 +250,7 @@ export default function BookChapterSelector({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter books by name or category..."
+              placeholder="Filter book (English, Hindi, or Hinglish e.g. yuhanna, matti)..."
               aria-label="Filter Bible books"
               className="w-full min-h-[42px] rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)] pl-9 pr-9 py-2 text-base sm:text-sm text-[var(--vf-text)] placeholder:text-[var(--vf-muted)] focus:outline-none focus:border-[var(--vf-gold)]"
             />
@@ -309,9 +313,25 @@ export default function BookChapterSelector({
             }`}
           >
             {filteredBooks.length === 0 ? (
-              <p className="text-sm text-[var(--vf-muted)] px-3 py-6 text-center">
-                No books match &ldquo;{query}&rdquo;.
-              </p>
+              <div className="px-3 py-6 text-center space-y-3">
+                <p className="text-sm text-[var(--vf-muted)]">
+                  No books match &ldquo;{query}&rdquo;.
+                </p>
+                {query.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const qText = query.trim();
+                      onClose?.();
+                      openSearch(qText);
+                    }}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] px-4 py-2 text-xs font-medium text-[var(--vf-accent-text)] hover:opacity-95 transition-opacity"
+                  >
+                    <Search className="h-3.5 w-3.5" />
+                    <span>Search verses for &ldquo;{query.trim()}&rdquo;</span>
+                  </button>
+                )}
+              </div>
             ) : (
               filteredBooks.map((book) => {
                 const isSelected = book.id === selectedBook.id;

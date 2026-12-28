@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { NotebookPen, Trash2, X } from "lucide-react";
+import { NotebookPen, Pin, Trash2, X } from "lucide-react";
 import { useNotes } from "@/hooks/useNotes";
 import { useAppShell } from "@/components/shared/AppContext";
+
+const SUGGESTED_TAGS = ["promise", "prayer", "study", "peace", "sermon"];
 
 export default function NoteEditorModal({ verse, existingNote = null, onClose }) {
   const { saveNote, deleteNote } = useNotes();
@@ -14,7 +16,28 @@ export default function NoteEditorModal({ verse, existingNote = null, onClose })
   const [tagsInput, setTagsInput] = useState(
     Array.isArray(existingNote?.tags) ? existingNote.tags.join(", ") : ""
   );
+  const [pinned, setPinned] = useState(Boolean(existingNote?.pinned));
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const currentTagSet = new Set(
+    tagsInput
+      .split(",")
+      .map((t) => t.trim().toLowerCase())
+      .filter(Boolean)
+  );
+
+  const toggleSuggestedTag = (tag) => {
+    const existing = tagsInput
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const lower = tag.toLowerCase();
+    const has = existing.some((t) => t.toLowerCase() === lower);
+    const next = has
+      ? existing.filter((t) => t.toLowerCase() !== lower)
+      : [...existing, tag];
+    setTagsInput(next.join(", "));
+  };
 
   const handleSave = (e) => {
     e.preventDefault();
@@ -29,6 +52,7 @@ export default function NoteEditorModal({ verse, existingNote = null, onClose })
       title,
       content,
       tags,
+      pinned,
     });
     showToast(existingNote ? "Reflection updated" : `Saved note on ${verse.reference}`);
     onClose?.();
@@ -74,14 +98,31 @@ export default function NoteEditorModal({ verse, existingNote = null, onClose })
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close note editor"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/60 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)] transition-colors"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              aria-pressed={pinned}
+              onClick={() => setPinned((p) => !p)}
+              title={pinned ? "Pinned priority" : "Pin note"}
+              aria-label={pinned ? "Unpin note" : "Pin note"}
+              className={`flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
+                pinned
+                  ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-gold)]"
+                  : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/60 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+              }`}
+            >
+              <Pin className="h-4 w-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close note editor"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/60 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)] transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         {/* Passage Context */}
@@ -105,7 +146,7 @@ export default function NoteEditorModal({ verse, existingNote = null, onClose })
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="A brief heading for this thought..."
-              className="w-full min-h-[44px] rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)] px-3.5 py-2 text-base sm:text-sm text-[var(--vf-text)] placeholder:text-[var(--vf-muted)] focus:outline-none focus:border-[var(--vf-gold)]"
+              className="w-full min-h-[42px] rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)] px-3.5 py-2 text-base sm:text-sm text-[var(--vf-text)] placeholder:text-[var(--vf-muted)] focus:outline-none focus:border-[var(--vf-gold)]"
             />
           </div>
 
@@ -128,10 +169,10 @@ export default function NoteEditorModal({ verse, existingNote = null, onClose })
             />
           </div>
 
-          <div>
+          <div className="space-y-1.5">
             <label
               htmlFor="vf-note-tags"
-              className="block text-xs font-medium text-[var(--vf-muted)] mb-1"
+              className="block text-xs font-medium text-[var(--vf-muted)]"
             >
               Labels (comma separated)
             </label>
@@ -141,8 +182,28 @@ export default function NoteEditorModal({ verse, existingNote = null, onClose })
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
               placeholder="peace, morning prayer, study"
-              className="w-full min-h-[44px] rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)] px-3.5 py-2 text-base sm:text-xs text-[var(--vf-text)] placeholder:text-[var(--vf-muted)] focus:outline-none focus:border-[var(--vf-gold)]"
+              className="w-full min-h-[40px] rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)] px-3.5 py-2 text-base sm:text-xs text-[var(--vf-text)] placeholder:text-[var(--vf-muted)] focus:outline-none focus:border-[var(--vf-gold)]"
             />
+            <div className="flex flex-wrap gap-1.5">
+              {SUGGESTED_TAGS.map((tag) => {
+                const active = currentTagSet.has(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleSuggestedTag(tag)}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                      active
+                        ? "bg-[var(--vf-gold-soft)] border border-[var(--vf-gold)] text-[var(--vf-text)]"
+                        : "border border-[var(--vf-border)] bg-[var(--vf-surface)]/55 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                    }`}
+                  >
+                    {active ? `✓ ${tag}` : `+ ${tag}`}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -184,14 +245,14 @@ export default function NoteEditorModal({ verse, existingNote = null, onClose })
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] rounded-full px-4 py-2 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+              className="min-h-[40px] rounded-full px-4 py-2 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!content.trim()}
-              className="min-h-[42px] rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-5 py-2 text-xs font-medium disabled:opacity-45 hover:opacity-95 transition-opacity"
+              className="min-h-[40px] rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-5 py-2 text-xs font-medium disabled:opacity-45 hover:opacity-95 transition-opacity"
             >
               Save Reflection
             </button>

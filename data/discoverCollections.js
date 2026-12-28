@@ -323,66 +323,6 @@ export const TEN_COMMANDMENTS = [
   },
 ];
 
-export const NATIVITY_STORY = [
-  {
-    id: "promise-immanuel",
-    step: "I",
-    phase: "Prophecy",
-    title: "The Promise of Immanuel",
-    bookId: "isaiah",
-    chapter: 7,
-    verse: 14,
-  },
-  {
-    id: "prince-of-peace",
-    step: "II",
-    phase: "Isaiah 9",
-    title: "Wonderful Counselor, Prince of Peace",
-    bookId: "isaiah",
-    chapter: 9,
-    verse: 6,
-    endVerse: 7,
-  },
-  {
-    id: "bethlehem-foretold",
-    step: "III",
-    phase: "Micah 5",
-    title: "Out of Bethlehem",
-    bookId: "micah",
-    chapter: 5,
-    verse: 2,
-  },
-  {
-    id: "shepherds-good-news",
-    step: "IV",
-    phase: "Luke 2",
-    title: "Good News of Great Joy",
-    bookId: "luke",
-    chapter: 2,
-    verse: 10,
-    endVerse: 14,
-  },
-  {
-    id: "magi-worship",
-    step: "V",
-    phase: "Matthew 2",
-    title: "The Star & the Wise Men",
-    bookId: "matthew",
-    chapter: 2,
-    verse: 10,
-    endVerse: 11,
-  },
-  {
-    id: "word-became-flesh",
-    step: "VI",
-    phase: "John 1",
-    title: "The Word Became Flesh",
-    bookId: "john",
-    chapter: 1,
-    verse: 14,
-  },
-];
-
 export const NAMES_OF_GOD = [
   {
     id: "elohim",

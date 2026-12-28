@@ -31,7 +31,6 @@ export const DEFAULT_PREFERENCES = {
   reminderEnabled: false,
   reminderTime: "08:00",
   reminderLabel: "Quiet Scripture Reading",
-  seasonalTheme: "auto", // "auto" (Christmas in December) | "christmas" | "standard"
 };
 
 function normalizePreferences(candidate, fallback) {
@@ -52,10 +51,6 @@ function normalizePreferences(candidate, fallback) {
     merged.onlineSourceEnabled = true;
   } else if (!["auto", "local", "api"].includes(merged.dataSourceMode)) {
     merged.dataSourceMode = "auto";
-  }
-
-  if (!["auto", "standard", "christmas"].includes(merged.seasonalTheme)) {
-    merged.seasonalTheme = "auto";
   }
 
   if (!["verses", "prose"].includes(merged.readingLayout)) {

@@ -7,7 +7,6 @@ import {
   BookOpen,
   Bookmark,
   Brain,
-  CalendarDays,
   Compass,
   HeartHandshake,
   History,
@@ -19,12 +18,9 @@ import {
   Menu,
   Moon,
   NotebookPen,
-  Play,
   Search,
   Settings,
-  Sparkles,
   Sun,
-  Trophy,
   Users,
   X,
 } from "lucide-react";
@@ -38,35 +34,68 @@ const FULL_NAV = [
   { href: "/", label: "Home", icon: Home },
   { href: "/moments", label: "Moments", icon: Layers },
   { href: "/read", label: "Chapters", icon: BookOpen },
+  { href: "/characters", label: "Characters", icon: Users },
+  { href: "/study", label: "Study", icon: Library },
   { href: "/discover", label: "Discover", icon: Compass },
   { href: "/bookmarks", label: "Saved", icon: Bookmark },
-  { href: "/reels", label: "Jesus Reels", icon: Play },
-  { href: "/plans", label: "Plans", icon: CalendarDays },
 ];
 
-const CORE_FIVE_NAV = FULL_NAV.slice(0, 5);
+const CORE_FIVE_NAV = [
+  FULL_NAV[0],
+  FULL_NAV[1],
+  FULL_NAV[2],
+  FULL_NAV[5],
+  FULL_NAV[6],
+];
 
-const MORE_MENU_LINKS = [
-  { href: "/reels", label: "Jesus Reels (Vertical)", icon: Play },
-  { href: "/competition", label: "Verse Competition (Jan)", icon: Trophy },
-  { href: "/characters", label: "Bible Characters (96)", icon: Users },
-  { href: "/study", label: "Study Library (66 Books)", icon: Library },
+const MENU_STUDY_ROUTES = [
+  { href: "/read", label: "Chapters", icon: BookOpen },
+  { href: "/moments", label: "Moments", icon: Layers },
+  { href: "/characters", label: "Characters · 96", icon: Users },
+  { href: "/study", label: "Study · 66 Books", icon: Library },
   { href: "/memorize", label: "Memorize & Quiz", icon: Brain },
+  { href: "/discover", label: "Discover", icon: Compass },
+];
+
+const MENU_PERSONAL_ROUTES = [
   { href: "/prayers", label: "Prayer Journal", icon: HeartHandshake },
   { href: "/notes", label: "Personal Notes", icon: NotebookPen },
-  { href: "/plans", label: "Reading Plans", icon: CalendarDays },
+  { href: "/bookmarks", label: "Saved & Liked", icon: Bookmark },
   { href: "/history", label: "Reading History", icon: History },
+  { href: "/", label: "Home Hub", icon: Home },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
+const ROUTE_TITLES = [
+  { prefix: "/moments", label: "Scripture Moments" },
+  { prefix: "/read", label: "Bible Reader" },
+  { prefix: "/characters", label: "Bible Characters" },
+  { prefix: "/study", label: "Study Library" },
+  { prefix: "/memorize", label: "Memorize & Quiz" },
+  { prefix: "/prayers", label: "Prayer Journal" },
+  { prefix: "/notes", label: "Personal Notes" },
+  { prefix: "/bookmarks", label: "Saved & Liked" },
+  { prefix: "/history", label: "Reading History" },
+  { prefix: "/discover", label: "Discover" },
+  { prefix: "/settings", label: "Settings" },
+  { prefix: "/login", label: "Account" },
+];
+
+function getRouteSubtitle(pathname) {
+  if (!pathname || pathname === "/") return "Sacred Reading";
+  const match = ROUTE_TITLES.find(
+    (item) => pathname === item.prefix || pathname.startsWith(`${item.prefix}/`)
+  );
+  return match?.label || "Sacred Reading";
+}
+
 export default function Navbar() {
   const pathname = usePathname();
-  const { openSearch, isDistractionFree, showToast } = useAppShell();
+  const { openBookSelector, openSearch, isDistractionFree } = useAppShell();
   const { user, isAuthenticated, signOutAccount } = useAccount();
-  const { resolvedTheme, toggleTheme, resolvedSeason, toggleSeason, hydrated } = useTheme();
+  const { resolvedTheme, toggleTheme, hydrated } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
   const menuRef = useRef(null);
-  const isChristmasMode = hydrated && resolvedSeason === "christmas";
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -97,29 +126,60 @@ export default function Navbar() {
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  const routeSubtitle = getRouteSubtitle(pathname);
+  const isSubRoute = pathname && pathname !== "/";
+
+  const renderMenuTiles = (items) =>
+    items.map((item) => {
+      const Icon = item.icon;
+      const active = isActive(item.href);
+      return (
+        <Link
+          key={item.href}
+          href={item.href}
+          aria-current={active ? "page" : undefined}
+          onClick={() => setMoreOpen(false)}
+          className={`flex min-h-[42px] items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-medium transition-colors ${
+            active
+              ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] shadow-xs"
+              : "bg-[var(--vf-bg)]/55 text-[var(--vf-text)] hover:bg-[var(--vf-surface)] border border-[var(--vf-border)]/70"
+          }`}
+        >
+          <Icon className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{item.label}</span>
+        </Link>
+      );
+    });
+
   return (
     <>
-      {/* Single-Row Responsive Top Navigation (aligned cleanly across all devices) */}
+      {/* Single-Row Responsive Top Navigation (preserves h-14 md:h-16 geometry) */}
       <header className="sticky top-0 z-40 vf-glass border-b border-[var(--vf-border)] transition-colors">
-        <div className="vf-container grid h-14 md:h-16 grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3">
-          {/* Left: Brand */}
+        <div className="vf-container grid h-14 md:h-16 grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3">
+          {/* Left: Brand & Active Route Context */}
           <Link
             href="/"
-            className="flex items-center gap-2 sm:gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vf-gold)] rounded-lg py-1 pr-1 shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vf-gold)] rounded-lg py-1 pr-1 min-w-0 justify-self-start"
           >
             <VerseFlowLogo size={28} />
-            <div className="flex flex-col leading-none">
+            <div className="flex flex-col leading-none min-w-0">
               <span className="font-serif-display text-base sm:text-lg md:text-xl font-medium tracking-tight text-[var(--vf-text)]">
                 VerseBeliever
               </span>
-              <span className="hidden sm:block text-[9px] uppercase tracking-[0.18em] text-[var(--vf-muted)] mt-0.5">
-                {isChristmasMode ? "Advent & Christmas" : "Sacred Reading"}
+              <span
+                className={`text-[9px] uppercase tracking-[0.16em] mt-0.5 truncate ${
+                  isSubRoute
+                    ? "text-[var(--vf-gold)] font-semibold"
+                    : "hidden sm:block text-[var(--vf-muted)]"
+                }`}
+              >
+                {routeSubtitle}
               </span>
             </div>
           </Link>
 
-          {/* Center Navigation: Core 5 on Tablet (md..lg), All 7 on Desktop (lg+) */}
-          <div className="flex justify-center min-w-0">
+          {/* Center Navigation: Core 5 on Tablet (md..lg), Full 7 on Desktop (lg+) */}
+          <div className="hidden md:flex justify-center min-w-0">
             <nav
               aria-label="Tablet Primary"
               className="hidden md:flex lg:hidden items-center gap-0.5 rounded-full px-1 py-1 bg-[var(--vf-surface)]/75 border border-[var(--vf-border)]"
@@ -175,45 +235,19 @@ export default function Navbar() {
             </nav>
           </div>
 
-          {/* Right: Utility Controls */}
+          {/* Right: Utility Controls + Responsive Sanctuary Drawer */}
           <div className="flex items-center justify-end gap-1.5 shrink-0 relative" ref={menuRef}>
             <button
               type="button"
               onClick={openSearch}
               aria-label="Search Scripture"
-              className="flex h-9 w-9 sm:w-auto items-center justify-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/90 sm:px-3 text-xs xl:text-sm text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)] active:scale-95 transition-all"
+              className="flex h-9 w-9 min-[400px]:w-auto min-[400px]:px-2.5 sm:px-3 items-center justify-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/90 text-xs xl:text-sm text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-95 transition-all"
             >
               <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-              <span className="hidden sm:inline">Search</span>
+              <span className="hidden min-[400px]:inline">Search</span>
               <kbd className="hidden xl:inline-block rounded bg-[var(--vf-surface)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--vf-muted)]">
                 ⌘K
               </kbd>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                toggleSeason();
-                showToast(
-                  isChristmasMode
-                    ? "Switched to Classic Sanctuary palette"
-                    : "Candlelight Christmas theme active"
-                );
-              }}
-              aria-label={
-                isChristmasMode
-                  ? "Switch to Classic Sanctuary theme"
-                  : "Enable Candlelight Christmas theme"
-              }
-              aria-pressed={isChristmasMode}
-              title={isChristmasMode ? "Candlelight Christmas active" : "Enable Christmas theme"}
-              className={`hidden sm:flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
-                isChristmasMode
-                  ? "border-[var(--vf-gold)]/70 bg-[var(--vf-gold-soft)] text-[var(--vf-gold)]"
-                  : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)]"
-              }`}
-            >
-              <Sparkles className="h-4 w-4" />
             </button>
 
             <button
@@ -223,7 +257,7 @@ export default function Navbar() {
                 resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme"
               }
               title={resolvedTheme === "dark" ? "Light theme" : "Dark theme"}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)] active:scale-95 transition-all"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-95 transition-all"
             >
               {resolvedTheme === "dark" ? (
                 <Sun className="h-4 w-4 text-[var(--vf-gold)]" />
@@ -233,17 +267,17 @@ export default function Navbar() {
             </button>
 
             <Link
-              href="/competition"
-              aria-label="Bible Verse Competition Prep"
-              title="Verse Competition Prep"
-              aria-current={isActive("/competition") ? "page" : undefined}
-              className={`flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
-                isActive("/competition")
+              href="/study"
+              aria-label="Scripture Study Library"
+              title="Study Library (66 Books)"
+              aria-current={isActive("/study") ? "page" : undefined}
+              className={`hidden md:flex lg:hidden h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
+                isActive("/study")
                   ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
-                  : "border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)]/55 text-[var(--vf-gold)] hover:border-[var(--vf-gold)]"
+                  : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)]"
               }`}
             >
-              <Trophy className="h-4 w-4" />
+              <Library className="h-4 w-4" />
             </Link>
 
             <Link
@@ -251,7 +285,7 @@ export default function Navbar() {
               aria-label="Bible Characters Atlas"
               title="Bible Characters"
               aria-current={isActive("/characters") ? "page" : undefined}
-              className={`hidden md:flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
+              className={`hidden md:flex lg:hidden h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
                 isActive("/characters")
                   ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
                   : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)]"
@@ -265,7 +299,7 @@ export default function Navbar() {
               aria-label="Reading History"
               title="Reading History"
               aria-current={isActive("/history") ? "page" : undefined}
-              className={`hidden sm:flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
+              className={`hidden xl:flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
                 isActive("/history")
                   ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
                   : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)]"
@@ -279,7 +313,7 @@ export default function Navbar() {
               aria-label="Reading Settings"
               title="Settings"
               aria-current={isActive("/settings") ? "page" : undefined}
-              className={`hidden md:flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
+              className={`hidden xl:flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
                 isActive("/settings")
                   ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
                   : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)]"
@@ -317,117 +351,152 @@ export default function Navbar() {
               </Link>
             ) : null}
 
-            {/* More Sanctuary Pages & Mobile Navigation Drawer */}
+            {/* Menu Trigger */}
             <button
               type="button"
               onClick={() => setMoreOpen((prev) => !prev)}
               aria-label="Study tools and more pages"
               aria-expanded={moreOpen}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)] active:scale-95 transition-all"
+              className={`flex h-9 w-9 items-center justify-center rounded-full border active:scale-95 transition-all ${
+                moreOpen
+                  ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                  : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/80 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)]"
+              }`}
             >
               {moreOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
 
+            {/* Mobile Scrim + Responsive Sanctuary Menu Sheet */}
             {moreOpen && (
-              <div className="vf-animate-pop absolute right-0 top-12 w-64 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl vf-card p-2 shadow-[var(--vf-shadow-float)] z-50 space-y-0.5">
-                {hydrated && isAuthenticated && user ? (
-                  <div className="mb-1 rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/60 p-2.5 flex items-center gap-2.5">
-                    <UserAvatar user={user} sizeClass="h-8 w-8" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-[var(--vf-text)] truncate">
-                        {user.name || "Google Account"}
-                      </p>
-                      <p className="text-[11px] text-[var(--vf-muted)] truncate">
-                        {user.email}
-                      </p>
+              <>
+                <div
+                  aria-hidden="true"
+                  onClick={() => setMoreOpen(false)}
+                  className="md:hidden fixed inset-0 top-14 z-30 bg-black/30 backdrop-blur-[1.5px]"
+                />
+
+                <div
+                  role="dialog"
+                  aria-label="Sanctuary Navigation Menu"
+                  className="vf-animate-pop fixed inset-x-0 top-14 z-50 mx-auto mt-2 w-[92%] max-w-md max-h-[calc(100dvh-6.5rem)] overflow-y-auto rounded-3xl vf-card p-3.5 shadow-[var(--vf-shadow-float)] space-y-3 md:absolute md:inset-x-auto md:right-0 md:top-12 md:mt-0 md:w-[340px] md:max-h-[calc(100dvh-5.5rem)] md:rounded-2xl md:p-3"
+                >
+                  {/* Quick Utilities */}
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        openBookSelector();
+                      }}
+                      className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)] px-2 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-95 transition-all"
+                    >
+                      <BookOpen className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0" />
+                      <span className="truncate">Books</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        openSearch();
+                      }}
+                      className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[var(--vf-border)] bg-[var(--vf-surface)]/80 px-2 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-95 transition-all"
+                    >
+                      <Search className="h-3.5 w-3.5 text-[var(--vf-forest)] shrink-0" />
+                      <span className="truncate">Search</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={toggleTheme}
+                      className="flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[var(--vf-border)] bg-[var(--vf-surface)]/80 px-2 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-95 transition-all"
+                    >
+                      {resolvedTheme === "dark" ? (
+                        <Sun className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0" />
+                      ) : (
+                        <Moon className="h-3.5 w-3.5 text-[var(--vf-forest)] shrink-0" />
+                      )}
+                      <span>{resolvedTheme === "dark" ? "Light" : "Dark"}</span>
+                    </button>
+                  </div>
+
+                  {/* Account Card / Status */}
+                  {hydrated && isAuthenticated && user ? (
+                    <div className="rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/60 p-2.5 flex items-center gap-2.5">
+                      <UserAvatar user={user} sizeClass="h-8 w-8" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-semibold text-[var(--vf-text)] truncate">
+                          {user.name || "Google Account"}
+                        </p>
+                        <p className="text-[11px] text-[var(--vf-muted)] truncate">
+                          {user.email}
+                        </p>
+                      </div>
+                    </div>
+                  ) : process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === "true" ? (
+                    <Link
+                      href="/login"
+                      onClick={() => setMoreOpen(false)}
+                      className="flex min-h-[40px] items-center gap-2.5 rounded-xl bg-[var(--vf-forest-soft)] px-3 py-2 text-xs font-medium text-[var(--vf-forest)] hover:bg-[var(--vf-gold-soft)] transition-colors"
+                    >
+                      <LogIn className="h-4 w-4 shrink-0" />
+                      <span>Sign in with Google</span>
+                    </Link>
+                  ) : (
+                    <div
+                      aria-disabled="true"
+                      className="flex min-h-[38px] items-center justify-between gap-2 rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/55 px-3 py-1.5 text-xs text-[var(--vf-muted)] opacity-75 cursor-not-allowed"
+                    >
+                      <span className="inline-flex items-center gap-2 font-medium">
+                        <LogIn className="h-3.5 w-3.5 shrink-0" />
+                        <span>Continue with Google</span>
+                      </span>
+                      <span className="rounded-full bg-[var(--vf-surface)] px-2 py-0.5 text-[10px]">
+                        Soon
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Grouped 2-Column Sanctuary Routes */}
+                  <div className="space-y-1.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--vf-muted)] px-1">
+                      Scripture &amp; Study
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {renderMenuTiles(MENU_STUDY_ROUTES)}
                     </div>
                   </div>
-                ) : process.env.NEXT_PUBLIC_ENABLE_GOOGLE_AUTH === "true" ? (
-                  <Link
-                    href="/login"
-                    onClick={() => setMoreOpen(false)}
-                    className="mb-1 flex min-h-[44px] items-center gap-3 rounded-xl bg-[var(--vf-forest-soft)] px-3.5 py-2.5 text-sm font-medium text-[var(--vf-forest)] hover:bg-[var(--vf-gold-soft)] transition-colors"
-                  >
-                    <LogIn className="h-4 w-4 shrink-0" />
-                    <span>Sign in with Google</span>
-                  </Link>
-                ) : (
-                  <div
-                    aria-disabled="true"
-                    className="mb-1 flex min-h-[42px] items-center justify-between gap-2 rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/55 px-3.5 py-2 text-xs text-[var(--vf-muted)] opacity-75 cursor-not-allowed"
-                  >
-                    <span className="inline-flex items-center gap-2 font-medium">
-                      <LogIn className="h-3.5 w-3.5 shrink-0" />
-                      <span>Continue with Google</span>
-                    </span>
-                    <span className="rounded-full bg-[var(--vf-surface)] px-2 py-0.5 text-[10px]">
-                      Soon
-                    </span>
+
+                  <div className="space-y-1.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--vf-muted)] px-1">
+                      Journal &amp; Sanctuary
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {renderMenuTiles(MENU_PERSONAL_ROUTES)}
+                    </div>
                   </div>
-                )}
 
-                {MORE_MENU_LINKS.map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => setMoreOpen(false)}
-                      className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                        active
-                          ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
-                          : "text-[var(--vf-text)] hover:bg-[var(--vf-surface)]"
-                      }`}
+                  {hydrated && isAuthenticated && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMoreOpen(false);
+                        signOutAccount("/");
+                      }}
+                      className="w-full flex min-h-[40px] items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)] transition-colors border-t border-[var(--vf-border)] pt-2"
                     >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </Link>
-                  );
-                })}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    toggleSeason();
-                    showToast(
-                      isChristmasMode
-                        ? "Switched to Classic Sanctuary palette"
-                        : "Candlelight Christmas theme active"
-                    );
-                  }}
-                  className="sm:hidden w-full flex min-h-[44px] items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[var(--vf-text)] hover:bg-[var(--vf-surface)] border-t border-[var(--vf-border)] mt-1 pt-2 transition-colors"
-                >
-                  <span className="inline-flex items-center gap-3">
-                    <Sparkles className="h-4 w-4 text-[var(--vf-gold)] shrink-0" />
-                    <span>Christmas Accent</span>
-                  </span>
-                  <span className="text-[11px] font-semibold text-[var(--vf-gold)]">
-                    {isChristmasMode ? "On" : "Off"}
-                  </span>
-                </button>
-
-                {hydrated && isAuthenticated && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMoreOpen(false);
-                      signOutAccount("/");
-                    }}
-                    className="w-full flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)] transition-colors border-t border-[var(--vf-border)] mt-1 pt-2"
-                  >
-                    <LogOut className="h-4 w-4 shrink-0" />
-                    <span>Sign out</span>
-                  </button>
-                )}
-              </div>
+                      <LogOut className="h-3.5 w-3.5 shrink-0" />
+                      <span>Sign out</span>
+                    </button>
+                  )}
+                </div>
+              </>
             )}
           </div>
         </div>
       </header>
 
-      {/* Mobile Bottom Dock Navigation */}
+      {/* Mobile Bottom Dock Navigation (preserves exact h-16 + safe-area height) */}
       <nav
         aria-label="Mobile Quick Dock"
         className="md:hidden fixed bottom-0 inset-x-0 z-30 vf-glass border-t border-[var(--vf-border)] pb-[env(safe-area-inset-bottom)]"
@@ -436,29 +505,38 @@ export default function Navbar() {
           {CORE_FIVE_NAV.map((item) => {
             const active = isActive(item.href);
             const Icon = item.icon;
+            const isMomentsTab = item.href === "/moments";
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] sm:text-[11px] transition-colors active:scale-95 ${
+                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] sm:text-[11px] transition-colors active:scale-95 ${
                   active
-                    ? item.href === "/moments"
+                    ? isMomentsTab
                       ? "text-[var(--vf-text)] font-semibold"
-                      : "text-[var(--vf-forest)] font-medium"
+                      : "text-[var(--vf-forest)] font-semibold"
                     : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
                 }`}
               >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-0.5 h-0.5 w-6 rounded-full ${
+                      isMomentsTab ? "bg-[var(--vf-gold)]" : "bg-[var(--vf-forest)]"
+                    }`}
+                  />
+                )}
                 <span
-                  className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors ${
+                  className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
                     active
-                      ? item.href === "/moments"
+                      ? isMomentsTab
                         ? "bg-[var(--vf-gold-soft)] ring-1 ring-[var(--vf-gold)]/45 text-[var(--vf-gold)]"
-                        : "bg-[var(--vf-forest-soft)]"
+                        : "bg-[var(--vf-forest-soft)] text-[var(--vf-forest)]"
                       : ""
                   }`}
                 >
-                  <Icon className="h-4 w-4" strokeWidth={active ? 2.1 : 1.75} />
+                  <Icon className="h-4 w-4" strokeWidth={active ? 2.15 : 1.75} />
                 </span>
                 <span className="truncate max-w-full">{item.label}</span>
               </Link>

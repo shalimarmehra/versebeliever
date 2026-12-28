@@ -1,27 +1,21 @@
 "use client";
 
-import Link from "next/link";
-import { HeartHandshake, Play, Sparkles } from "lucide-react";
+import { HeartHandshake, Sparkles } from "lucide-react";
 import {
   JOHNS_SEVEN_SIGNS,
   buildPrayBackToJesusTemplate,
 } from "@/data/jesusGloryData";
-import { StudyPassageFooter } from "@/components/study/StudyCardPrimitives";
+import { StudyEmptyState, StudyPassageFooter } from "@/components/study/StudyCardPrimitives";
+import { matchesStudyQuery } from "@/lib/bible/studySearch";
 import { usePrayers } from "@/hooks/usePrayers";
 import { useAppShell } from "@/components/shared/AppContext";
 
-function matches(query, fields) {
-  const q = String(query || "").trim().toLowerCase();
-  if (!q) return true;
-  return fields.join(" ").toLowerCase().includes(q);
-}
-
-export function JohnsSevenSignsPanel({ query, expandedMap, onToggle }) {
+export function JohnsSevenSignsPanel({ query, expandedMap, onToggle, onReset }) {
   const { addPrayer } = usePrayers();
   const { showToast } = useAppShell();
 
   const items = JOHNS_SEVEN_SIGNS.filter((item) =>
-    matches(query, [
+    matchesStudyQuery(query, [
       item.signTitle,
       item.signRefLabel,
       item.iAmTitle,
@@ -45,6 +39,10 @@ export function JohnsSevenSignsPanel({ query, expandedMap, onToggle }) {
     showToast(`Saved prayer from John's Sign #${item.signNumber}`);
   };
 
+  if (items.length === 0) {
+    return <StudyEmptyState query={query} label="signs" onReset={onReset} />;
+  }
+
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -52,13 +50,6 @@ export function JohnsSevenSignsPanel({ query, expandedMap, onToggle }) {
           Follow John&apos;s seven Gospel signs side-by-side with Jesus&apos;{" "}
           <strong>&ldquo;I AM&rdquo;</strong> self-revelations—seeing how every miracle points to who Christ is.
         </p>
-        <Link
-          href="/reels?channel=i-am"
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-3.5 py-1.5 text-xs font-medium hover:opacity-95"
-        >
-          <Play className="h-3.5 w-3.5" fill="currentColor" />
-          <span>Watch &ldquo;I AM&rdquo; Reels</span>
-        </Link>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

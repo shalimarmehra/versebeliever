@@ -8,8 +8,6 @@ import {
   Crown,
   HeartHandshake,
   Image as ImageIcon,
-  Play,
-  Trophy,
 } from "lucide-react";
 import {
   buildPrayBackToJesusTemplate,
@@ -19,7 +17,6 @@ import { getPassageFromDataset, loadPassage } from "@/lib/bible/bibleProvider";
 import { getTranslationMeta, resolveTranslationId } from "@/lib/bible/bibleTranslations";
 import { makeVerseKey } from "@/lib/bible/bibleReferences";
 import { useBookmarks } from "@/hooks/useBookmarks";
-import { useCompetitionPrep } from "@/hooks/useCompetitionPrep";
 import { usePrayers } from "@/hooks/usePrayers";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
@@ -30,7 +27,6 @@ export default function DailyJesusNameCard() {
   const hydrated = useIsHydrated();
   const { preferences } = useReadingPreferences();
   const { isBookmarked, toggleBookmark } = useBookmarks();
-  const { importVersesBatch } = useCompetitionPrep();
   const { addPrayer } = usePrayers();
   const { openVerseCardModal, showToast } = useAppShell();
   const [resolvedRemote, setResolvedRemote] = useState(null);
@@ -113,29 +109,10 @@ export default function DailyJesusNameCard() {
     showToast(`Saved prayer lifting up ${entry.name}`);
   };
 
-  const handleAddToComp = () => {
-    const res = importVersesBatch([
-      {
-        bookId: entry.bookId,
-        bookName: passage.book?.name || entry.bookId,
-        chapter: entry.chapter,
-        verse: entry.verse,
-        reference: passage.reference,
-        text: passage.text,
-      },
-    ]);
-    const added = res.addedNew + res.enabledExisting;
-    showToast(
-      added > 0
-        ? `Added ${passage.reference} to Competition Sheet`
-        : `${passage.reference} is already in Competition Sheet`
-    );
-  };
-
   return (
     <section
       aria-label="Name of Jesus Today"
-      className="relative overflow-hidden rounded-3xl vf-card border border-[var(--vf-gold)]/55 p-5 sm:p-7 shadow-[var(--vf-shadow-soft)]"
+      className="relative overflow-hidden rounded-3xl vf-card border border-[var(--vf-gold)]/55 p-4 sm:p-6 shadow-[var(--vf-shadow-soft)]"
     >
       <div
         aria-hidden="true"
@@ -195,45 +172,36 @@ export default function DailyJesusNameCard() {
 
         <div className="lg:col-span-4 flex flex-col gap-2">
           <Link
-            href={`/reels?channel=${entry.channelId || "all-glory"}`}
+            href={`/read?book=${entry.bookId}&chapter=${entry.chapter}&verse=${entry.verse}`}
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs sm:text-sm font-semibold hover:opacity-95 active:scale-[0.99] transition-all"
           >
-            <Play className="h-4 w-4" fill="currentColor" />
-            <span>Play Jesus Reels</span>
+            <BookOpen className="h-4 w-4" />
+            <span>Read Chapter in Context</span>
           </Link>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-1.5">
             <button
               type="button"
               onClick={handlePrayBack}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl border border-[var(--vf-gold)]/50 bg-[var(--vf-gold-soft)]/70 px-3 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+              className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full border border-[var(--vf-gold)]/50 bg-[var(--vf-gold-soft)]/70 px-2.5 py-1 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
             >
-              <HeartHandshake className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
-              <span>Pray Back</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleAddToComp}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
-            >
-              <Trophy className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
-              <span>+Comp</span>
+              <HeartHandshake className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0" />
+              <span>Pray</span>
             </button>
 
             <button
               type="button"
               onClick={() =>
                 openVerseCardModal(passage.verses, passage.reference, {
-                  defaultTemplateId: "bethlehem-night",
+                  defaultTemplateId: "evening-sanctuary",
                   defaultFormatId: "story",
                   defaultGreeting: `Glory to ${entry.name}`,
                 })
               }
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+              className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
             >
-              <ImageIcon className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
-              <span>9:16 Status</span>
+              <ImageIcon className="h-3.5 w-3.5 text-[var(--vf-sage)] shrink-0" />
+              <span>Card</span>
             </button>
 
             <button
@@ -247,27 +215,19 @@ export default function DailyJesusNameCard() {
                 );
                 showToast(nowSaved ? `Saved ${passage.reference}` : "Removed bookmark");
               }}
-              className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-2xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                 saved
                   ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
                   : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
               }`}
             >
               <Bookmark
-                className="h-3.5 w-3.5 text-[var(--vf-gold)]"
+                className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0"
                 fill={saved ? "currentColor" : "none"}
               />
               <span>{saved ? "Saved" : "Save"}</span>
             </button>
           </div>
-
-          <Link
-            href={`/read?book=${entry.bookId}&chapter=${entry.chapter}&verse=${entry.verse}`}
-            className="inline-flex items-center justify-center gap-1.5 py-1 text-xs font-medium text-[var(--vf-forest)] hover:underline"
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            <span>Read Chapter in Context</span>
-          </Link>
         </div>
       </div>
     </section>

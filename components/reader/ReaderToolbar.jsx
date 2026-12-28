@@ -2,15 +2,19 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import {
+  BookOpen,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Columns2,
   Eye,
+  Hash,
   Languages,
   Maximize2,
   Minimize2,
   Moon,
+  Search,
   SlidersHorizontal,
   Sun,
   Type,
@@ -40,12 +44,15 @@ export default function ReaderToolbar({
   onNextChapter,
   onJumpToVerse,
   isAudioOpen = false,
+  hideMobileBottomDock = false,
+  isActiveChapterCompleted = false,
+  onToggleActiveChapterCompleted,
   onToggleAudio,
   onOpenCompare,
 }) {
   const { preferences, updatePreference } = useReadingPreferences();
   const { theme, setTheme } = useTheme();
-  const { openBookSelector, showToast } = useAppShell();
+  const { openBookSelector, openSearch, showToast } = useAppShell();
 
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
   const [showJumpMenu, setShowJumpMenu] = useState(false);
@@ -53,6 +60,7 @@ export default function ReaderToolbar({
   const [jumpValue, setJumpValue] = useState("");
   const rightControlsRef = useRef(null);
   const jumpControlsRef = useRef(null);
+  const mobileDockRef = useRef(null);
   const mobileJumpRef = useRef(null);
   const mobileTxRef = useRef(null);
   const mobileSettingsRef = useRef(null);
@@ -70,11 +78,12 @@ export default function ReaderToolbar({
       const target = e.target;
       const inRight = rightControlsRef.current?.contains(target);
       const inJump = jumpControlsRef.current?.contains(target);
+      const inMobileDock = mobileDockRef.current?.contains(target);
       const inMobileSheet =
         mobileJumpRef.current?.contains(target) ||
         mobileTxRef.current?.contains(target) ||
         mobileSettingsRef.current?.contains(target);
-      if (!inRight && !inJump && !inMobileSheet) {
+      if (!inRight && !inJump && !inMobileDock && !inMobileSheet) {
         setShowSettingsMenu(false);
         setShowJumpMenu(false);
         setShowTranslationMenu(false);
@@ -208,8 +217,8 @@ export default function ReaderToolbar({
               <ChevronRight className="h-4 w-4" />
             </button>
 
-            {/* Clickable Verse Position (opens Jump-to-Verse) */}
-            <div className="relative shrink-0" ref={jumpControlsRef}>
+            {/* Clickable Verse Position (Desktop inline Jump-to-Verse) */}
+            <div className="hidden md:block relative shrink-0" ref={jumpControlsRef}>
               <button
                 type="button"
                 onClick={() => {
@@ -264,8 +273,24 @@ export default function ReaderToolbar({
             </div>
           </div>
 
-          {/* Right: Translation + Editorial Controls */}
-          <div className="flex items-center gap-0.5 sm:gap-1 relative shrink-0" ref={rightControlsRef}>
+          {/* Right: Translation + Search + Editorial Controls */}
+          <div className="flex items-center gap-1 relative shrink-0" ref={rightControlsRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setShowSettingsMenu(false);
+                setShowTranslationMenu(false);
+                setShowJumpMenu(false);
+                openSearch();
+              }}
+              aria-label="Search Scripture in English, Hindi, or Hinglish"
+              title="Search (Word, Hinglish, Ref)"
+              className="flex h-8 w-8 md:w-auto md:px-2.5 items-center justify-center gap-1 rounded-full text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)]/80 active:scale-95 transition-all"
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">Search</span>
+            </button>
+
             <button
               type="button"
               aria-pressed={showHindiChapters}
@@ -292,16 +317,14 @@ export default function ReaderToolbar({
                     : "हिन्दी + English active"
                   : "Show हिन्दी below each verse"
               }
-              className={`inline-flex h-8 items-center gap-1 rounded-full px-2 sm:px-2.5 text-[11px] font-medium active:scale-95 transition-all ${
+              className={`hidden md:inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium active:scale-95 transition-all ${
                 showHindiChapters
                   ? "bg-[var(--vf-gold-soft)] text-[var(--vf-text)] border border-[var(--vf-gold)]/55"
                   : "text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)]/80"
               }`}
             >
               <Languages className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0" />
-              <span className="hidden xs:inline sm:inline">
-                {isPrimaryHindi ? "EN" : "अ हिन्दी"}
-              </span>
+              <span>{isPrimaryHindi ? "EN" : "अ हिन्दी"}</span>
             </button>
 
             <div className="relative">
@@ -314,7 +337,7 @@ export default function ReaderToolbar({
                 }}
                 aria-label={`Select Bible translation (${activeTxMeta?.name || "WEB"})`}
                 aria-expanded={showTranslationMenu}
-                className={`inline-flex h-8 items-center gap-1 rounded-full px-2 sm:px-2.5 text-[11px] sm:text-xs font-semibold tracking-wide active:scale-95 transition-all ${
+                className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] sm:text-xs font-semibold tracking-wide active:scale-95 transition-all ${
                   showTranslationMenu
                     ? "bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
                     : "text-[var(--vf-forest)] bg-[var(--vf-surface)]/75 hover:bg-[var(--vf-gold-soft)]"
@@ -343,7 +366,7 @@ export default function ReaderToolbar({
               )}
             </div>
 
-            <div className="relative">
+            <div className="hidden md:block relative">
               <button
                 type="button"
                 onClick={() => {
@@ -353,7 +376,7 @@ export default function ReaderToolbar({
                 }}
                 aria-label="Reading typography and flow settings"
                 aria-expanded={showSettingsMenu}
-                className={`inline-flex h-8 items-center gap-1 rounded-full px-2 sm:px-2.5 text-xs font-medium active:scale-95 transition-all ${
+                className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium active:scale-95 transition-all ${
                   showSettingsMenu
                     ? "bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
                     : "text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)]/80"
@@ -371,6 +394,14 @@ export default function ReaderToolbar({
                     theme={theme}
                     setTheme={setTheme}
                     updatePreference={updatePreference}
+                    activeTxId={activeTxId}
+                    showToast={showToast}
+                    isChapterCompleted={isActiveChapterCompleted}
+                    onToggleChapterCompleted={onToggleActiveChapterCompleted}
+                    onOpenAllTranslations={() => {
+                      setShowSettingsMenu(false);
+                      setShowTranslationMenu(true);
+                    }}
                     onClose={() => setShowSettingsMenu(false)}
                     onToggleAudio={onToggleAudio}
                     onOpenCompare={onOpenCompare}
@@ -386,7 +417,7 @@ export default function ReaderToolbar({
                 aria-label={isAudioOpen ? "Close audio reader" : "Listen to chapter"}
                 aria-pressed={isAudioOpen}
                 title="Listen to chapter"
-                className={`flex h-8 w-8 items-center justify-center rounded-full active:scale-95 transition-all ${
+                className={`hidden md:flex h-8 w-8 items-center justify-center rounded-full active:scale-95 transition-all ${
                   isAudioOpen
                     ? "bg-[var(--vf-gold-soft)] text-[var(--vf-gold)]"
                     : "text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:bg-[var(--vf-surface)]/80"
@@ -424,7 +455,89 @@ export default function ReaderToolbar({
         )}
       </div>
 
-      {/* Mobile Jump-to-Verse Bottom Sheet */}
+      {/* One-Handed Mobile Reading Thumb Dock */}
+      {!hideMobileBottomDock && (
+        <div
+          ref={mobileDockRef}
+          className="md:hidden pointer-events-none fixed bottom-[calc(4.35rem+env(safe-area-inset-bottom))] inset-x-3 z-20 flex justify-center"
+        >
+          <div className="pointer-events-auto w-full max-w-md grid grid-cols-6 gap-0.5 rounded-2xl vf-glass border border-[var(--vf-border-strong)] p-1 shadow-[var(--vf-shadow-float)]">
+            <ReaderDockButton
+              icon={BookOpen}
+              label={`${activeBook?.shortName || "Book"} ${activeChapter}`}
+              onClick={() => {
+                setShowSettingsMenu(false);
+                setShowJumpMenu(false);
+                setShowTranslationMenu(false);
+                openBookSelector({
+                  bookId: activeBook?.id || "john",
+                  chapter: activeChapter || 1,
+                });
+              }}
+            />
+
+            <ReaderDockButton
+              icon={Hash}
+              label={`v.${activeVerse || 1}`}
+              active={showJumpMenu}
+              onClick={() => {
+                setShowSettingsMenu(false);
+                setShowTranslationMenu(false);
+                setShowJumpMenu((p) => !p);
+              }}
+            />
+
+            <ReaderDockButton
+              icon={Search}
+              label="Search"
+              onClick={() => {
+                setShowSettingsMenu(false);
+                setShowJumpMenu(false);
+                setShowTranslationMenu(false);
+                openSearch();
+              }}
+            />
+
+            <ReaderDockButton
+              icon={Languages}
+              label={isPrimaryHindi ? "English" : "हिन्दी"}
+              active={showHindiChapters}
+              onClick={() => {
+                const nextVal = !showHindiChapters;
+                updatePreference("showHindiInChapters", nextVal);
+                showToast(
+                  nextVal
+                    ? isPrimaryHindi
+                      ? "Showing English (WEB) below Hindi verses"
+                      : "Showing हिन्दी (IRV) below English verses"
+                    : "Bilingual chapter view turned off"
+                );
+              }}
+            />
+
+            <ReaderDockButton
+              icon={Volume2}
+              label={isAudioOpen ? "Audio" : "Listen"}
+              active={isAudioOpen}
+              onClick={() => onToggleAudio?.()}
+              disabled={!onToggleAudio}
+            />
+
+            <ReaderDockButton
+              icon={Type}
+              label="Style"
+              active={showSettingsMenu}
+              onClick={() => {
+                setShowJumpMenu(false);
+                setShowTranslationMenu(false);
+                setShowSettingsMenu((p) => !p);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Jump-to-Verse Bottom Sheet with 1-Tap Verse Number Grid */}
       {showJumpMenu && (
         <div
           role="dialog"
@@ -435,19 +548,24 @@ export default function ReaderToolbar({
             if (e.target === e.currentTarget) setShowJumpMenu(false);
           }}
         >
-          <form
+          <div
             ref={mobileJumpRef}
-            onSubmit={handleJumpSubmit}
-            className="w-full vf-animate-sheet rounded-t-3xl vf-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4"
+            className="w-full max-h-[82dvh] flex flex-col vf-animate-sheet rounded-t-3xl vf-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4"
           >
             <div className="mx-auto h-1 w-9 rounded-full bg-[var(--vf-border-strong)]" />
             <div className="flex items-center justify-between">
-              <label
-                htmlFor="vf-jump-verse-mobile"
-                className="font-serif-display text-xl font-medium text-[var(--vf-text)]"
-              >
-                Jump to Verse
-              </label>
+              <div>
+                <label
+                  htmlFor="vf-jump-verse-mobile"
+                  className="font-serif-display text-xl font-medium text-[var(--vf-text)]"
+                >
+                  Jump to Verse
+                </label>
+                <p className="text-xs text-[var(--vf-muted)] mt-0.5">
+                  {activeBook?.name} {activeChapter} · Tap any verse number (1–
+                  {verseCountInActiveChapter || "?"})
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowJumpMenu(false)}
@@ -457,30 +575,56 @@ export default function ReaderToolbar({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="text-xs text-[var(--vf-muted)]">
-              {activeBook?.name} {activeChapter} has {verseCountInActiveChapter || "?"} verses
-            </p>
-            <div className="flex items-center gap-2">
+
+            <form onSubmit={handleJumpSubmit} className="flex items-center gap-2">
               <input
                 id="vf-jump-verse-mobile"
                 type="number"
                 inputMode="numeric"
                 min={1}
                 max={verseCountInActiveChapter || 176}
-                autoFocus
                 value={jumpValue}
                 onChange={(e) => setJumpValue(e.target.value)}
-                placeholder="Enter verse #"
-                className="flex-1 rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)] px-4 py-3 text-base text-[var(--vf-text)] focus:outline-none focus:border-[var(--vf-gold)]"
+                placeholder="Or type verse # (e.g. 16)"
+                className="flex-1 rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)] px-4 py-2.5 text-base text-[var(--vf-text)] focus:outline-none focus:border-[var(--vf-gold)]"
               />
               <button
                 type="submit"
-                className="min-h-[48px] rounded-2xl bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-6 text-sm font-medium hover:opacity-95 active:scale-95 transition-all"
+                className="min-h-[44px] rounded-2xl bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-5 text-sm font-medium hover:opacity-95 active:scale-95 transition-all"
               >
                 Go
               </button>
-            </div>
-          </form>
+            </form>
+
+            {Number(verseCountInActiveChapter) > 0 && (
+              <div className="grid grid-cols-6 gap-2 overflow-y-auto max-h-[38dvh] pr-0.5">
+                {Array.from(
+                  { length: Number(verseCountInActiveChapter) },
+                  (_, idx) => idx + 1
+                ).map((vNum) => {
+                  const isCurrent = Number(activeVerse || 1) === vNum;
+                  return (
+                    <button
+                      key={vNum}
+                      type="button"
+                      onClick={() => {
+                        onJumpToVerse?.(vNum);
+                        setShowJumpMenu(false);
+                        setJumpValue("");
+                      }}
+                      className={`min-h-[42px] rounded-xl border text-sm font-medium tabular-nums transition-all active:scale-95 ${
+                        isCurrent
+                          ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent shadow-xs"
+                          : "border-[var(--vf-border)] bg-[var(--vf-bg)]/60 text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                      }`}
+                    >
+                      {vNum}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -538,6 +682,14 @@ export default function ReaderToolbar({
               theme={theme}
               setTheme={setTheme}
               updatePreference={updatePreference}
+              activeTxId={activeTxId}
+              showToast={showToast}
+              isChapterCompleted={isActiveChapterCompleted}
+              onToggleChapterCompleted={onToggleActiveChapterCompleted}
+              onOpenAllTranslations={() => {
+                setShowSettingsMenu(false);
+                setShowTranslationMenu(true);
+              }}
               onClose={() => setShowSettingsMenu(false)}
               onToggleAudio={onToggleAudio}
               onOpenCompare={onOpenCompare}
@@ -549,21 +701,54 @@ export default function ReaderToolbar({
   );
 }
 
+function ReaderDockButton({ icon: Icon, label, active = false, disabled = false, onClick }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={active || undefined}
+      className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition-all active:scale-95 disabled:opacity-35 ${
+        active
+          ? "bg-[var(--vf-gold-soft)] text-[var(--vf-text)] font-semibold"
+          : "text-[var(--vf-text-soft)] hover:text-[var(--vf-text)]"
+      }`}
+    >
+      <Icon className={`h-4 w-4 ${active ? "text-[var(--vf-gold)]" : ""}`} />
+      <span className="truncate max-w-full leading-none">{label}</span>
+    </button>
+  );
+}
+
 function AppearanceControls({
   preferences,
   theme,
   setTheme,
   updatePreference,
+  activeTxId,
+  showToast,
+  isChapterCompleted = false,
+  onToggleChapterCompleted,
+  onOpenAllTranslations,
   onClose,
   onToggleAudio,
   onOpenCompare,
 }) {
+  const fontSizes = [16, 18, 20, 22, 24];
+  const stepFontSize = (delta) => {
+    const idx = fontSizes.indexOf(preferences.fontSize);
+    const currIdx = idx === -1 ? 2 : idx;
+    const nextIdx = Math.min(fontSizes.length - 1, Math.max(0, currIdx + delta));
+    updatePreference("fontSize", fontSizes[nextIdx]);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--vf-muted)]">
           <SlidersHorizontal className="h-3.5 w-3.5" />
-          Typography & Flow
+          Reading Studio &amp; Style
         </span>
         <button
           type="button"
@@ -572,6 +757,48 @@ function AppearanceControls({
         >
           Done
         </button>
+      </div>
+
+      {/* Quick Translation Chips */}
+      <div>
+        <div className="flex items-center justify-between text-xs text-[var(--vf-muted)] mb-1.5">
+          <span>Bible Version</span>
+          {onOpenAllTranslations && (
+            <button
+              type="button"
+              onClick={onOpenAllTranslations}
+              className="text-[11px] font-medium text-[var(--vf-forest)] hover:underline"
+            >
+              All Versions →
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-4 gap-1.5">
+          {VERIFIED_TRANSLATIONS.slice(0, 4).map((tx) => {
+            const active = tx.id === activeTxId;
+            return (
+              <button
+                key={tx.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  updatePreference("translation", tx.id);
+                  if (tx.id !== DEFAULT_TRANSLATION_ID && preferences.dataSourceMode === "local") {
+                    updatePreference("dataSourceMode", "auto");
+                  }
+                  showToast?.(`Switched to ${tx.name} (${tx.abbreviation})`);
+                }}
+                className={`min-h-[36px] rounded-xl border text-xs font-medium transition-colors ${
+                  active
+                    ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
+                    : "border-[var(--vf-border)] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                }`}
+              >
+                {tx.abbreviation}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Theme */}
@@ -604,14 +831,33 @@ function AppearanceControls({
         </div>
       </div>
 
-      {/* Font Size */}
+      {/* Font Size with A- / A+ */}
       <div>
         <div className="flex items-center justify-between text-xs text-[var(--vf-muted)] mb-1.5">
-          <span>Font Size</span>
-          <span className="font-medium text-[var(--vf-text)]">{preferences.fontSize}px</span>
+          <span>Font Size ({preferences.fontSize}px)</span>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => stepFontSize(-1)}
+              disabled={preferences.fontSize <= 16}
+              aria-label="Decrease font size"
+              className="rounded-lg border border-[var(--vf-border)] px-2 py-0.5 text-[11px] font-semibold text-[var(--vf-text)] disabled:opacity-35"
+            >
+              A-
+            </button>
+            <button
+              type="button"
+              onClick={() => stepFontSize(1)}
+              disabled={preferences.fontSize >= 24}
+              aria-label="Increase font size"
+              className="rounded-lg border border-[var(--vf-border)] px-2 py-0.5 text-[11px] font-semibold text-[var(--vf-text)] disabled:opacity-35"
+            >
+              A+
+            </button>
+          </div>
         </div>
         <div className="grid grid-cols-5 gap-1.5">
-          {[16, 18, 20, 22, 24].map((size) => (
+          {fontSizes.map((size) => (
             <button
               key={size}
               type="button"
@@ -769,8 +1015,22 @@ function AppearanceControls({
           onChange={(val) => updatePreference("showChapterHeadings", val)}
         />
 
-        {(onToggleAudio || onOpenCompare) && (
+        {(onToggleAudio || onOpenCompare || onToggleChapterCompleted) && (
           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--vf-border)]">
+            {onToggleChapterCompleted && (
+              <button
+                type="button"
+                onClick={onToggleChapterCompleted}
+                className={`col-span-2 inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors ${
+                  isChapterCompleted
+                    ? "border-[var(--vf-sage)] bg-[var(--vf-sage-soft)] text-[var(--vf-text)]"
+                    : "border-[var(--vf-border)] bg-[var(--vf-bg)]/65 text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                }`}
+              >
+                <Check className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
+                <span>{isChapterCompleted ? "Chapter Marked Completed" : "Mark Chapter Complete"}</span>
+              </button>
+            )}
             {onToggleAudio && (
               <button
                 type="button"

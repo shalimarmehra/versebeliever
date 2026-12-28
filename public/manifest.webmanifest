@@ -1,7 +1,7 @@
 {
   "name": "VerseBeliever — Serene Scripture Reading",
   "short_name": "VerseBeliever",
-  "description": "Peaceful bilingual Bible reader (English & Hindi), continuous chapters, Scripture Moments, competition prep, and offline study tools.",
+  "description": "Peaceful bilingual Bible reader (English & Hindi), continuous chapters, Scripture Moments, and offline study tools.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8f6f0",
@@ -22,11 +22,6 @@
   ],
   "shortcuts": [
     {
-      "name": "Jesus Reels",
-      "short_name": "Jesus Reels",
-      "url": "/reels"
-    },
-    {
       "name": "Bible Chapters",
       "short_name": "Chapters",
       "url": "/read"
@@ -35,11 +30,6 @@
       "name": "Scripture Moments",
       "short_name": "Moments",
       "url": "/moments"
-    },
-    {
-      "name": "Verse Competition",
-      "short_name": "Competition",
-      "url": "/competition"
     },
     {
       "name": "Saved & Liked",

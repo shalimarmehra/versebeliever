@@ -1,28 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { Play } from "lucide-react";
 import {
   BIBLICAL_COVENANTS,
   HEBREWS_HALL_OF_FAITH,
   MESSIANIC_PROPHECIES,
   SEVEN_LETTERS_REVELATION,
 } from "@/data/bibleCovenantsAndProphecy";
-import { CharacterChipsRow, StudyPassageFooter } from "@/components/study/StudyCardPrimitives";
+import { CharacterChipsRow, StudyEmptyState, StudyPassageFooter } from "@/components/study/StudyCardPrimitives";
+import { matchesStudyQuery } from "@/lib/bible/studySearch";
 
-function matches(query, fields) {
-  const q = String(query || "").trim().toLowerCase();
-  if (!q) return true;
-  return fields.join(" ").toLowerCase().includes(q);
-}
-
-export function CovenantsAndFaithPanel({ query, expandedMap, onToggle }) {
+export function CovenantsAndFaithPanel({ query, expandedMap, onToggle, onReset }) {
   const covenants = BIBLICAL_COVENANTS.filter((c) =>
-    matches(query, [c.name, c.mediator, c.sign, c.keyPromise, c.christFulfillment])
+    matchesStudyQuery(query, [c.name, c.mediator, c.sign, c.keyPromise, c.christFulfillment])
   );
   const hall = HEBREWS_HALL_OF_FAITH.filter((h) =>
-    matches(query, [h.witness, h.hebrewsRef, h.otRef, h.faithAct])
+    matchesStudyQuery(query, [h.witness, h.hebrewsRef, h.otRef, h.faithAct])
   );
+
+  if (covenants.length === 0 && hall.length === 0) {
+    return <StudyEmptyState query={query} label="covenants or faith witnesses" onReset={onReset} />;
+  }
 
   return (
     <div className="space-y-10">
@@ -133,10 +131,14 @@ export function CovenantsAndFaithPanel({ query, expandedMap, onToggle }) {
   );
 }
 
-export function PropheciesPanel({ query, expandedMap, onToggle }) {
+export function PropheciesPanel({ query, expandedMap, onToggle, onReset }) {
   const items = MESSIANIC_PROPHECIES.filter((p) =>
-    matches(query, [p.title, p.otRefLabel, p.ntRefLabel, p.theme, p.summary])
+    matchesStudyQuery(query, [p.title, p.otRefLabel, p.ntRefLabel, p.theme, p.summary])
   );
+
+  if (items.length === 0) {
+    return <StudyEmptyState query={query} label="prophecies" onReset={onReset} />;
+  }
 
   return (
     <section className="space-y-4">
@@ -144,13 +146,6 @@ export function PropheciesPanel({ query, expandedMap, onToggle }) {
         <p className="text-xs sm:text-sm text-[var(--vf-muted)]">
           Compare Old Testament prophecies spoken centuries earlier side-by-side with their New Testament fulfillments.
         </p>
-        <Link
-          href="/reels?channel=prophecy"
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-3.5 py-1.5 text-xs font-medium hover:opacity-95"
-        >
-          <Play className="h-3.5 w-3.5" fill="currentColor" />
-          <span>Watch Prophecy Reels</span>
-        </Link>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {items.map((p) => (
@@ -187,10 +182,14 @@ export function PropheciesPanel({ query, expandedMap, onToggle }) {
   );
 }
 
-export function SevenChurchesPanel({ query, expandedMap, onToggle }) {
+export function SevenChurchesPanel({ query, expandedMap, onToggle, onReset }) {
   const items = SEVEN_LETTERS_REVELATION.filter((s) =>
-    matches(query, [s.city, s.title, s.christSelfTitle, s.commendation, s.correction, s.promise])
+    matchesStudyQuery(query, [s.city, s.title, s.christSelfTitle, s.commendation, s.correction, s.promise])
   );
+
+  if (items.length === 0) {
+    return <StudyEmptyState query={query} label="churches" onReset={onReset} />;
+  }
 
   return (
     <section className="space-y-4">

@@ -96,48 +96,12 @@ const TEMPLATES = [
     border: "rgba(255, 255, 255, 0.16)",
     defaultOrnament: "none",
   },
-  {
-    id: "candlelight-gold",
-    name: "Candlelight Gold",
-    seasonal: "Christmas",
-    bgStart: "#FBF4E7",
-    bgEnd: "#ECD9B8",
-    text: "#2A2018",
-    accent: "#9E7132",
-    muted: "#6F5B45",
-    border: "rgba(158, 113, 50, 0.25)",
-    defaultOrnament: "hairline",
-  },
-  {
-    id: "bethlehem-night",
-    name: "Bethlehem Night",
-    seasonal: "Christmas",
-    bgStart: "#101725",
-    bgEnd: "#1B293C",
-    text: "#F5F2EA",
-    accent: "#D7BE82",
-    muted: "#A6B3C2",
-    border: "rgba(215, 190, 130, 0.28)",
-    defaultOrnament: "quote",
-  },
-  {
-    id: "winter-evergreen",
-    name: "Winter Evergreen",
-    seasonal: "Christmas",
-    bgStart: "#172A21",
-    bgEnd: "#233C30",
-    text: "#F6F2E8",
-    accent: "#CEB783",
-    muted: "#B4C4BA",
-    border: "rgba(206, 183, 131, 0.28)",
-    defaultOrnament: "botanical",
-  },
 ];
 
 const FORMATS = [
   { id: "portrait", label: "Instagram (4:5)", width: 1080, height: 1350, aspectClass: "aspect-[4/5]" },
   { id: "square", label: "Square (1:1)", width: 1080, height: 1080, aspectClass: "aspect-square" },
-  { id: "story", label: "Reels / Status (9:16)", width: 1080, height: 1920, aspectClass: "aspect-[9/16]" },
+  { id: "story", label: "Status / Story (9:16)", width: 1080, height: 1920, aspectClass: "aspect-[9/16]" },
   { id: "pinterest", label: "Story / Pin (2:3)", width: 1080, height: 1620, aspectClass: "aspect-[2/3]" },
   { id: "wallpaper", label: "Phone Wallpaper (9:16)", width: 1080, height: 1920, aspectClass: "aspect-[9/16]" },
 ];
@@ -170,8 +134,6 @@ const GREETING_PRESETS = [
   "Jesus Is Lord · Phil 2:11",
   "The Name Above Every Name",
   "यीशु मसीह प्रभु है (Jesus Is Lord)",
-  "Peace & Joy This Christmas",
-  "Immanuel — God With Us",
 ];
 
 async function renderVerseCardToBlob({
@@ -271,30 +233,11 @@ async function renderVerseCardToBlob({
     ctx.fillText(cleanGreeting.toUpperCase(), xPos, Math.max(125, startY - 118));
   }
 
-  // Optional quote mark / ornament above verse
+  // Optional quote mark above verse
   if (showOrnament) {
     ctx.fillStyle = template.accent;
-    if (template.seasonal) {
-      // Minimal 4-point Bethlehem star ornament above quote
-      const sx = xPos;
-      const sy = startY - 68;
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(sx, sy - 18);
-      ctx.lineTo(sx + 5, sy - 5);
-      ctx.lineTo(sx + 18, sy);
-      ctx.lineTo(sx + 5, sy + 5);
-      ctx.lineTo(sx, sy + 18);
-      ctx.lineTo(sx - 5, sy + 5);
-      ctx.lineTo(sx - 18, sy);
-      ctx.lineTo(sx - 5, sy - 5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    } else {
-      ctx.font = `500 54px Georgia, serif`;
-      ctx.fillText("“", xPos, startY - 64);
-    }
+    ctx.font = `500 54px Georgia, serif`;
+    ctx.fillText("“", xPos, startY - 64);
   }
 
   // Scripture text
@@ -403,9 +346,7 @@ export default function VerseCardModal({
   const [showOrnament, setShowOrnament] = useState(true);
   const [includeBilingual, setIncludeBilingual] = useState(true);
   const [greeting, setGreeting] = useState(
-    () =>
-      defaultGreeting ||
-      (defaultTemplateId === "candlelight-gold" ? "Peace & Joy This Christmas" : "")
+    () => defaultGreeting || ""
   );
   const [exporting, setExporting] = useState(false);
   const dialogRef = useRef(null);
@@ -619,7 +560,7 @@ export default function VerseCardModal({
                     className="font-serif-display text-3xl leading-none mb-2"
                     style={{ color: template.accent }}
                   >
-                    {template.seasonal ? "✦" : "“"}
+                    “
                   </span>
                 )}
                 <p
@@ -704,12 +645,6 @@ export default function VerseCardModal({
                         }}
                       />
                       <span className="truncate">{tpl.name}</span>
-                      {tpl.seasonal && (
-                        <Sparkles
-                          className="h-3 w-3 shrink-0 ml-auto text-[var(--vf-gold)]"
-                          aria-label={tpl.seasonal}
-                        />
-                      )}
                     </button>
                   );
                 })}
@@ -880,14 +815,14 @@ export default function VerseCardModal({
               </div>
             </div>
 
-            {/* Optional Greeting / Seasonal Blessing */}
+            {/* Optional Header Caption */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label
                   htmlFor="vf-card-greeting"
                   className="text-xs font-medium uppercase tracking-wider text-[var(--vf-muted)]"
                 >
-                  Seasonal Greeting (Optional)
+                  Header Caption (Optional)
                 </label>
                 {greeting && (
                   <button
@@ -905,7 +840,7 @@ export default function VerseCardModal({
                 maxLength={48}
                 value={greeting}
                 onChange={(e) => setGreeting(e.target.value)}
-                placeholder="e.g., Peace & Joy This Christmas"
+                placeholder="e.g., To Jesus Be All Glory"
                 className="w-full min-h-[40px] rounded-xl border border-[var(--vf-border)] bg-[var(--vf-bg)] px-3 py-1.5 text-base sm:text-xs text-[var(--vf-text)] placeholder:text-[var(--vf-muted)] focus:outline-none focus:border-[var(--vf-gold)]"
               />
               <div className="flex flex-wrap gap-1.5">

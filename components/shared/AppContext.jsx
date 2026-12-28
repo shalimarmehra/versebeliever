@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { SessionProvider } from "next-auth/react";
 import { Check, WifiOff, X } from "lucide-react";
 import AccountSyncBridge from "@/components/shared/AccountSyncBridge";
+import ScrollToTopButton from "@/components/shared/ScrollToTopButton";
 import { useTheme } from "@/hooks/useTheme";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
@@ -42,8 +43,7 @@ export function MainShell({ children }) {
   const pathname = usePathname();
   const isMoments =
     pathname === "/moments" ||
-    pathname?.startsWith("/moments/") ||
-    pathname === "/reels";
+    pathname?.startsWith("/moments/");
   return (
     <main className={isMoments ? "" : "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12"}>
       {children}
@@ -58,6 +58,7 @@ export function AppProviders({ children }) {
   const pathname = usePathname();
 
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchInitialQuery, setSearchInitialQuery] = useState("");
   const [selectorOpen, setSelectorOpen] = useState(false);
   const [selectorTarget, setSelectorTarget] = useState(null);
   const [noteTarget, setNoteTarget] = useState(null); // { verse, existingNote }
@@ -219,13 +220,18 @@ export function AppProviders({ children }) {
     };
   }, [preferences.reminderEnabled, preferences.reminderLabel, preferences.reminderTime, showToast]);
 
-  const openSearch = useCallback(() => {
-    captureFocusOrigin();
-    setSearchOpen(true);
-  }, [captureFocusOrigin]);
+  const openSearch = useCallback(
+    (initialQuery = "") => {
+      captureFocusOrigin();
+      setSearchInitialQuery(typeof initialQuery === "string" ? initialQuery : "");
+      setSearchOpen(true);
+    },
+    [captureFocusOrigin]
+  );
 
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
+    setSearchInitialQuery("");
     restoreFocusOrigin();
   }, [restoreFocusOrigin]);
 
@@ -334,7 +340,9 @@ export function AppProviders({ children }) {
         </div>
       )}
 
-      {searchOpen && <SearchOverlay onClose={closeSearch} />}
+      {searchOpen && (
+        <SearchOverlay initialQuery={searchInitialQuery} onClose={closeSearch} />
+      )}
       {selectorOpen && (
         <BookChapterSelector
           initialBookId={selectorTarget?.bookId}
@@ -380,6 +388,11 @@ export function AppProviders({ children }) {
           </button>
         </div>
       )}
+
+      <ScrollToTopButton
+        hidden={Boolean(searchOpen || selectorOpen || noteTarget || cardTarget)}
+        isDistractionFree={isDistractionFree}
+      />
         </AppContext.Provider>
       </AccountSyncBridge>
     </SessionProvider>

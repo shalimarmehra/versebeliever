@@ -26,6 +26,7 @@ import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
 import { copyToClipboard } from "@/lib/utils/share";
+import { HindiCompanionBlock } from "@/components/shared/HindiCompanionBlock";
 
 function specKey(txId, spec) {
   return `${txId}:${spec.bookId}:${spec.chapter}:${spec.verse}:${spec.endVerse || spec.verse}`;
@@ -366,9 +367,19 @@ export default function CharacterProfileModal({ characterId, onSelectCharacter, 
                     </div>
 
                     {passage?.text ? (
-                      <blockquote className="font-scripture-newsreader text-[15px] leading-relaxed text-[var(--vf-text)]">
-                        &ldquo;{passage.text}&rdquo;
-                      </blockquote>
+                      <>
+                        <blockquote className="font-scripture-newsreader text-[15px] leading-relaxed text-[var(--vf-text)]">
+                          &ldquo;{passage.text}&rdquo;
+                        </blockquote>
+                        <HindiCompanionBlock
+                          bookId={spec.bookId}
+                          chapter={spec.chapter}
+                          verse={spec.verse}
+                          endVerse={spec.endVerse}
+                          primaryTranslationId={activeTxId}
+                          compact
+                        />
+                      </>
                     ) : (
                       <p className="text-xs italic text-[var(--vf-muted)]">
                         Loading Scripture text ({reference})...

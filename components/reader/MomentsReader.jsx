@@ -20,20 +20,27 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
+  MoreHorizontal,
   NotebookPen,
   Pause,
   Play,
+  Search,
   Share2,
   Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Type,
   Volume2,
   VolumeX,
   Wind,
+  X,
 } from "lucide-react";
 import {
   MOMENTS_FILTERS,
+  filterVersesBySearchQuery,
   generateShuffledMomentsBatch,
+  getMomentsFilterLabel,
+  isValidMomentsFilterId,
 } from "@/lib/bible/momentsFeed";
 import {
   getPassageFromDataset,
@@ -59,6 +66,8 @@ import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
 import { copyToClipboard, shareContent } from "@/lib/utils/share";
 import MomentsAppearanceBody from "@/components/reader/MomentsAppearanceBody";
+import MomentsFilterSheet from "@/components/reader/MomentsFilterSheet";
+import MomentsMoreSheet from "@/components/reader/MomentsMoreSheet";
 
 const VerseDetailsModal = dynamic(
   () => import("@/components/verses/VerseDetailsModal"),
@@ -76,11 +85,46 @@ const AMBIENT_GLOWS = [
   "radial-gradient(circle at 24% 24%, var(--vf-gold-soft), transparent 56%)",
 ];
 
-const VALID_MOMENTS_FILTER_IDS = new Set([
-  ...MOMENTS_FILTERS.map((f) => f.id),
-  "saved",
-  "liked",
-]);
+function resolveSlideBilingualMeta(
+  slide,
+  { showHindi, isPrimaryHindi, companionTxId, companionVerses }
+) {
+  if (!slide) {
+    return {
+      companionEntry: null,
+      hindiBook: { name: "", shortName: "" },
+      hindiRef: "",
+      bilingualText: "",
+    };
+  }
+  const companionKey = `${companionTxId}:${slide.bookId}:${slide.chapter}:${slide.verse}`;
+  const syncCompanion = showHindi
+    ? getPassageFromDataset(
+        { bookId: slide.bookId, chapter: slide.chapter, verse: slide.verse },
+        companionTxId,
+        { skipCustom: true }
+      )
+    : null;
+  const companionEntry = showHindi
+    ? companionVerses[companionKey] ||
+      (syncCompanion?.verses?.[0]?.text
+        ? {
+            status: "ok",
+            text: syncCompanion.verses[0].text,
+            wordsOfJesus: Boolean(syncCompanion.verses[0].wordsOfJesus),
+          }
+        : null)
+    : null;
+  const hindiBook = getHindiBookName(slide.bookId);
+  const hindiRef = formatHindiVerseReference(slide.bookId, slide.chapter, slide.verse);
+  const bilingualText = companionEntry?.text
+    ? `"${slide.text}" — ${slide.reference} (${slide.translation})\n\n"${companionEntry.text}" — ${
+        isPrimaryHindi ? `${slide.reference} (WEB)` : `${hindiRef} (IRV)`
+      }`
+    : `"${slide.text}" — ${slide.reference} (${slide.translation})`;
+
+  return { companionEntry, hindiBook, hindiRef, bilingualText };
+}
 
 export default function MomentsReader() {
   return (
@@ -103,7 +147,7 @@ function MomentsReaderInner() {
   const searchParams = useSearchParams();
   const rawUrlFilter = searchParams.get("filter");
   const activeUrlFilter =
-    rawUrlFilter && VALID_MOMENTS_FILTER_IDS.has(rawUrlFilter)
+    rawUrlFilter && isValidMomentsFilterId(rawUrlFilter)
       ? rawUrlFilter
       : null;
   const [filterOverride, setFilterOverride] = useState({
@@ -120,10 +164,13 @@ function MomentsReaderInner() {
     },
     [activeUrlFilter]
   );
+  const [searchQuery, setSearchQuery] = useState("");
   const [slides, setSlides] = useState([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [showAppearance, setShowAppearance] = useState(false);
   const [showHighlightPalette, setShowHighlightPalette] = useState(false);
+  const [showFilterSheet, setShowFilterSheet] = useState(false);
+  const [showMoreSheet, setShowMoreSheet] = useState(false);
   const [detailsVerse, setDetailsVerse] = useState(null);
   const [compareVerse, setCompareVerse] = useState(null);
 
@@ -159,17 +206,19 @@ function MomentsReaderInner() {
 
   const buildSavedSlides = useCallback(() => {
     const nonce = Date.now().toString(36);
-    return bookmarks.map((bm, i) => ({
+    const filtered = filterVersesBySearchQuery(bookmarks, searchQuery);
+    return filtered.map((bm, i) => ({
       ...bm,
       key: bm.key || `${bm.translationId || activeTxId}:${bm.bookId}:${bm.chapter}:${bm.verse}`,
       categoryLabel: "Saved Verse",
       slideId: `moment:saved:${bm.id || bm.bookId}:${nonce}:${i}`,
     }));
-  }, [activeTxId, bookmarks]);
+  }, [activeTxId, bookmarks, searchQuery]);
 
   const buildLikedSlides = useCallback(() => {
     const nonce = Date.now().toString(36);
-    return likedMoments.map((item, i) => ({
+    const filtered = filterVersesBySearchQuery(likedMoments, searchQuery);
+    return filtered.map((item, i) => ({
       ...item,
       key:
         item.key ||
@@ -177,7 +226,7 @@ function MomentsReaderInner() {
       categoryLabel: "Liked Moment",
       slideId: `moment:liked:${item.canonicalId || item.id || i}:${nonce}:${i}`,
     }));
-  }, [activeTxId, likedMoments]);
+  }, [activeTxId, likedMoments, searchQuery]);
 
   useEffect(() => {
     buildSavedSlidesRef.current = buildSavedSlides;
@@ -269,7 +318,7 @@ function MomentsReaderInner() {
   );
 
   useEffect(() => {
-    if (!showAppearance && !showHighlightPalette) return;
+    if (!showAppearance && !showHighlightPalette && !showFilterSheet && !showMoreSheet) return;
     const handleOutside = (e) => {
       const target = e.target;
       const inDesktopPopover = appearanceRef.current?.contains(target);
@@ -280,10 +329,12 @@ function MomentsReaderInner() {
     };
     const handleEsc = (e) => {
       if (e.key === "Escape") {
-        if (showAppearance || showHighlightPalette) {
+        if (showAppearance || showHighlightPalette || showFilterSheet || showMoreSheet) {
           e.stopImmediatePropagation();
           setShowAppearance(false);
           setShowHighlightPalette(false);
+          setShowFilterSheet(false);
+          setShowMoreSheet(false);
         } else if (isFocus) {
           updatePreference("distractionFree", false);
         }
@@ -297,7 +348,14 @@ function MomentsReaderInner() {
       document.removeEventListener("touchstart", handleOutside);
       window.removeEventListener("keydown", handleEsc, { capture: true });
     };
-  }, [isFocus, showAppearance, showHighlightPalette, updatePreference]);
+  }, [
+    isFocus,
+    showAppearance,
+    showFilterSheet,
+    showHighlightPalette,
+    showMoreSheet,
+    updatePreference,
+  ]);
 
   useEffect(() => {
     hydratedSlidesRef.current.clear();
@@ -307,7 +365,7 @@ function MomentsReaderInner() {
           ? (buildSavedSlidesRef.current ? buildSavedSlidesRef.current() : [])
           : filterId === "liked"
           ? (buildLikedSlidesRef.current ? buildLikedSlidesRef.current() : [])
-          : generateShuffledMomentsBatch(filterId, 24, null, activeTxId);
+          : generateShuffledMomentsBatch(filterId, 24, null, activeTxId, searchQuery);
       setSlides(initialBatch);
       setActiveIndex(0);
       if (feedRef.current) {
@@ -315,7 +373,22 @@ function MomentsReaderInner() {
       }
     }, 0);
     return () => clearTimeout(timer);
-  }, [activeTxId, filterId, hydrated]);
+  }, [activeTxId, filterId, hydrated, searchQuery]);
+
+  const handleApplyFilterSelection = useCallback(
+    ({ filterId: nextFilterId, searchQuery: nextQuery = "" }) => {
+      setShowHighlightPalette(false);
+      setFilterId(nextFilterId);
+      setSearchQuery(nextQuery);
+      const label = getMomentsFilterLabel(nextFilterId);
+      if (nextQuery.trim()) {
+        showToast(`Filtered "${nextQuery.trim()}" in ${label}`);
+      } else {
+        showToast(`Moments: ${label}`);
+      }
+    },
+    [setFilterId, showToast]
+  );
 
   const handleReshuffle = useCallback(() => {
     hydratedSlidesRef.current.clear();
@@ -325,7 +398,7 @@ function MomentsReaderInner() {
         ? [...buildSavedSlides()].sort(() => Math.random() - 0.5)
         : filterId === "liked"
         ? [...buildLikedSlides()].sort(() => Math.random() - 0.5)
-        : generateShuffledMomentsBatch(filterId, 24, null, activeTxId);
+        : generateShuffledMomentsBatch(filterId, 24, null, activeTxId, searchQuery);
     setSlides(fresh);
     setActiveIndex(0);
     setShowHighlightPalette(false);
@@ -339,19 +412,25 @@ function MomentsReaderInner() {
         ? "Shuffled your Liked Moments"
         : "Shuffled fresh Scripture Moments"
     );
-  }, [activeTxId, buildLikedSlides, buildSavedSlides, filterId, showToast]);
+  }, [activeTxId, buildLikedSlides, buildSavedSlides, filterId, searchQuery, showToast]);
 
   const appendMoreShuffled = useCallback(() => {
     if (filterId === "saved" || filterId === "liked") return;
     setSlides((prev) => {
       if (prev.length === 0) return prev;
       const lastKey = prev[prev.length - 1]?.key;
-      const nextBatch = generateShuffledMomentsBatch(filterId, 24, lastKey, activeTxId);
+      const nextBatch = generateShuffledMomentsBatch(
+        filterId,
+        24,
+        lastKey,
+        activeTxId,
+        searchQuery
+      );
       if (nextBatch.length === 0) return prev;
       const combined = [...prev, ...nextBatch];
       return combined.length > 220 ? combined.slice(combined.length - 180) : combined;
     });
-  }, [activeTxId, filterId]);
+  }, [activeTxId, filterId, searchQuery]);
 
   const handleFeedScroll = useCallback(() => {
     const container = feedRef.current;
@@ -660,7 +739,15 @@ function MomentsReaderInner() {
     : "h-[calc(100dvh-7.5rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-4rem)]";
 
   const visibleFilterList = useMemo(() => {
-    if (!hydrated) return MOMENTS_FILTERS;
+    const base =
+      filterId.startsWith("book:")
+        ? [
+            MOMENTS_FILTERS[0],
+            { id: filterId, label: getMomentsFilterLabel(filterId) },
+            ...MOMENTS_FILTERS.slice(1),
+          ]
+        : MOMENTS_FILTERS;
+    if (!hydrated) return base;
     const personal = [];
     if (likedMoments.length > 0 || filterId === "liked") {
       personal.push({ id: "liked", label: `♥ Liked (${likedMoments.length})` });
@@ -668,12 +755,33 @@ function MomentsReaderInner() {
     if (bookmarks.length > 0 || filterId === "saved") {
       personal.push({ id: "saved", label: `Saved (${bookmarks.length})` });
     }
-    if (personal.length === 0) return MOMENTS_FILTERS;
-    return [MOMENTS_FILTERS[0], ...personal, ...MOMENTS_FILTERS.slice(1)];
+    if (personal.length === 0) return base;
+    return [base[0], ...personal, ...base.slice(1)];
   }, [bookmarks.length, filterId, hydrated, likedMoments.length]);
 
   const progressPct =
     slides.length > 0 ? Math.round(((activeIndex + 1) / slides.length) * 100) : 0;
+
+  const activeFilterLabel = getMomentsFilterLabel(filterId);
+  const hasActiveFilterOrSearch = filterId !== "featured" || Boolean(searchQuery.trim());
+
+  const activeSlideLiked = activeSlide ? isLiked(activeSlide) : false;
+  const activeSlideBookmarked = activeSlide ? isBookmarked(activeSlide.key) : false;
+  const activeSlideHighlight = activeSlide ? getHighlight(activeSlide.key) : null;
+  const activeSlideNotes = activeSlide ? getNotesForVerse(activeSlide.key) : [];
+  const activeSlideCrossRefs = activeSlide
+    ? getCrossReferencesForVerse(activeSlide.bookId, activeSlide.chapter, activeSlide.verse)
+    : [];
+  const activeSlideMeta = useMemo(
+    () =>
+      resolveSlideBilingualMeta(activeSlide, {
+        showHindi,
+        isPrimaryHindi,
+        companionTxId,
+        companionVerses,
+      }),
+    [activeSlide, companionTxId, companionVerses, isPrimaryHindi, showHindi]
+  );
 
   return (
     <div className={`relative w-full ${viewportHeightClass} overflow-hidden bg-[var(--vf-bg)]`}>
@@ -693,10 +801,124 @@ function MomentsReaderInner() {
       {/* Floating Top Bar Inside Moments */}
       {(!isFocus || focusHudVisible) && (
         <div className="pointer-events-none absolute top-2.5 sm:top-4 inset-x-0 z-20 vf-animate-fade">
-          <div className="vf-container flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-            {/* Row 1: Shuffle + Filters (hidden in Focus) */}
-            <div className="flex items-center justify-between gap-2 md:flex-1 md:min-w-0">
-              <div className="pointer-events-auto flex items-center gap-1.5 min-w-0 md:overflow-x-auto vf-no-scrollbar">
+          <div className="vf-container flex flex-col gap-1.5">
+            {/* Mobile Single-Row Ergonomic Top Bar */}
+            <div className="flex md:hidden items-center justify-between gap-1.5">
+              <div className="pointer-events-auto flex items-center gap-1.5 min-w-0 flex-1">
+                {!isFocus ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowFilterSheet(true)}
+                    aria-label="Open Moments filters and search"
+                    className={`min-w-0 max-w-full inline-flex h-9 items-center gap-1.5 rounded-full vf-glass px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
+                      hasActiveFilterOrSearch
+                        ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                        : "text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                    }`}
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-[var(--vf-gold)]" />
+                    <span className="truncate">
+                      {searchQuery.trim() ? `“${searchQuery.trim()}”` : activeFilterLabel}
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--vf-muted)]" />
+                  </button>
+                ) : (
+                  <span className="inline-flex h-9 items-center rounded-full vf-glass px-3 text-xs font-medium text-[var(--vf-muted)] tabular-nums">
+                    {slides.length > 0 ? `${activeIndex + 1} / ${slides.length}` : "Focus"}
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleReshuffle}
+                  aria-label="Shuffle new verses"
+                  title="Shuffle new verses"
+                  className="shrink-0 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] shadow-[var(--vf-shadow-soft)] active:scale-95 transition-transform"
+                >
+                  <Shuffle className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="pointer-events-auto flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={showHindi}
+                  onClick={() => {
+                    const nextVal = !showHindi;
+                    updatePreference("showHindiInMoments", nextVal);
+                    showToast(
+                      nextVal ? "Hindi below English enabled" : "English-only Moments active"
+                    );
+                  }}
+                  aria-label={
+                    showHindi ? "Hide Hindi verse below English" : "Show Hindi verse below English"
+                  }
+                  className={`inline-flex h-9 items-center gap-1 rounded-full vf-glass px-2.5 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
+                    showHindi
+                      ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                      : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                  }`}
+                >
+                  <Languages className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0" />
+                  <span>हिन्दी</span>
+                </button>
+
+                {speechSupported && (
+                  <button
+                    type="button"
+                    aria-pressed={isSpeaking}
+                    onClick={() => setIsSpeaking((p) => !p)}
+                    aria-label={isSpeaking ? "Stop spoken verse" : "Listen to moment"}
+                    className={`flex h-9 w-9 items-center justify-center rounded-full vf-glass shadow-[var(--vf-shadow-soft)] transition-colors ${
+                      isSpeaking
+                        ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                        : "text-[var(--vf-text)]"
+                    }`}
+                  >
+                    {isSpeaking ? (
+                      <VolumeX className="h-3.5 w-3.5 text-[var(--vf-crimson)]" />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+                    )}
+                  </button>
+                )}
+
+                {isFocus && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAppearance((p) => !p)}
+                    aria-label="Typography and focus controls"
+                    className="flex h-9 w-9 items-center justify-center rounded-full vf-glass text-xs font-medium text-[var(--vf-text)] shadow-[var(--vf-shadow-soft)]"
+                  >
+                    <Type className="h-3.5 w-3.5" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={toggleFocusMode}
+                  aria-label={isFocus ? "Exit Focus mode" : "Enter Sanctuary Focus mode"}
+                  className={`inline-flex h-9 items-center justify-center gap-1 rounded-full vf-glass shadow-[var(--vf-shadow-soft)] ${
+                    isFocus
+                      ? "px-2.5 text-xs font-medium border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                      : "w-9 text-[var(--vf-text)]"
+                  }`}
+                >
+                  {isFocus ? (
+                    <>
+                      <Minimize2 className="h-3.5 w-3.5" />
+                      <span>Exit</span>
+                    </>
+                  ) : (
+                    <Maximize2 className="h-3.5 w-3.5" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Desktop Top Bar */}
+            <div className="hidden md:flex items-center justify-between gap-2">
+              <div className="pointer-events-auto flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto vf-no-scrollbar">
                 <button
                   type="button"
                   onClick={handleReshuffle}
@@ -708,36 +930,56 @@ function MomentsReaderInner() {
                 </button>
 
                 {!isFocus && (
-                  <div className="hidden md:flex items-center gap-1 rounded-full vf-glass p-0.5 shadow-[var(--vf-shadow-soft)]">
-                    {visibleFilterList.map((f) => {
-                      const active = f.id === filterId;
-                      return (
-                        <button
-                          key={f.id}
-                          type="button"
-                          onClick={() => setFilterId(f.id)}
-                          className={`shrink-0 rounded-full px-3 py-1 text-xs transition-colors ${
-                            active
-                              ? "bg-[var(--vf-gold-soft)] text-[var(--vf-text)] font-medium"
-                              : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-                          }`}
-                        >
-                          {f.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setShowFilterSheet(true)}
+                      aria-label="Open Moments Filters and Keyword Search"
+                      title="Browse Topics, Books & Search"
+                      className={`shrink-0 inline-flex h-9 items-center gap-1.5 rounded-full vf-glass px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
+                        searchQuery.trim()
+                          ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
+                          : "text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                      }`}
+                    >
+                      <Search className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+                      <span>Browse &amp; Search</span>
+                    </button>
+
+                    <div className="flex items-center gap-1 rounded-full vf-glass p-0.5 shadow-[var(--vf-shadow-soft)]">
+                      {visibleFilterList.map((f) => {
+                        const active = f.id === filterId && !searchQuery.trim();
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery("");
+                              setFilterId(f.id);
+                            }}
+                            className={`shrink-0 rounded-full px-3 py-1 text-xs transition-colors ${
+                              active
+                                ? "bg-[var(--vf-gold-soft)] text-[var(--vf-text)] font-medium"
+                                : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                            }`}
+                          >
+                            {f.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
                 )}
 
                 {isFocus && slides.length > 0 && (
-                  <span className="inline-flex items-center rounded-full vf-glass px-2.5 sm:px-3 py-1 text-[11px] font-medium text-[var(--vf-muted)] tabular-nums">
+                  <span className="inline-flex items-center rounded-full vf-glass px-3 py-1 text-[11px] font-medium text-[var(--vf-muted)] tabular-nums">
                     {activeIndex + 1} / {slides.length}
                   </span>
                 )}
               </div>
 
-              {/* Right Controls: Bilingual Hindi, Listen, Auto-Flow, Breath, Aa, Pure Focus */}
-              <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0 relative">
+              {/* Desktop Right Controls: Bilingual Hindi, Listen, Auto-Flow, Breath, Aa, Pure Focus */}
+              <div className="pointer-events-auto flex items-center gap-1.5 shrink-0 relative">
                 <button
                   type="button"
                   aria-pressed={showHindi}
@@ -754,7 +996,7 @@ function MomentsReaderInner() {
                     showHindi ? "Hide Hindi verse below English" : "Show Hindi verse below English"
                   }
                   title={showHindi ? "Hindi + English active" : "Show Hindi below English"}
-                  className={`inline-flex h-9 items-center gap-1 rounded-full vf-glass px-2.5 sm:px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
+                  className={`inline-flex h-9 items-center gap-1 rounded-full vf-glass px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
                     showHindi
                       ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
                       : "text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
@@ -771,7 +1013,7 @@ function MomentsReaderInner() {
                     onClick={() => setIsSpeaking((p) => !p)}
                     aria-label={isSpeaking ? "Stop spoken verse" : "Listen to moment"}
                     title={isSpeaking ? "Stop Audio (A)" : "Listen (A)"}
-                    className={`inline-flex h-9 items-center gap-1 rounded-full vf-glass px-2.5 sm:px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
+                    className={`inline-flex h-9 items-center gap-1 rounded-full vf-glass px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
                       isSpeaking
                         ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
                         : "text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
@@ -782,7 +1024,7 @@ function MomentsReaderInner() {
                     ) : (
                       <Volume2 className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
                     )}
-                    <span className="hidden sm:inline">{isSpeaking ? "Stop" : "Listen"}</span>
+                    <span>{isSpeaking ? "Stop" : "Listen"}</span>
                   </button>
                 )}
 
@@ -796,7 +1038,7 @@ function MomentsReaderInner() {
                   }
                   aria-label="Auto-Advance Meditation Flow"
                   title="Cycle Auto-Advance Flow (Off / 15s / 8s)"
-                  className={`hidden sm:inline-flex h-9 items-center gap-1 rounded-full vf-glass px-2.5 sm:px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
+                  className={`inline-flex h-9 items-center gap-1 rounded-full vf-glass px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] transition-colors ${
                     autoAdvanceMs > 0
                       ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
                       : "text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
@@ -821,7 +1063,7 @@ function MomentsReaderInner() {
                   onClick={() => setBreathGuide((p) => !p)}
                   aria-label="Toggle stillness breath halo"
                   title="Stillness Breath Halo"
-                  className={`hidden sm:flex h-9 w-9 items-center justify-center rounded-full vf-glass shadow-[var(--vf-shadow-soft)] transition-colors ${
+                  className={`flex h-9 w-9 items-center justify-center rounded-full vf-glass shadow-[var(--vf-shadow-soft)] transition-colors ${
                     breathGuide
                       ? "border-[var(--vf-sage)] bg-[var(--vf-sage-soft)] text-[var(--vf-forest)]"
                       : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
@@ -835,20 +1077,14 @@ function MomentsReaderInner() {
                     type="button"
                     onClick={() => setShowAppearance((p) => !p)}
                     aria-label="Typography and focus controls"
-                    className="relative flex h-9 w-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-full vf-glass text-xs font-medium text-[var(--vf-text)] shadow-[var(--vf-shadow-soft)] hover:border-[var(--vf-gold)]"
+                    className="relative flex h-9 px-3 items-center justify-center gap-1.5 rounded-full vf-glass text-xs font-medium text-[var(--vf-text)] shadow-[var(--vf-shadow-soft)] hover:border-[var(--vf-gold)]"
                   >
                     <Type className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Aa</span>
-                    {(autoAdvanceMs > 0 || breathGuide) && (
-                      <span
-                        aria-hidden="true"
-                        className="sm:hidden absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[var(--vf-gold)]"
-                      />
-                    )}
+                    <span>Aa</span>
                   </button>
 
                   {showAppearance && (
-                    <div className="hidden md:block vf-animate-pop absolute right-0 mt-2 w-72 rounded-3xl vf-card p-4 shadow-[var(--vf-shadow-float)] z-30">
+                    <div className="vf-animate-pop absolute right-0 mt-2 w-72 rounded-3xl vf-card p-4 shadow-[var(--vf-shadow-float)] z-30">
                       <MomentsAppearanceBody
                         preferences={preferences}
                         theme={theme}
@@ -869,7 +1105,7 @@ function MomentsReaderInner() {
                   onClick={toggleFocusMode}
                   aria-label={isFocus ? "Exit Focus mode" : "Enter Sanctuary Focus mode"}
                   title={isFocus ? "Exit Focus (F / Esc)" : "Sanctuary Focus Mode (F)"}
-                  className={`inline-flex h-9 items-center gap-1 rounded-full vf-glass px-2.5 sm:px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] hover:border-[var(--vf-gold)] ${
+                  className={`inline-flex h-9 items-center gap-1 rounded-full vf-glass px-3 text-xs font-medium shadow-[var(--vf-shadow-soft)] hover:border-[var(--vf-gold)] ${
                     isFocus ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]" : "text-[var(--vf-text)]"
                   }`}
                 >
@@ -881,33 +1117,32 @@ function MomentsReaderInner() {
                   ) : (
                     <>
                       <Maximize2 className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Focus</span>
+                      <span>Focus</span>
                     </>
                   )}
                 </button>
               </div>
             </div>
 
-            {/* Row 2 on Mobile: Scrollable Topic Chips */}
-            {!isFocus && (
-              <div className="pointer-events-auto flex md:hidden items-center gap-1.5 overflow-x-auto vf-no-scrollbar pb-0.5">
-                {visibleFilterList.map((f) => {
-                  const active = f.id === filterId;
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setFilterId(f.id)}
-                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs transition-colors vf-glass ${
-                        active
-                          ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)] font-medium"
-                          : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  );
-                })}
+            {/* Active Keyword Search Banner */}
+            {!isFocus && searchQuery.trim() && (
+              <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-full vf-glass border border-[var(--vf-gold)]/45 px-3 py-1 text-xs shadow-xs md:self-start">
+                <span className="inline-flex items-center gap-1.5 min-w-0 text-[var(--vf-text)]">
+                  <Search className="h-3 w-3 shrink-0 text-[var(--vf-gold)]" />
+                  <span className="truncate">
+                    Search: <strong className="font-medium">&ldquo;{searchQuery.trim()}&rdquo;</strong> in{" "}
+                    {activeFilterLabel} ({slides.length})
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear active search"
+                  className="shrink-0 inline-flex items-center gap-0.5 rounded-full bg-[var(--vf-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                >
+                  <X className="h-3 w-3" />
+                  <span>Clear</span>
+                </button>
               </div>
             )}
           </div>
@@ -917,13 +1152,13 @@ function MomentsReaderInner() {
       {/* Focus Bottom Interactive HUD (1-handed mobile + desktop quick access when HUD visible) */}
       {isFocus && focusHudVisible && activeSlide && (
         <div className="pointer-events-none absolute bottom-[max(1rem,env(safe-area-inset-bottom))] inset-x-0 z-20 flex justify-center px-3 vf-animate-fade">
-          <div className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 rounded-full vf-glass px-2 sm:px-3 py-1.5 shadow-[var(--vf-shadow-float)] border border-[var(--vf-border-strong)] max-w-[calc(100vw-1.5rem)]">
+          <div className="pointer-events-auto inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-full vf-glass px-2 sm:px-3 py-1.5 shadow-[var(--vf-shadow-float)] border border-[var(--vf-border-strong)] max-w-[calc(100vw-1.5rem)] overflow-x-auto vf-no-scrollbar">
             <button
               type="button"
               onClick={() => stepToIndex(activeIndex - 1)}
               disabled={activeIndex === 0}
               aria-label="Previous moment"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)] disabled:opacity-30"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)] disabled:opacity-30"
             >
               <ChevronUp className="h-4 w-4" />
             </button>
@@ -938,9 +1173,9 @@ function MomentsReaderInner() {
                 );
               }}
               aria-label="Like moment"
-              aria-pressed={isLiked(activeSlide)}
-              className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${
-                isLiked(activeSlide)
+              aria-pressed={activeSlideLiked}
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${
+                activeSlideLiked
                   ? "bg-[var(--vf-crimson-soft)] text-[var(--vf-crimson)]"
                   : "text-[var(--vf-text-soft)] hover:text-[var(--vf-text)]"
               }`}
@@ -954,17 +1189,17 @@ function MomentsReaderInner() {
                 className={`h-3.5 w-3.5 ${
                   heartBurst?.slideId === activeSlide.slideId ? "vf-animate-heart-pop" : ""
                 }`}
-                fill={isLiked(activeSlide) ? "currentColor" : "none"}
+                fill={activeSlideLiked ? "currentColor" : "none"}
               />
               <span className="hidden sm:inline">
-                {isLiked(activeSlide) ? "Liked" : "Like"}
+                {activeSlideLiked ? "Liked" : "Like"}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => {
-                if (isBookmarked(activeSlide.key)) {
+                if (activeSlideBookmarked) {
                   removeBookmark(activeSlide.key);
                   showToast("Bookmark removed");
                 } else {
@@ -973,18 +1208,18 @@ function MomentsReaderInner() {
                 }
               }}
               aria-label="Save moment bookmark"
-              className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${
-                isBookmarked(activeSlide.key)
+              className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${
+                activeSlideBookmarked
                   ? "bg-[var(--vf-gold-soft)] text-[var(--vf-gold)]"
                   : "text-[var(--vf-text-soft)] hover:text-[var(--vf-text)]"
               }`}
             >
               <Bookmark
                 className="h-3.5 w-3.5"
-                fill={isBookmarked(activeSlide.key) ? "currentColor" : "none"}
+                fill={activeSlideBookmarked ? "currentColor" : "none"}
               />
               <span className="hidden sm:inline">
-                {isBookmarked(activeSlide.key) ? "Saved" : "Save"}
+                {activeSlideBookmarked ? "Saved" : "Save"}
               </span>
             </button>
 
@@ -992,7 +1227,7 @@ function MomentsReaderInner() {
               type="button"
               onClick={() => setCompareVerse(activeSlide)}
               aria-label="Compare translation"
-              className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)]"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)]"
             >
               <Columns2 className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Compare</span>
@@ -1000,45 +1235,9 @@ function MomentsReaderInner() {
 
             <button
               type="button"
-              onClick={() => {
-                const res = toggleLike(activeSlide);
-                if (res.liked) triggerHeartBurst(activeSlide.slideId);
-                showToast(
-                  res.liked ? `Liked ${activeSlide.reference}` : "Removed from Liked Moments"
-                );
-              }}
-              aria-label="Like moment"
-              aria-pressed={isLiked(activeSlide)}
-              className={`inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium transition-colors ${
-                isLiked(activeSlide)
-                  ? "bg-[var(--vf-crimson-soft)] text-[var(--vf-crimson)]"
-                  : "text-[var(--vf-text-soft)] hover:text-[var(--vf-text)]"
-              }`}
-            >
-              <Heart
-                key={
-                  heartBurst?.slideId === activeSlide.slideId
-                    ? `focus-heart-${heartBurst.nonce}`
-                    : "focus-heart"
-                }
-                className={`h-3.5 w-3.5 ${
-                  heartBurst?.slideId === activeSlide.slideId ? "vf-animate-heart-pop" : ""
-                }`}
-                fill={isLiked(activeSlide) ? "currentColor" : "none"}
-              />
-              <span className="hidden sm:inline">
-                {isLiked(activeSlide) ? "Liked" : "Like"}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const slideNotes = getNotesForVerse(activeSlide.key);
-                openNoteModal(activeSlide, slideNotes[0] || null);
-              }}
+              onClick={() => openNoteModal(activeSlide, activeSlideNotes[0] || null)}
               aria-label="Edit or write note on this verse"
-              className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)]"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-[var(--vf-text-soft)] hover:text-[var(--vf-text)]"
             >
               <NotebookPen className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Note</span>
@@ -1048,7 +1247,7 @@ function MomentsReaderInner() {
               type="button"
               onClick={() => stepToIndex(activeIndex + 1)}
               aria-label="Next moment"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
             >
               <ChevronDown className="h-4 w-4" />
             </button>
@@ -1071,7 +1270,37 @@ function MomentsReaderInner() {
 
       {/* Feed Content */}
       {slides.length === 0 ? (
-        filterId === "liked" || filterId === "saved" ? (
+        searchQuery.trim() ? (
+          <div className="h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--vf-surface)] text-[var(--vf-gold)]">
+              <Search className="h-5 w-5" />
+            </div>
+            <p className="text-sm font-medium text-[var(--vf-text)]">
+              No verses matched &ldquo;{searchQuery.trim()}&rdquo;
+            </p>
+            <p className="max-w-xs text-xs text-[var(--vf-muted)]">
+              Current filter is {activeFilterLabel}. Try searching across all verses or clear the search query.
+            </p>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              {filterId !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setFilterId("all")}
+                  className="rounded-full bg-[var(--vf-forest)] px-4 py-2 text-xs font-medium text-[var(--vf-accent-text)] hover:opacity-95 transition-opacity"
+                >
+                  Search All Verses
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--vf-text)]"
+              >
+                Clear Search
+              </button>
+            </div>
+          </div>
+        ) : filterId === "liked" || filterId === "saved" ? (
           <div className="h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--vf-surface)] text-[var(--vf-muted)]">
               {filterId === "liked" ? (
@@ -1131,43 +1360,16 @@ function MomentsReaderInner() {
               ? Math.max(17, preferences.fontSize + 1)
               : Math.min(34, preferences.fontSize + (isFocus ? 8 : 6));
             const hindiSize = Math.max(15, Math.round(computedSize * 0.9));
-            const companionKey = `${companionTxId}:${slide.bookId}:${slide.chapter}:${slide.verse}`;
-            const syncCompanion = showHindi
-              ? getPassageFromDataset(
-                  { bookId: slide.bookId, chapter: slide.chapter, verse: slide.verse },
-                  companionTxId,
-                  { skipCustom: true }
-                )
-              : null;
-            const companionEntry = showHindi
-              ? companionVerses[companionKey] ||
-                (syncCompanion?.verses?.[0]?.text
-                  ? {
-                      status: "ok",
-                      text: syncCompanion.verses[0].text,
-                      wordsOfJesus: Boolean(syncCompanion.verses[0].wordsOfJesus),
-                    }
-                  : null)
-              : null;
-            const hindiBook = getHindiBookName(slide.bookId);
-            const hindiRef = formatHindiVerseReference(
-              slide.bookId,
-              slide.chapter,
-              slide.verse
-            );
-            const bilingualText = companionEntry?.text
-              ? `"${slide.text}" — ${slide.reference} (${slide.translation})\n\n"${companionEntry.text}" — ${
-                  isPrimaryHindi
-                    ? `${slide.reference} (WEB)`
-                    : `${hindiRef} (IRV)`
-                }`
-              : `"${slide.text}" — ${slide.reference} (${slide.translation})`;
+            const { companionEntry, hindiBook, hindiRef, bilingualText } =
+              resolveSlideBilingualMeta(slide, {
+                showHindi,
+                isPrimaryHindi,
+                companionTxId,
+                companionVerses,
+              });
             const glowIdx = ((slide.bookOrder || 1) + slide.chapter + slide.verse) % AMBIENT_GLOWS.length;
-            const isAdventSlide = slide.categoryLabel === "Advent & Christmas";
             const isJesusWords = showRedLetter && Boolean(slide.wordsOfJesus);
-            const baseGlow = isAdventSlide
-              ? "radial-gradient(circle at 50% 18%, var(--vf-gold-soft), transparent 56%), radial-gradient(circle at 80% 78%, var(--vf-crimson-soft), transparent 58%)"
-              : AMBIENT_GLOWS[glowIdx];
+            const baseGlow = AMBIENT_GLOWS[glowIdx];
             const slideBackground = liked
               ? `radial-gradient(circle at 50% 42%, var(--vf-crimson-soft), transparent 52%), ${baseGlow}`
               : baseGlow;
@@ -1178,7 +1380,11 @@ function MomentsReaderInner() {
                 aria-label={slide.reference}
                 onClick={(e) => handleSlideTap(slide, e)}
                 className={`relative h-full w-full snap-start snap-always shrink-0 flex items-center justify-center overflow-hidden touch-manipulation ${
-                  isFocus ? "pt-16 pb-20 sm:py-16" : "pt-28 pb-8 sm:pt-24 sm:pb-12 md:py-16"
+                  isFocus
+                    ? "pt-16 pb-20 sm:py-16"
+                    : searchQuery.trim()
+                    ? "pt-24 pb-24 md:py-16"
+                    : "pt-16 pb-24 md:py-16"
                 }`}
                 style={{
                   backgroundImage: slideBackground,
@@ -1202,26 +1408,24 @@ function MomentsReaderInner() {
                 <div className="relative z-10 vf-container flex justify-center">
                   <div
                     className={`w-full max-w-2xl flex flex-col items-start md:items-center md:text-center ${
-                      isFocus ? "" : "pr-14 sm:pr-16 md:pr-20 lg:pr-0"
+                      isFocus ? "" : "md:pr-20 lg:pr-0"
                     }`}
                   >
                     {/* Topic Pill (hidden in Pure Focus) */}
                     {!isFocus && (
-                      <div className="mb-4 flex items-center md:justify-center gap-2">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--vf-text)] ${
-                            isAdventSlide
-                              ? "bg-[var(--vf-crimson-soft)] border border-[var(--vf-gold)]/45"
-                              : "bg-[var(--vf-gold-soft)]"
-                          }`}
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="mb-3 sm:mb-4 flex flex-wrap items-center md:justify-center gap-2"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setShowFilterSheet(true)}
+                          title="Switch topic or filter"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-gold-soft)] px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--vf-text)] active:scale-95 transition-transform"
                         >
-                          <Sparkles
-                            className={`h-3 w-3 text-[var(--vf-gold)] ${
-                              isAdventSlide ? "vf-star-twinkle" : ""
-                            }`}
-                          />
-                          {slide.categoryLabel || "Scripture"}
-                        </span>
+                          <Sparkles className="h-3 w-3 text-[var(--vf-gold)]" />
+                          <span>{slide.categoryLabel || "Scripture"}</span>
+                        </button>
 
                         <span className="text-[11px] font-medium text-[var(--vf-muted)] tabular-nums">
                           {idx + 1} / {slides.length}
@@ -1230,7 +1434,10 @@ function MomentsReaderInner() {
                         {liked && (
                           <button
                             type="button"
-                            onClick={() => setFilterId("liked")}
+                            onClick={() => {
+                              setSearchQuery("");
+                              setFilterId("liked");
+                            }}
                             title="View all Liked Moments"
                             className="inline-flex items-center gap-1 rounded-full bg-[var(--vf-crimson-soft)] border border-[var(--vf-crimson)]/35 px-2.5 py-0.5 text-[11px] font-medium text-[var(--vf-crimson)] hover:border-[var(--vf-crimson)] active:scale-95 transition-all"
                           >
@@ -1246,9 +1453,11 @@ function MomentsReaderInner() {
                       className={`w-full overflow-y-auto vf-no-scrollbar rounded-3xl px-1 sm:px-3 py-1 transition-colors touch-manipulation ${
                         showHindi
                           ? isFocus
-                            ? "max-h-[58dvh] sm:max-h-[64dvh]"
-                            : "max-h-[48dvh] sm:max-h-[54dvh] md:max-h-[58dvh]"
-                          : "max-h-[54vh]"
+                            ? "max-h-[56dvh] sm:max-h-[64dvh]"
+                            : "max-h-[43dvh] sm:max-h-[48dvh] md:max-h-[58dvh]"
+                          : isFocus
+                          ? "max-h-[58dvh]"
+                          : "max-h-[50dvh] md:max-h-[54vh]"
                       } ${highlight ? `hl-${highlight.color} px-4 py-3.5 sm:px-6 sm:py-5` : ""}`}
                     >
                       <blockquote
@@ -1419,11 +1628,11 @@ function MomentsReaderInner() {
                   </div>
                 </div>
 
-                {/* Right-Side Vertical Moments Action Rail (aligned with 90% container right edge) */}
+                {/* Desktop Right-Side Vertical Moments Action Rail (hidden on mobile; replaced by bottom thumb dock) */}
                 {!isFocus && (
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="absolute right-[5%] bottom-3 sm:bottom-8 z-10 flex flex-col items-center gap-1 sm:gap-2 max-h-[calc(100%-7.5rem)] overflow-y-auto vf-no-scrollbar py-1"
+                    className="hidden md:flex absolute right-[5%] bottom-8 z-10 flex-col items-center gap-2 max-h-[calc(100%-7.5rem)] overflow-y-auto vf-no-scrollbar py-1"
                   >
                     <button
                       type="button"
@@ -1579,6 +1788,194 @@ function MomentsReaderInner() {
         </div>
       )}
 
+      {/* Mobile Floating Highlight Picker + One-Handed Thumb Action Dock */}
+      {!isFocus && activeSlide && (
+        <>
+          {showHighlightPalette && (
+            <div className="md:hidden absolute bottom-[4.85rem] inset-x-4 z-30 flex justify-center vf-animate-pop">
+              <div className="inline-flex items-center gap-2 rounded-full vf-glass border border-[var(--vf-border-strong)] px-3.5 py-2 shadow-[var(--vf-shadow-float)]">
+                <span className="text-[11px] font-medium text-[var(--vf-muted)] mr-0.5">
+                  Tint
+                </span>
+                {HIGHLIGHT_COLORS.map((color) => (
+                  <button
+                    key={color.id}
+                    type="button"
+                    aria-label={`Highlight ${color.label}`}
+                    onClick={() => {
+                      setHighlight(activeSlide, color.id);
+                      setShowHighlightPalette(false);
+                      showToast(`Highlighted in ${color.label}`);
+                    }}
+                    className={`h-7 w-7 rounded-full border transition-transform active:scale-95 ${
+                      activeSlideHighlight?.color === color.id
+                        ? "border-[var(--vf-text)] scale-110 ring-2 ring-[var(--vf-gold)]/50"
+                        : "border-black/15"
+                    }`}
+                    style={{ backgroundColor: color.swatch }}
+                  />
+                ))}
+                {activeSlideHighlight && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeHighlight(activeSlide.key);
+                      setShowHighlightPalette(false);
+                      showToast("Highlight cleared");
+                    }}
+                    className="ml-0.5 rounded-full bg-[var(--vf-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--vf-text)]"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowHighlightPalette(false)}
+                  aria-label="Close highlight colors"
+                  className="flex h-6 w-6 items-center justify-center rounded-full text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="md:hidden pointer-events-none absolute bottom-2.5 inset-x-3 z-20 flex justify-center">
+            <div className="pointer-events-auto w-full max-w-md grid grid-cols-6 gap-0.5 rounded-2xl vf-glass border border-[var(--vf-border-strong)] p-1 shadow-[var(--vf-shadow-float)]">
+              <MobileDockButton
+                icon={SlidersHorizontal}
+                label="Filters"
+                active={hasActiveFilterOrSearch}
+                onClick={() => {
+                  setShowHighlightPalette(false);
+                  setShowFilterSheet(true);
+                }}
+              />
+
+              <MobileDockButton
+                icon={Heart}
+                label={activeSlideLiked ? "Liked" : "Like"}
+                active={activeSlideLiked}
+                activeTone="crimson"
+                fillIcon={activeSlideLiked}
+                popNonce={
+                  heartBurst?.slideId === activeSlide.slideId ? heartBurst.nonce : 0
+                }
+                onClick={() => {
+                  const res = toggleLike(activeSlide);
+                  if (res.liked) triggerHeartBurst(activeSlide.slideId);
+                  showToast(
+                    res.liked
+                      ? `Liked ${activeSlide.reference}`
+                      : "Removed from Liked Moments"
+                  );
+                }}
+              />
+
+              <MobileDockButton
+                icon={Bookmark}
+                label={activeSlideBookmarked ? "Saved" : "Save"}
+                active={activeSlideBookmarked}
+                fillIcon={activeSlideBookmarked}
+                onClick={() => {
+                  if (activeSlideBookmarked) {
+                    removeBookmark(activeSlide.key);
+                    showToast("Bookmark removed");
+                  } else {
+                    addBookmark(activeSlide, { collectionId: "favorites" });
+                    showToast(`Saved ${activeSlide.reference}`);
+                  }
+                }}
+              />
+
+              <MobileDockButton
+                icon={Highlighter}
+                label="Highlight"
+                active={Boolean(activeSlideHighlight) || showHighlightPalette}
+                onClick={() => setShowHighlightPalette((p) => !p)}
+              />
+
+              <MobileDockButton
+                icon={Type}
+                label="Style"
+                active={showAppearance}
+                badgeDot={autoAdvanceMs > 0 || breathGuide}
+                onClick={() => {
+                  setShowHighlightPalette(false);
+                  setShowAppearance(true);
+                }}
+              />
+
+              <MobileDockButton
+                icon={MoreHorizontal}
+                label="More"
+                active={showMoreSheet}
+                badgeDot={activeSlideNotes.length > 0 || activeSlideCrossRefs.length > 0}
+                onClick={() => {
+                  setShowHighlightPalette(false);
+                  setShowMoreSheet(true);
+                }}
+              />
+            </div>
+          </div>
+        </>
+      )}
+
+      {showFilterSheet && (
+        <MomentsFilterSheet
+          filterId={filterId}
+          searchQuery={searchQuery}
+          activeTxId={activeTxId}
+          likedCount={likedMoments.length}
+          savedCount={bookmarks.length}
+          onApplySelection={handleApplyFilterSelection}
+          onClose={() => setShowFilterSheet(false)}
+        />
+      )}
+
+      {showMoreSheet && activeSlide && (
+        <MomentsMoreSheet
+          slide={activeSlide}
+          hindiRef={activeSlideMeta.hindiRef}
+          hindiBookName={activeSlideMeta.hindiBook.name}
+          showHindi={showHindi}
+          hasCompanionText={Boolean(activeSlideMeta.companionEntry?.text)}
+          notesCount={activeSlideNotes.length}
+          crossRefsCount={activeSlideCrossRefs.length}
+          activeIndex={activeIndex}
+          slidesLength={slides.length}
+          autoAdvanceMs={autoAdvanceMs}
+          breathGuide={breathGuide}
+          onPrev={() => stepToIndex(activeIndex - 1)}
+          onNext={() => stepToIndex(activeIndex + 1)}
+          onShuffle={handleReshuffle}
+          onOpenNote={() => openNoteModal(activeSlide, activeSlideNotes[0] || null)}
+          onOpenCompare={() => setCompareVerse(activeSlide)}
+          onOpenCard={() => openVerseCardModal([activeSlide], activeSlide.reference)}
+          onCopy={async () => {
+            await copyToClipboard(activeSlideMeta.bilingualText);
+            showToast(
+              showHindi && activeSlideMeta.companionEntry?.text
+                ? `Copied ${activeSlide.reference} (EN + HI)`
+                : `Copied ${activeSlide.reference}`
+            );
+          }}
+          onShare={async () => {
+            const res = await shareContent({
+              title: activeSlide.reference,
+              text: activeSlideMeta.bilingualText,
+            });
+            if (res.ok && res.method === "clipboard") {
+              showToast(`Copied ${activeSlide.reference} to share`);
+            }
+          }}
+          onOpenDetails={() => setDetailsVerse(activeSlide)}
+          onChangeAutoAdvance={setAutoAdvanceMs}
+          onToggleBreathGuide={() => setBreathGuide((p) => !p)}
+          onClose={() => setShowMoreSheet(false)}
+        />
+      )}
+
       {detailsVerse && (
         <VerseDetailsModal
           verse={detailsVerse}
@@ -1668,6 +2065,50 @@ function HeartBurstOverlay({ burst }) {
         />
       </div>
     </div>
+  );
+}
+
+function MobileDockButton({
+  icon: Icon,
+  label,
+  active = false,
+  activeTone = "gold",
+  fillIcon = false,
+  badgeDot = false,
+  popNonce = 0,
+  onClick,
+}) {
+  const activeColor =
+    activeTone === "crimson"
+      ? "bg-[var(--vf-crimson-soft)] text-[var(--vf-crimson)]"
+      : "bg-[var(--vf-gold-soft)] text-[var(--vf-gold)]";
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={active}
+      className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition-all active:scale-95 ${
+        active ? activeColor : "text-[var(--vf-text-soft)] hover:text-[var(--vf-text)]"
+      }`}
+    >
+      <span className="relative flex h-5 w-5 items-center justify-center">
+        <Icon
+          key={popNonce ? `dock-pop-${popNonce}` : "dock-icon"}
+          className={`h-4 w-4 ${popNonce ? "vf-animate-heart-pop" : ""}`}
+          fill={fillIcon ? "currentColor" : "none"}
+          strokeWidth={active ? 2.1 : 1.85}
+        />
+        {badgeDot && (
+          <span
+            aria-hidden="true"
+            className="absolute -right-1 -top-0.5 h-1.5 w-1.5 rounded-full bg-[var(--vf-gold)]"
+          />
+        )}
+      </span>
+      <span className="truncate max-w-full leading-none">{label}</span>
+    </button>
   );
 }
 

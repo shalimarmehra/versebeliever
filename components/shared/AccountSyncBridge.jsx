@@ -49,8 +49,7 @@ function guestDataSignature(data) {
     (data.progress?.completedChapters?.length || 0) > 0 ||
     (data.progress?.history?.length || 0) > 0 ||
     (data.memorizeProgress?.masteredIds?.length || 0) > 0 ||
-    (data.favoriteBooks?.length || 0) > 0 ||
-    Object.keys(data.plans?.plans || {}).length > 0;
+    (data.favoriteBooks?.length || 0) > 0;
 
   if (!hasPersonalContent) return "empty";
   try {
@@ -63,7 +62,6 @@ function guestDataSignature(data) {
       c: data.progress?.completedChapters?.length || 0,
       m: data.memorizeProgress?.masteredIds?.length || 0,
       f: data.favoriteBooks?.length || 0,
-      pl: Object.keys(data.plans?.plans || {}).length,
       first: [
         data.bookmarks?.[0]?.id,
         data.notes?.[0]?.id,

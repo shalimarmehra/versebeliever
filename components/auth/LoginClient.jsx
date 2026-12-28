@@ -25,7 +25,7 @@ const SYNCED_FEATURES = [
   { icon: Bookmark, label: "Saved Bookmarks & Custom Collections" },
   { icon: Highlighter, label: "Verse Highlights & Color Palettes" },
   { icon: NotebookPen, label: "Personal Study Notes & Prayer Journal" },
-  { icon: History, label: "Reading History, Plans & Memorize Stats" },
+  { icon: History, label: "Reading History, Prayers & Memorize Stats" },
 ];
 
 function sanitizeCallbackUrl(raw) {

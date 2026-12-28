@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowLeft,
   Bell,
   CalendarPlus,
   Check,
@@ -19,7 +20,6 @@ import {
   Moon,
   RefreshCw,
   RotateCcw,
-  Settings,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -66,7 +66,7 @@ import {
 } from "@/lib/utils/reminders";
 
 export default function SettingsPage() {
-  const { preferences, updatePreference, resetPreferences } =
+  const { preferences, updatePreference, updatePreferences, resetPreferences } =
     useReadingPreferences();
   const { theme, setTheme } = useTheme();
   const { showToast } = useAppShell();
@@ -95,6 +95,7 @@ export default function SettingsPage() {
   const [backupError, setBackupError] = useState("");
   const [snapshots, setSnapshots] = useState([]);
   const [confirmRollbackId, setConfirmRollbackId] = useState(null);
+  const [activeSection, setActiveSection] = useState("all");
   const [diagVersion, setDiagVersion] = useState(0);
   const [googleReady, setGoogleReady] = useState(false);
   const [preloadState, setPreloadState] = useState({
@@ -315,55 +316,92 @@ export default function SettingsPage() {
       : 1.88;
 
   return (
-    <div className="vf-container vf-page-shell space-y-6 sm:space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <p className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-muted)]">
-            <Settings className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
-            Preferences
-          </p>
-          <h1 className="font-serif-display text-3xl sm:text-4xl font-medium text-[var(--vf-text)] mt-1">
-            Reading Settings
-          </h1>
-          <p className="text-sm text-[var(--vf-muted)] mt-1">
-            Tailor the typography, reading width, theme, and Scripture source to your rhythm.
-          </p>
+    <div className="vf-container vf-page-shell space-y-5 sm:space-y-6">
+      <section className="rounded-3xl vf-card p-4 sm:p-6 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3.5">
+          <div className="space-y-1">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Home</span>
+            </Link>
+            <h1 className="font-serif-display text-2xl sm:text-3xl font-medium text-[var(--vf-text)]">
+              Reading Settings
+            </h1>
+            <p className="text-xs sm:text-sm text-[var(--vf-muted)]">
+              Tailor typography, bilingual हिन्दी options, offline cache, reminders, and backups.
+            </p>
+          </div>
+
+          {confirmReset ? (
+            <div className="flex items-center gap-2 self-start">
+              <button
+                type="button"
+                onClick={() => {
+                  resetPreferences();
+                  setConfirmReset(false);
+                  showToast("Settings restored to defaults");
+                }}
+                className="min-h-[38px] rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-1.5 text-xs font-medium hover:opacity-95 transition-opacity"
+              >
+                Confirm Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="min-h-[38px] px-2.5 text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)]/70 px-3.5 py-1.5 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors self-start"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset Settings
+            </button>
+          )}
         </div>
 
-        {confirmReset ? (
-          <div className="flex items-center gap-2 self-start">
+        {/* Clean Single-Row Section Filter */}
+        <div
+          className="flex items-center gap-1.5 overflow-x-auto vf-no-scrollbar pb-0.5"
+          role="tablist"
+          aria-label="Settings sections"
+        >
+          {[
+            { id: "all", label: "All Settings" },
+            { id: "display", label: "Display & Font" },
+            { id: "reading", label: "Reading & हिन्दी" },
+            { id: "translations", label: "Translations & Offline" },
+            { id: "reminders", label: "Reminders" },
+            { id: "backup", label: "Backup & Account" },
+          ].map((sec) => (
             <button
+              key={sec.id}
               type="button"
-              onClick={() => {
-                resetPreferences();
-                setConfirmReset(false);
-                showToast("Settings restored to defaults");
-              }}
-              className="min-h-[40px] rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs font-medium hover:opacity-95 transition-opacity"
+              role="tab"
+              aria-selected={activeSection === sec.id}
+              onClick={() => setActiveSection(sec.id)}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                activeSection === sec.id
+                  ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
+                  : "border border-[var(--vf-border)] bg-[var(--vf-bg)]/60 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+              }`}
             >
-              Confirm Reset
+              {sec.label}
             </button>
-            <button
-              type="button"
-              onClick={() => setConfirmReset(false)}
-              className="min-h-[40px] px-2.5 text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setConfirmReset(true)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-4 py-2 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-border-strong)] transition-colors self-start"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset Settings
-          </button>
-        )}
-      </div>
+          ))}
+        </div>
+      </section>
 
       {/* Google Account & Cloud Sync */}
+      {(activeSection === "all" || activeSection === "backup") && (
       <section id="account" className="rounded-3xl vf-card p-5 sm:p-6 space-y-4 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -375,7 +413,7 @@ export default function SettingsPage() {
                 Google Account &amp; Per-User Sync
               </h2>
               <p className="text-xs text-[var(--vf-muted)] mt-0.5 leading-relaxed">
-                Keep your Liked Moments, bookmarks, highlights, notes, prayers, reading plans,
+                Keep your Liked Moments, bookmarks, highlights, notes, prayers, reading history,
                 and preferences isolated per Google account and synced automatically.
               </p>
             </div>
@@ -486,14 +524,76 @@ export default function SettingsPage() {
           </div>
         )}
       </section>
+      )}
 
-      {/* Live Typography Preview */}
-      <section className="rounded-3xl vf-surface p-5 sm:p-8 space-y-3">
-        <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--vf-gold)]">
-          Live Reading Preview • {preferences.fontSize}px • {preferences.readingWidth} width
-        </span>
+      {(activeSection === "all" || activeSection === "display") && (
+      <>
+      {/* Quick Presets + Live Typography Preview */}
+      <section className="rounded-3xl vf-surface p-5 sm:p-7 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--vf-gold)]">
+            Live Preview • {preferences.fontSize}px • {preferences.readingWidth} width
+          </span>
+          <div className="flex items-center gap-1.5 overflow-x-auto vf-no-scrollbar pb-0.5">
+            <span className="inline-flex items-center gap-1 text-[11px] text-[var(--vf-muted)] shrink-0">
+              <Sparkles className="h-3 w-3 text-[var(--vf-gold)]" />
+              Presets:
+            </span>
+            {[
+              {
+                label: "Bilingual Study",
+                patch: {
+                  fontFamily: "serif-newsreader",
+                  fontSize: 18,
+                  lineHeight: "relaxed",
+                  readingWidth: "medium",
+                  readingLayout: "verses",
+                  showHindiEverywhere: true,
+                  showHindiInChapters: true,
+                  showHindiInMoments: true,
+                  distractionFree: false,
+                },
+              },
+              {
+                label: "Calm Prose",
+                patch: {
+                  fontFamily: "serif-newsreader",
+                  fontSize: 20,
+                  lineHeight: "airy",
+                  readingWidth: "narrow",
+                  readingLayout: "prose",
+                  showVerseNumbers: false,
+                },
+              },
+              {
+                label: "Compact Mobile",
+                patch: {
+                  fontFamily: "sans-clean",
+                  fontSize: 16,
+                  lineHeight: "compact",
+                  readingWidth: "wide",
+                  readingLayout: "verses",
+                  distractionFree: false,
+                },
+              },
+            ].map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  updatePreferences(preset.patch);
+                  showToast(`Applied ${preset.label} preset`);
+                }}
+                className="shrink-0 rounded-full border border-[var(--vf-border)] bg-[var(--vf-bg)]/70 px-2.5 py-1 text-[11px] font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div
-          className={`mx-auto transition-all ${
+          className={`mx-auto transition-all space-y-2 ${
             preferences.readingWidth === "narrow"
               ? "max-w-[520px]"
               : preferences.readingWidth === "wide"
@@ -516,6 +616,11 @@ export default function SettingsPage() {
             Yahweh is my shepherd: I shall lack nothing. He makes me lie down in green
             pastures. He leads me beside still waters.
           </p>
+          {preferences.showHindiInChapters && (
+            <p lang="hi" className="font-scripture-hindi text-sm text-[var(--vf-text-soft)] border-l-2 border-[var(--vf-gold)]/45 pl-3">
+              यहोवा मेरा चरवाहा है, मुझे कुछ घटी न होगी।
+            </p>
+          )}
         </div>
       </section>
 
@@ -573,57 +678,6 @@ export default function SettingsPage() {
               </button>
             );
           })}
-        </div>
-
-        {/* Optional Seasonal Palette Accent */}
-        <div className="pt-4 border-t border-[var(--vf-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--vf-gold-soft)] text-[var(--vf-gold)] shrink-0 mt-0.5">
-              <Sparkles className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-sm font-medium text-[var(--vf-text)]">
-                Advent &amp; Christmas Accent (Candlelight Pine)
-              </p>
-              <p className="text-xs text-[var(--vf-muted)]">
-                Adds subtle pine evergreen and warm candlelight gold tones across light and dark modes.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0">
-            {[
-              { id: "auto", label: "Auto (Dec)" },
-              { id: "christmas", label: "Christmas" },
-              { id: "standard", label: "Classic" },
-            ].map((seasonOpt) => {
-              const active = (preferences.seasonalTheme || "auto") === seasonOpt.id;
-              return (
-                <button
-                  key={seasonOpt.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    updatePreference("seasonalTheme", seasonOpt.id);
-                    showToast(
-                      seasonOpt.id === "christmas"
-                        ? "Candlelight Christmas accent enabled"
-                        : seasonOpt.id === "auto"
-                        ? "Seasonal accent set to Auto (active in December)"
-                        : "Classic Sanctuary palette restored"
-                    );
-                  }}
-                  className={`min-h-[38px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
-                    active
-                      ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
-                      : "border-[var(--vf-border)] bg-[var(--vf-bg)]/55 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-                  }`}
-                >
-                  {seasonOpt.label}
-                </button>
-              );
-            })}
-          </div>
         </div>
       </section>
 
@@ -781,8 +835,11 @@ export default function SettingsPage() {
           </div>
         </div>
       </section>
+      </>
+      )}
 
       {/* Reading Flow Toggles */}
+      {(activeSection === "all" || activeSection === "reading") && (
       <section className="rounded-3xl vf-card p-6 space-y-4">
         <h2 className="font-serif-display text-xl font-medium text-[var(--vf-text)]">
           Reading Experience
@@ -873,8 +930,10 @@ export default function SettingsPage() {
           ))}
         </div>
       </section>
+      )}
 
       {/* Daily Reading Reminders */}
+      {(activeSection === "all" || activeSection === "reminders") && (
       <section id="reminders" className="rounded-3xl vf-card p-6 space-y-5 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
           <div className="flex items-start gap-3">
@@ -1005,8 +1064,10 @@ export default function SettingsPage() {
           )}
         </div>
       </section>
+      )}
 
       {/* Bible Dataset & Data Architecture */}
+      {(activeSection === "all" || activeSection === "translations") && (
       <section className="rounded-3xl vf-card p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -1204,12 +1265,12 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        {/* Bilingual Church & Competition Offline Pack Pre-Loader */}
+        {/* Bilingual Church Offline Pack Pre-Loader */}
         <div className="rounded-2xl border border-[var(--vf-gold)]/40 bg-[var(--vf-gold-soft)]/35 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm font-medium text-[var(--vf-text)]">
-                Pre-Cache Bilingual Competition &amp; Church Pack (EN + हिन्दी)
+                Pre-Cache Bilingual Church &amp; Study Pack (EN + हिन्दी)
               </p>
               <p className="text-xs text-[var(--vf-muted)] mt-0.5 leading-relaxed">
                 Downloads John (1–21), Matthew (5–7), Luke (1–2, 15), key Psalms, Proverbs, Romans,
@@ -1300,8 +1361,10 @@ export default function SettingsPage() {
           )}
         </div>
       </section>
+      )}
 
       {/* Personal Data Backup, Safe Restore & Privacy */}
+      {(activeSection === "all" || activeSection === "backup") && (
       <section id="backup" className="rounded-3xl vf-card p-6 space-y-6 scroll-mt-24">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-3">
@@ -1314,7 +1377,7 @@ export default function SettingsPage() {
               </h2>
               <p className="text-xs text-[var(--vf-muted)] mt-0.5 leading-relaxed">
                 Your Liked Moments, bookmarks, collections, highlights, notes, prayers,
-                reading history, plans, and preferences stay local on your device as Guest,
+                reading history, and preferences stay local on your device as Guest,
                 and sync to your personal workspace when signed in with Google.
               </p>
             </div>
@@ -1343,9 +1406,9 @@ export default function SettingsPage() {
                 Personal Workspace
               </span>
               <p className="text-sm font-semibold text-[var(--vf-text)]">
-                {liveUserSummary?.momentLikes ?? 0} liked moments • {liveUserSummary?.bookmarks ?? 0}{" "}
+                {liveUserSummary?.momentLikes ?? 0} liked • {liveUserSummary?.bookmarks ?? 0}{" "}
                 bookmarks • {liveUserSummary?.highlights ?? 0} highlights •{" "}
-                {liveUserSummary?.notes ?? 0} notes
+                {liveUserSummary?.notes ?? 0} notes • {liveUserSummary?.prayers ?? 0} prayers
               </p>
               <p className="text-[11px] text-[var(--vf-muted)]">
                 {liveUserSummary?.completedChapters ?? 0} completed chapters • LocalStorage:{" "}
@@ -1537,6 +1600,7 @@ export default function SettingsPage() {
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

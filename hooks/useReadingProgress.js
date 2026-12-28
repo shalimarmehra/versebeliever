@@ -207,6 +207,20 @@ export function useReadingProgress() {
     setProgress((prev) => ({ ...prev, history: [] }));
   }, [setProgress]);
 
+  const removeHistoryItem = useCallback(
+    (bookId, chapter) => {
+      if (!bookId || !chapter) return;
+      const resolvedId = resolveCanonicalBook(bookId)?.id || bookId;
+      setProgress((prev) => ({
+        ...prev,
+        history: (prev.history || []).filter(
+          (item) => !(item.bookId === resolvedId && Number(item.chapter) === Number(chapter))
+        ),
+      }));
+    },
+    [setProgress]
+  );
+
   const streak = useMemo(() => computeStreak(progress.readingDays), [progress.readingDays]);
 
   return {
@@ -222,6 +236,7 @@ export function useReadingProgress() {
     markChapterCompleted,
     isChapterCompleted,
     toggleFavoriteBook,
+    removeHistoryItem,
     clearHistory,
   };
 }

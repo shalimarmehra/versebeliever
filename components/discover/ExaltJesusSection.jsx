@@ -12,9 +12,7 @@ import {
   Cross,
   Crown,
   Image as ImageIcon,
-  Play,
   Sparkles,
-  Trophy,
 } from "lucide-react";
 import {
   JESUS_EXALTED_PASSAGES,
@@ -25,7 +23,6 @@ import { getPassageFromDataset, loadPassage } from "@/lib/bible/bibleProvider";
 import { getTranslationMeta, resolveTranslationId } from "@/lib/bible/bibleTranslations";
 import { formatVerseReference } from "@/lib/bible/bibleReferences";
 import { useBookmarks } from "@/hooks/useBookmarks";
-import { useCompetitionPrep } from "@/hooks/useCompetitionPrep";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
 import { useAppShell } from "@/components/shared/AppContext";
@@ -36,7 +33,6 @@ import { copyToClipboard } from "@/lib/utils/share";
 export default function ExaltJesusSection({ variant = "discover" }) {
   const { preferences } = useReadingPreferences();
   const { isBookmarked, toggleBookmark } = useBookmarks();
-  const { importVersesBatch } = useCompetitionPrep();
   const hydrated = useIsHydrated();
   const { openVerseCardModal, showToast } = useAppShell();
 
@@ -91,30 +87,13 @@ export default function ExaltJesusSection({ variant = "discover" }) {
       .filter(Boolean);
   }, [activeTxId, hydrated, isHome, remotePassages]);
 
-  const handleAddToCompetition = (item, passage) => {
-    const res = importVersesBatch([
-      {
-        bookId: item.bookId,
-        bookName: passage.book?.name || item.bookId,
-        chapter: item.chapter,
-        verse: item.verse,
-        reference: passage.reference,
-        text: passage.text,
-      },
-    ]);
-    const count = res.addedNew + res.enabledExisting;
-    showToast(
-      count > 0
-        ? `Added ${passage.reference} to your Competition Sheet`
-        : `${passage.reference} is already in your Competition Sheet`
-    );
-  };
-
   return (
     <section
       id="glorify-jesus"
       aria-labelledby="glorify-jesus-heading"
-      className="relative overflow-hidden rounded-3xl vf-card border border-[var(--vf-gold)]/55 p-5 sm:p-8 space-y-5 scroll-mt-24 shadow-[var(--vf-shadow-soft)]"
+      className={`relative overflow-hidden rounded-3xl vf-card border border-[var(--vf-gold)]/45 space-y-4 scroll-mt-24 shadow-[var(--vf-shadow-soft)] ${
+        isHome ? "p-4 sm:p-6" : "p-5 sm:p-8"
+      }`}
     >
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
@@ -134,12 +113,12 @@ export default function ExaltJesusSection({ variant = "discover" }) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="inline-flex rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)] p-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto vf-no-scrollbar pb-0.5 shrink-0">
+          <div className="shrink-0 inline-flex rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)] p-0.5">
             <button
               type="button"
               onClick={() => setSectionTab("name")}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 sectionTab === "name"
                   ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
                   : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
@@ -150,39 +129,31 @@ export default function ExaltJesusSection({ variant = "discover" }) {
             <button
               type="button"
               onClick={() => setSectionTab("cross")}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 sectionTab === "cross"
                   ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
                   : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
               }`}
             >
-              7 Cross Words &amp; Risen
+              Cross &amp; Risen
             </button>
           </div>
 
           <Link
-            href="/reels"
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-3.5 py-1.5 text-xs font-semibold hover:opacity-95 transition-opacity"
-          >
-            <Play className="h-3.5 w-3.5" fill="currentColor" />
-            <span>Jesus Reels</span>
-          </Link>
-
-          <Link
             href="/moments?filter=red-letter"
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--vf-crimson)]/35 bg-[var(--vf-crimson-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-crimson)] hover:border-[var(--vf-crimson)] transition-colors"
+            className="shrink-0 inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--vf-crimson)]/35 bg-[var(--vf-crimson-soft)] px-3 py-1 text-xs font-medium text-[var(--vf-crimson)] hover:border-[var(--vf-crimson)] transition-colors"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3 w-3" />
             <span>Jesus Spoke</span>
           </Link>
 
           {isHome && (
             <Link
               href="/discover#glorify-jesus"
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+              className="shrink-0 inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
             >
-              <span>Explore All</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span>Explore</span>
+              <ArrowRight className="h-3 w-3" />
             </Link>
           )}
         </div>
@@ -190,7 +161,13 @@ export default function ExaltJesusSection({ variant = "discover" }) {
 
       {/* Tab 1: Exalted Jesus Christ Hymns & Verses */}
       {sectionTab === "name" ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
+        <div
+          className={
+            isHome
+              ? "flex md:grid md:grid-cols-2 gap-3 overflow-x-auto snap-x snap-mandatory vf-no-scrollbar pb-1"
+              : "grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4"
+          }
+        >
           {resolvedHymns.map((item) => {
             const { passage } = item;
             const firstVerse = passage.verses?.[0];
@@ -199,7 +176,9 @@ export default function ExaltJesusSection({ variant = "discover" }) {
             return (
               <article
                 key={item.id}
-                className="rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/70 p-4 sm:p-5 flex flex-col justify-between gap-3.5 hover:border-[var(--vf-gold)]/60 transition-colors"
+                className={`rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/70 p-4 flex flex-col justify-between gap-3 hover:border-[var(--vf-gold)]/60 transition-colors ${
+                  isHome ? "w-[82vw] max-w-[340px] md:w-auto md:max-w-none snap-start shrink-0" : "sm:p-5 gap-3.5"
+                }`}
               >
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -287,16 +266,6 @@ export default function ExaltJesusSection({ variant = "discover" }) {
                       <ImageIcon className="h-3 w-3" />
                       <span>Card</span>
                     </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleAddToCompetition(item, passage)}
-                      title="Add to Competition Sheet"
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--vf-border)] px-2.5 py-1 text-xs text-[var(--vf-muted)] hover:text-[var(--vf-forest)] hover:border-[var(--vf-gold)]"
-                    >
-                      <Trophy className="h-3 w-3 text-[var(--vf-gold)]" />
-                      <span>+Comp</span>
-                    </button>
                   </div>
 
                   <Link
@@ -319,7 +288,13 @@ export default function ExaltJesusSection({ variant = "discover" }) {
               <Cross className="h-3.5 w-3.5" />
               Seven Last Words of Jesus From the Cross (1 → 7)
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div
+              className={
+                isHome
+                  ? "flex md:grid md:grid-cols-2 gap-3 overflow-x-auto snap-x snap-mandatory vf-no-scrollbar pb-1"
+                  : "grid grid-cols-1 md:grid-cols-2 gap-3.5"
+              }
+            >
               {(isHome ? SEVEN_WORDS_FROM_CROSS.slice(0, 4) : SEVEN_WORDS_FROM_CROSS).map(
                 (entry) => {
                   const key = `cross:${entry.id}`;
@@ -328,7 +303,9 @@ export default function ExaltJesusSection({ variant = "discover" }) {
                   return (
                     <div
                       key={entry.id}
-                      className="rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/70 p-4 space-y-2.5"
+                      className={`rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/70 p-4 space-y-2.5 ${
+                        isHome ? "w-[82vw] max-w-[340px] md:w-auto md:max-w-none snap-start shrink-0" : ""
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5">
@@ -389,7 +366,13 @@ export default function ExaltJesusSection({ variant = "discover" }) {
               <Sparkles className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
               He Is Risen — Resurrection Appearances &amp; Commission
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div
+              className={
+                isHome
+                  ? "flex md:grid md:grid-cols-3 gap-3 overflow-x-auto snap-x snap-mandatory vf-no-scrollbar pb-1"
+                  : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"
+              }
+            >
               {(isHome ? RESURRECTION_APPEARANCES.slice(0, 3) : RESURRECTION_APPEARANCES).map(
                 (entry) => {
                   const key = `risen:${entry.id}`;
@@ -398,7 +381,9 @@ export default function ExaltJesusSection({ variant = "discover" }) {
                   return (
                     <div
                       key={entry.id}
-                      className="rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-surface)]/40 p-4 space-y-2.5 flex flex-col justify-between"
+                      className={`rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-surface)]/40 p-4 space-y-2.5 flex flex-col justify-between ${
+                        isHome ? "w-[80vw] max-w-[320px] md:w-auto md:max-w-none snap-start shrink-0" : ""
+                      }`}
                     >
                       <div className="space-y-2">
                         <span className="text-[11px] font-semibold text-[var(--vf-forest)]">

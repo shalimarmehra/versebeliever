@@ -10,10 +10,20 @@ export async function GET(request) {
     const query = searchParams.get("q") || "";
     const translation = searchParams.get("translation") || DEFAULT_TRANSLATION_ID;
     const bookId = searchParams.get("book") || "all";
+    const testament = searchParams.get("testament") || "all";
+    const wordsOfJesusOnly = searchParams.get("jesusOnly") === "1";
+    const matchMode = searchParams.get("mode") || "all";
     const limit = Number(searchParams.get("limit") || 40);
     const source = searchParams.get("source") || "auto";
 
-    const data = await searchBible(query, translation, { bookId, limit, source });
+    const data = await searchBible(query, translation, {
+      bookId,
+      testament,
+      wordsOfJesusOnly,
+      matchMode,
+      limit,
+      source,
+    });
     return NextResponse.json(
       { ok: true, ...data },
       {

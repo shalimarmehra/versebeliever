@@ -5,17 +5,16 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import {
+  ArrowLeft,
   ArrowRight,
   BookOpen,
   Compass,
   Eye,
   EyeOff,
   LayoutGrid,
+  List,
   RotateCcw,
   Search,
-  Sparkles,
-  Table2,
-  Users,
   X,
 } from "lucide-react";
 import {
@@ -36,9 +35,9 @@ const CharacterProfileModal = dynamic(
 );
 
 const TESTAMENT_TABS = [
-  { id: "all", label: "Whole Bible" },
-  { id: "old", label: "Old Testament" },
-  { id: "new", label: "New Testament" },
+  { id: "all", label: "All" },
+  { id: "old", label: "OT" },
+  { id: "new", label: "NT" },
 ];
 
 function getSpecRef(spec) {
@@ -152,268 +151,250 @@ export default function BibleCharactersAtlas() {
   const revealedCount = filteredCharacters.filter((c) => revealedIds[c.id]).length;
 
   return (
-    <div className="vf-container vf-page-shell space-y-6 sm:space-y-8">
+    <div className="vf-container vf-page-shell space-y-5 sm:space-y-6">
       <Suspense fallback={null}>
         <CharacterUrlSync onSync={handleUrlSync} />
       </Suspense>
-      {/* Header Banner */}
-      <section className="rounded-3xl vf-card p-5 sm:p-8 border border-[var(--vf-gold)]/40 space-y-4 sm:space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.18em] text-[var(--vf-gold)]">
-              <Users className="h-3.5 w-3.5" />
-              Systematic Bible Reference • {BIBLE_CHARACTERS.length} Key Figures
-            </span>
-            <h1 className="font-serif-display text-3xl sm:text-4xl font-medium text-[var(--vf-text)]">
-              Bible Characters Atlas
-            </h1>
-            <p className="text-sm text-[var(--vf-muted)] max-w-2xl leading-relaxed">
-              Explore every major figure from Creation to the Early Church in chronological order—with
-              Hebrew/Greek name meanings, 3-step life arcs, connected relationships, and direct Scripture links.
-            </p>
+
+      {/* Compact Minimal Header & Filters */}
+      <section className="rounded-3xl vf-card p-4 sm:p-6 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--vf-muted)] hover:text-[var(--vf-text)] transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Home</span>
+            </Link>
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <h1 className="font-serif-display text-2xl sm:text-3xl font-medium text-[var(--vf-text)]">
+                Bible Characters
+              </h1>
+              <span className="text-xs text-[var(--vf-muted)]">
+                {filteredCharacters.length} of {BIBLE_CHARACTERS.length} · 8 eras
+              </span>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div
+              className="inline-flex rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)] p-0.5"
+              role="group"
+              aria-label="Switch layout view"
+            >
+              <button
+                type="button"
+                aria-pressed={viewMode === "cards"}
+                onClick={() => setViewMode("cards")}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                  viewMode === "cards"
+                    ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
+                    : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span>Cards</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === "table"}
+                onClick={() => setViewMode("table")}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                  viewMode === "table"
+                    ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
+                    : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                <span>List</span>
+              </button>
+            </div>
+
             <button
               type="button"
               aria-pressed={recallMode}
               onClick={handleToggleRecall}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium transition-all ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all ${
                 recallMode
                   ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)] border-transparent"
-                  : "border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)] text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                  : "border-[var(--vf-border)] bg-[var(--vf-surface)]/70 text-[var(--vf-text-soft)] hover:border-[var(--vf-gold)]"
               }`}
             >
               {recallMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-              <span>{recallMode ? "Exit Recall Mode" : "Quick Recall Practice"}</span>
+              <span>{recallMode ? "Exit Recall" : "Recall"}</span>
             </button>
-
-            <Link
-              href="/discover#names-of-god"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-4 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
-              <span>Names of the LORD</span>
-            </Link>
           </div>
         </div>
 
-        {/* 8-Era Chronological Storyline Strip */}
-        <div className="rounded-2xl bg-[var(--vf-surface)]/55 border border-[var(--vf-border)] p-3.5 sm:p-4 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--vf-muted)]">
-              Chronological Timeline — 8 Eras of Scripture
-            </span>
-            <span className="text-xs text-[var(--vf-forest)] font-medium">
-              Showing {filteredCharacters.length} of {BIBLE_CHARACTERS.length} characters
-            </span>
+        {/* Search + Testament Toggle */}
+        <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+          <div className="relative flex-1">
+            <Search className="h-4 w-4 text-[var(--vf-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search Bible characters"
+              placeholder="Search name, meaning, role, or book..."
+              className="w-full min-h-[40px] rounded-full border border-[var(--vf-border-strong)] bg-[var(--vf-bg)] pl-10 pr-9 py-1.5 text-sm text-[var(--vf-text)] placeholder:text-[var(--vf-muted)] focus:outline-none focus:border-[var(--vf-gold)]"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedEra("all")}
-              aria-pressed={selectedEra === "all"}
-              className={`rounded-xl border px-3 py-2 text-left transition-colors ${
-                selectedEra === "all"
-                  ? "border-[var(--vf-forest)] bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
-                  : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
-              }`}
-            >
-              <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-80">
-                Complete
-              </span>
-              <span className="block text-xs font-semibold truncate">All 8 Eras</span>
-              <span className="block text-[11px] opacity-85">{BIBLE_CHARACTERS.length} people</span>
-            </button>
-
-            {CHARACTER_ERAS.map((era) => {
-              const active = selectedEra === era.id;
+          <div
+            className="inline-flex self-start rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)] p-0.5 shrink-0"
+            role="group"
+            aria-label="Filter by Testament"
+          >
+            {TESTAMENT_TABS.map((t) => {
+              const active = selectedTestament === t.id;
               return (
                 <button
-                  key={era.id}
+                  key={t.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => setSelectedEra(era.id)}
-                  className={`rounded-xl border px-3 py-2 text-left transition-colors ${
+                  onClick={() => setSelectedTestament(t.id)}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                     active
-                      ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)] ring-1 ring-[var(--vf-gold)]/45"
-                      : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/85 text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                      ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
+                      : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
                   }`}
                 >
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-[var(--vf-gold)]">
-                    Era {era.order} • {era.span}
-                  </span>
-                  <span className="block text-xs font-semibold truncate">{era.title}</span>
-                  <span className="block text-[11px] text-[var(--vf-muted)]">
-                    {eraCounts[era.id]} people
-                  </span>
+                  {t.label}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Search, Testament, Role & View Mode Bar */}
-        <div className="space-y-3">
-          <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-            <div className="relative flex-1">
-              <Search className="h-4 w-4 text-[var(--vf-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                aria-label="Search Bible characters"
-                placeholder="Search by name, Hebrew/Greek meaning, role, or book (e.g. Ruth, Peter, 'friend')..."
-                className="w-full min-h-[42px] rounded-2xl border border-[var(--vf-border-strong)] bg-[var(--vf-bg)] pl-10 pr-9 py-2 text-sm text-[var(--vf-text)] placeholder:text-[var(--vf-muted)] focus:outline-none focus:border-[var(--vf-gold)]"
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
+        {/* Single-Line Scrollable Era Strip */}
+        <div
+          className="flex items-center gap-1.5 overflow-x-auto vf-no-scrollbar pb-0.5"
+          role="group"
+          aria-label="Filter by biblical era"
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedEra("all")}
+            aria-pressed={selectedEra === "all"}
+            className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              selectedEra === "all"
+                ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
+                : "border border-[var(--vf-border)] bg-[var(--vf-bg)]/60 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+            }`}
+          >
+            All ({BIBLE_CHARACTERS.length})
+          </button>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div
-                className="inline-flex rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)] p-0.5"
-                role="group"
-                aria-label="Filter by Testament"
+          {CHARACTER_ERAS.map((era) => {
+            const active = selectedEra === era.id;
+            return (
+              <button
+                key={era.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedEra(era.id)}
+                className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? "bg-[var(--vf-gold-soft)] border border-[var(--vf-gold)]/60 text-[var(--vf-text)]"
+                    : "border border-[var(--vf-border)] bg-[var(--vf-bg)]/60 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                }`}
               >
-                {TESTAMENT_TABS.map((t) => {
-                  const active = selectedTestament === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setSelectedTestament(t.id)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                        active
-                          ? "bg-[var(--vf-forest)] text-[var(--vf-accent-text)]"
-                          : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                className="inline-flex rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)] p-0.5"
-                role="group"
-                aria-label="Switch layout view"
-              >
-                <button
-                  type="button"
-                  aria-pressed={viewMode === "cards"}
-                  onClick={() => setViewMode("cards")}
-                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                    viewMode === "cards"
-                      ? "bg-[var(--vf-gold-soft)] text-[var(--vf-text)] border border-[var(--vf-gold)]/50"
-                      : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-                  }`}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                  <span>Study Cards</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={viewMode === "table"}
-                  onClick={() => setViewMode("table")}
-                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                    viewMode === "table"
-                      ? "bg-[var(--vf-gold-soft)] text-[var(--vf-text)] border border-[var(--vf-gold)]/50"
-                      : "text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-                  }`}
-                >
-                  <Table2 className="h-3.5 w-3.5" />
-                  <span>Master Table</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Role Filter Pills + Recall Counter */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by role">
-              {CHARACTER_ROLE_FILTERS.map((rf) => {
-                const active = selectedRole === rf.id;
-                return (
-                  <button
-                    key={rf.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setSelectedRole(rf.id)}
-                    className={`min-h-[34px] rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                      active
-                        ? "bg-[var(--vf-gold-soft)] border border-[var(--vf-gold)]/60 text-[var(--vf-text)]"
-                        : "border border-[var(--vf-border)] bg-[var(--vf-bg)]/70 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-                    }`}
-                  >
-                    {rf.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-3">
-              {recallMode && (
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="font-medium text-[var(--vf-forest)]">
-                    {revealedCount} / {filteredCharacters.length} revealed
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setRevealedIds(
-                        Object.fromEntries(filteredCharacters.map((c) => [c.id, true]))
-                      )
-                    }
-                    className="text-[var(--vf-forest)] font-medium hover:underline"
-                  >
-                    Reveal All
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRevealedIds({})}
-                    className="text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-                  >
-                    Hide All
-                  </button>
-                </div>
-              )}
-
-              {hasFilters && (
-                <button
-                  type="button"
-                  onClick={clearAllFilters}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--vf-border)] px-3 py-1 text-xs text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  <span>Reset</span>
-                </button>
-              )}
-            </div>
-          </div>
+                <span className="text-[var(--vf-gold)] mr-1">{era.order}.</span>
+                {era.title}
+                <span className="opacity-65 ml-1">({eraCounts[era.id]})</span>
+              </button>
+            );
+          })}
         </div>
+
+        {/* Single-Line Scrollable Role Filter Strip */}
+        <div className="flex items-center justify-between gap-2">
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto vf-no-scrollbar pb-0.5"
+            role="group"
+            aria-label="Filter by role"
+          >
+            {CHARACTER_ROLE_FILTERS.map((rf) => {
+              const active = selectedRole === rf.id;
+              return (
+                <button
+                  key={rf.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedRole(rf.id)}
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    active
+                      ? "bg-[var(--vf-gold-soft)] border border-[var(--vf-gold)]/60 text-[var(--vf-text)]"
+                      : "border border-[var(--vf-border)] bg-[var(--vf-bg)]/50 text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+                  }`}
+                >
+                  {rf.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[var(--vf-border)] px-2.5 py-1 text-[11px] text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
+
+        {recallMode && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[var(--vf-surface)]/70 px-3.5 py-2 text-xs">
+            <span className="font-medium text-[var(--vf-forest)]">
+              Recall Practice: {revealedCount} / {filteredCharacters.length} revealed
+            </span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setRevealedIds(
+                    Object.fromEntries(filteredCharacters.map((c) => [c.id, true]))
+                  )
+                }
+                className="text-[var(--vf-forest)] font-medium hover:underline"
+              >
+                Reveal All
+              </button>
+              <button
+                type="button"
+                onClick={() => setRevealedIds({})}
+                className="text-[var(--vf-muted)] hover:text-[var(--vf-text)]"
+              >
+                Hide All
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Main Content Results */}
       {filteredCharacters.length === 0 ? (
-        <section className="rounded-3xl vf-surface p-10 text-center space-y-3">
-          <Compass className="h-7 w-7 text-[var(--vf-gold)] mx-auto" />
-          <h2 className="font-serif-display text-2xl text-[var(--vf-text)]">
+        <section className="rounded-3xl vf-surface p-8 text-center space-y-3">
+          <Compass className="h-6 w-6 text-[var(--vf-gold)] mx-auto" />
+          <h2 className="font-serif-display text-xl text-[var(--vf-text)]">
             No characters match those filters
           </h2>
-          <p className="text-sm text-[var(--vf-muted)] max-w-md mx-auto">
-            Try clearing the role or era filter, or searching with a shorter keyword like a name or Bible book.
+          <p className="text-xs sm:text-sm text-[var(--vf-muted)] max-w-md mx-auto">
+            Try clearing your filter or searching a shorter name, meaning, or Bible book.
           </p>
           <button
             type="button"
@@ -421,20 +402,78 @@ export default function BibleCharactersAtlas() {
             className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-4 py-2 text-xs font-medium"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span>Show All {BIBLE_CHARACTERS.length} Characters</span>
+            <span>Show All {BIBLE_CHARACTERS.length}</span>
           </button>
         </section>
       ) : viewMode === "table" ? (
         <section className="rounded-3xl vf-card overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Mobile Compact List Rows */}
+          <div className="divide-y divide-[var(--vf-border)] sm:hidden">
+            {filteredCharacters.map((char) => {
+              const hidden = recallMode && !revealedIds[char.id];
+              const era = CHARACTER_ERAS.find((e) => e.id === char.eraId);
+              const refText = getSpecRef(char.passageSpec);
+              return (
+                <div key={char.id} className="p-3.5 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveCharacterId(char.id)}
+                      className="text-left min-w-0"
+                    >
+                      <span className="font-serif-display text-lg font-medium text-[var(--vf-text)] block truncate">
+                        {char.name}
+                      </span>
+                      <span className="text-[11px] text-[var(--vf-muted)]">
+                        Era {era?.order} · {char.hebrewOrGreek}
+                      </span>
+                    </button>
+                    <Link
+                      href={`/read?book=${char.passageSpec.bookId}&chapter=${char.passageSpec.chapter}&verse=${char.passageSpec.verse}`}
+                      className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[var(--vf-border)] px-2.5 py-1 text-[11px] font-medium text-[var(--vf-text)]"
+                    >
+                      <BookOpen className="h-3 w-3 text-[var(--vf-sage)]" />
+                      <span>{refText}</span>
+                    </Link>
+                  </div>
+
+                  {hidden ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleReveal(char.id)}
+                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--vf-gold)]/60 px-2.5 py-1 text-xs text-[var(--vf-forest)]"
+                    >
+                      <Eye className="h-3 w-3" />
+                      <span>Tap to recall meaning</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActiveCharacterId(char.id)}
+                      className="text-left block w-full space-y-0.5"
+                    >
+                      <p className="text-xs font-medium text-[var(--vf-gold)]">
+                        {char.nameMeaning} · {char.role}
+                      </p>
+                      <p className="text-xs text-[var(--vf-text-soft)] line-clamp-1">
+                        {char.quickRecall}
+                      </p>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Desktop Compact Master Table */}
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[var(--vf-border)] bg-[var(--vf-surface)]/75 text-[11px] font-semibold uppercase tracking-wider text-[var(--vf-muted)]">
-                  <th className="py-3.5 px-4">Character &amp; Script</th>
-                  <th className="py-3.5 px-4">Name Meaning</th>
-                  <th className="py-3.5 px-4">Era &amp; Origin</th>
-                  <th className="py-3.5 px-4">Role &amp; Memory Hook</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
+                <tr className="border-b border-[var(--vf-border)] bg-[var(--vf-surface)]/65 text-[11px] font-semibold uppercase tracking-wider text-[var(--vf-muted)]">
+                  <th className="py-3 px-4">Character</th>
+                  <th className="py-3 px-4">Meaning</th>
+                  <th className="py-3 px-4">Role &amp; Summary</th>
+                  <th className="py-3 px-4 text-right">Read</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--vf-border)] text-sm">
@@ -447,74 +486,65 @@ export default function BibleCharactersAtlas() {
                       key={char.id}
                       className="hover:bg-[var(--vf-surface)]/45 transition-colors align-top"
                     >
-                      <td className="py-3.5 px-4 min-w-[180px]">
+                      <td className="py-3 px-4 min-w-[165px]">
                         <button
                           type="button"
                           onClick={() => setActiveCharacterId(char.id)}
-                          className="text-left font-serif-display text-lg font-medium text-[var(--vf-text)] hover:text-[var(--vf-forest)] transition-colors"
+                          className="text-left font-serif-display text-base font-medium text-[var(--vf-text)] hover:text-[var(--vf-forest)] transition-colors"
                         >
                           {char.name}
                         </button>
-                        <span className="block text-xs text-[var(--vf-forest)] mt-0.5">
-                          {char.hebrewOrGreek}
+                        <span className="block text-[11px] text-[var(--vf-muted)] mt-0.5">
+                          Era {era?.order} · {char.hebrewOrGreek}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 min-w-[160px]">
+                      <td className="py-3 px-4 min-w-[155px]">
                         {hidden ? (
                           <button
                             type="button"
                             onClick={() => toggleReveal(char.id)}
-                            className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--vf-gold)]/60 px-2.5 py-1 text-xs text-[var(--vf-forest)]"
+                            className="inline-flex items-center gap-1 rounded-full border border-dashed border-[var(--vf-gold)]/60 px-2.5 py-0.5 text-xs text-[var(--vf-forest)]"
                           >
                             <Eye className="h-3 w-3" />
                             <span>Tap to recall</span>
                           </button>
                         ) : (
-                          <span className="inline-block rounded-lg bg-[var(--vf-gold-soft)] border border-[var(--vf-gold)]/30 px-2.5 py-1 text-xs font-medium text-[var(--vf-text)]">
+                          <span className="text-xs font-medium text-[var(--vf-gold)]">
                             {char.nameMeaning}
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4 min-w-[170px]">
-                        <span className="block text-xs font-semibold text-[var(--vf-gold)]">
-                          Era {era?.order}: {era?.title}
-                        </span>
-                        <span className="block text-xs text-[var(--vf-muted)] mt-0.5">
-                          {char.origin}
-                        </span>
-                      </td>
-
-                      <td className="py-3.5 px-4 min-w-[260px]">
+                      <td className="py-3 px-4">
                         {hidden ? (
                           <span className="text-xs text-[var(--vf-muted)] italic">
                             Hidden for recall practice
                           </span>
                         ) : (
-                          <div className="space-y-1">
-                            <span className="block text-xs font-semibold text-[var(--vf-text)]">
+                          <div className="space-y-0.5">
+                            <span className="block text-xs font-medium text-[var(--vf-text)]">
                               {char.role}
                             </span>
-                            <span className="block text-xs text-[var(--vf-muted)] leading-relaxed">
+                            <span className="block text-xs text-[var(--vf-muted)] line-clamp-2">
                               {char.quickRecall}
                             </span>
                           </div>
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
+                      <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                         <button
                           type="button"
                           onClick={() => setActiveCharacterId(char.id)}
-                          className="inline-flex items-center gap-1 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-3 py-1.5 text-xs font-medium hover:opacity-95"
+                          className="inline-flex items-center gap-1 rounded-full bg-[var(--vf-forest-soft)] text-[var(--vf-forest)] px-2.5 py-1 text-xs font-medium hover:bg-[var(--vf-forest)] hover:text-[var(--vf-accent-text)] transition-colors"
                         >
-                          <span>Full Profile</span>
+                          <span>Profile</span>
                           <ArrowRight className="h-3 w-3" />
                         </button>
                         <Link
                           href={`/read?book=${char.passageSpec.bookId}&chapter=${char.passageSpec.chapter}&verse=${char.passageSpec.verse}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-[var(--vf-border)] px-3 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--vf-border)] px-2.5 py-1 text-xs text-[var(--vf-text-soft)] hover:border-[var(--vf-gold)]"
                         >
                           <BookOpen className="h-3 w-3 text-[var(--vf-sage)]" />
                           <span>{refText}</span>
@@ -528,36 +558,33 @@ export default function BibleCharactersAtlas() {
           </div>
         </section>
       ) : (
-        <div className="space-y-10">
+        <div className="space-y-7">
           {groupedByEra.map(({ era, items }) => (
             <section
               key={era.id}
               aria-labelledby={`era-heading-${era.id}`}
-              className="vf-section-auto space-y-4 scroll-mt-24"
+              className="vf-section-auto space-y-3 scroll-mt-24"
             >
-              {/* Era Section Header */}
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-2 border-b border-[var(--vf-border)]">
-                <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--vf-gold)]">
-                    Era {era.order} of 8 • {era.span}
+              {/* Clean Era Header */}
+              <div className="flex items-baseline justify-between gap-2 pb-1.5 border-b border-[var(--vf-border)]">
+                <div className="min-w-0">
+                  <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--vf-gold)]">
+                    Era {era.order} · {era.span}
                   </span>
                   <h2
                     id={`era-heading-${era.id}`}
-                    className="font-serif-display text-2xl sm:text-3xl font-medium text-[var(--vf-text)]"
+                    className="font-serif-display text-xl sm:text-2xl font-medium text-[var(--vf-text)]"
                   >
                     {era.title}
                   </h2>
-                  <p className="text-xs sm:text-sm text-[var(--vf-muted)] mt-0.5 max-w-2xl">
-                    {era.summary}
-                  </p>
                 </div>
-                <span className="text-xs font-medium text-[var(--vf-forest)] shrink-0">
-                  {items.length} {items.length === 1 ? "character" : "characters"}
+                <span className="text-xs text-[var(--vf-muted)] shrink-0">
+                  {items.length}
                 </span>
               </div>
 
-              {/* Systematic Character Study Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Minimal Character Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
                 {items.map((char) => {
                   const hidden = recallMode && !revealedIds[char.id];
                   const refText = getSpecRef(char.passageSpec);
@@ -566,94 +593,82 @@ export default function BibleCharactersAtlas() {
                     <article
                       key={char.id}
                       id={`char-card-${char.id}`}
-                      className="rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-bg)]/80 p-5 flex flex-col justify-between gap-4 hover:border-[var(--vf-gold)]/65 transition-colors shadow-[var(--vf-shadow-soft)] scroll-mt-24"
+                      className="group rounded-2xl border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/85 p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 hover:border-[var(--vf-gold)]/65 transition-colors scroll-mt-24"
                     >
-                      <div className="space-y-3">
-                        {/* Name + Script */}
-                        <div className="space-y-1.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="font-serif-display text-xl font-semibold text-[var(--vf-text)] leading-tight">
+                      {hidden ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleReveal(char.id)}
+                          className="text-left space-y-2 focus-visible:outline-none"
+                        >
+                          <div className="flex items-baseline justify-between gap-2">
+                            <h3 className="font-serif-display text-lg font-medium text-[var(--vf-text)]">
                               {char.name}
                             </h3>
-                            <span className="shrink-0 rounded-full bg-[var(--vf-surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--vf-muted)]">
+                            <span className="text-[10px] uppercase tracking-wider text-[var(--vf-muted)]">
                               {char.testament === "old"
                                 ? "OT"
                                 : char.testament === "new"
                                 ? "NT"
-                                : "OT / NT"}
+                                : "OT/NT"}
                             </span>
                           </div>
-                          <span className="inline-block rounded-lg bg-[var(--vf-surface)] px-2 py-0.5 text-xs font-medium text-[var(--vf-forest)]">
-                            {char.hebrewOrGreek}
-                          </span>
-                          <div>
-                            <span className="inline-block rounded-full bg-[var(--vf-gold-soft)] border border-[var(--vf-gold)]/35 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--vf-text)]">
-                              {hidden ? "Meaning hidden — test recall" : char.nameMeaning}
-                            </span>
+                          <div className="rounded-xl border border-dashed border-[var(--vf-gold)]/55 bg-[var(--vf-surface)]/40 px-3 py-4 flex items-center justify-center gap-1.5 text-xs font-medium text-[var(--vf-forest)]">
+                            <Eye className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+                            <span>Tap to reveal meaning &amp; role</span>
                           </div>
-                        </div>
-
-                        {hidden ? (
-                          <button
-                            type="button"
-                            onClick={() => toggleReveal(char.id)}
-                            className="w-full min-h-[108px] rounded-xl border border-dashed border-[var(--vf-gold)]/60 bg-[var(--vf-surface)]/45 p-4 flex flex-col items-center justify-center gap-1.5 text-xs font-medium text-[var(--vf-forest)] hover:bg-[var(--vf-gold-soft)]/45 transition-colors"
-                          >
-                            <Eye className="h-4 w-4 text-[var(--vf-gold)]" />
-                            <span>Tap to reveal meaning, role &amp; life story</span>
-                            <span className="text-[11px] text-[var(--vf-muted)] font-normal">
-                              Anchor: {refText}
-                            </span>
-                          </button>
-                        ) : (
-                          <>
-                            <div className="text-xs space-y-1">
-                              <p className="font-semibold text-[var(--vf-text)]">{char.role}</p>
-                              <p className="text-[var(--vf-muted)]">{char.origin}</p>
-                            </div>
-
-                            <p className="text-xs font-medium text-[var(--vf-forest)] bg-[var(--vf-forest-soft)] rounded-xl px-3 py-2 leading-relaxed">
-                              {char.quickRecall}
-                            </p>
-
-                            <p className="text-xs sm:text-[13px] text-[var(--vf-text-soft)] leading-relaxed line-clamp-3">
-                              {char.summary}
-                            </p>
-
-                            {char.keyRelationships?.length > 0 && (
-                              <div className="flex flex-wrap gap-1 pt-0.5">
-                                {char.keyRelationships.slice(0, 2).map((rel) => (
-                                  <button
-                                    key={rel.label + rel.characterId}
-                                    type="button"
-                                    onClick={() => setActiveCharacterId(rel.characterId)}
-                                    className="rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)]/75 px-2 py-0.5 text-[11px] text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
-                                  >
-                                    {rel.label}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-
-                      {/* Footer CTA */}
-                      <div className="pt-3 border-t border-[var(--vf-border)] flex items-center justify-between gap-2">
+                        </button>
+                      ) : (
                         <button
                           type="button"
                           onClick={() => setActiveCharacterId(char.id)}
-                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-3.5 py-1.5 text-xs font-medium hover:opacity-95 transition-opacity"
+                          className="text-left space-y-1.5 focus-visible:outline-none"
                         >
-                          <span>In-Depth Profile</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
+                          <div className="flex items-baseline justify-between gap-2">
+                            <h3 className="font-serif-display text-lg font-medium text-[var(--vf-text)] group-hover:text-[var(--vf-forest)] transition-colors truncate">
+                              {char.name}
+                            </h3>
+                            <span className="shrink-0 text-[10px] uppercase tracking-wider text-[var(--vf-muted)]">
+                              {char.testament === "old"
+                                ? "OT"
+                                : char.testament === "new"
+                                ? "NT"
+                                : "OT/NT"}
+                            </span>
+                          </div>
+
+                          <p className="text-xs font-medium text-[var(--vf-gold)] truncate">
+                            {char.nameMeaning}
+                            <span className="text-[var(--vf-muted)] font-normal">
+                              {" "}· {char.hebrewOrGreek}
+                            </span>
+                          </p>
+
+                          <p className="text-xs font-medium text-[var(--vf-text)] truncate">
+                            {char.role}
+                          </p>
+
+                          <p className="text-xs text-[var(--vf-text-soft)] leading-relaxed line-clamp-2">
+                            {char.quickRecall}
+                          </p>
+                        </button>
+                      )}
+
+                      <div className="pt-2 border-t border-[var(--vf-border)]/70 flex items-center justify-between gap-2 text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => setActiveCharacterId(char.id)}
+                          className="inline-flex items-center gap-1 font-medium text-[var(--vf-forest)] hover:underline"
+                        >
+                          <span>Read profile</span>
+                          <ArrowRight className="h-3 w-3" />
                         </button>
 
                         <Link
                           href={`/read?book=${char.passageSpec.bookId}&chapter=${char.passageSpec.chapter}&verse=${char.passageSpec.verse}`}
-                          className="inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-[var(--vf-forest)] hover:underline"
+                          className="inline-flex items-center gap-1 text-[var(--vf-muted)] hover:text-[var(--vf-text)] transition-colors"
                         >
-                          <BookOpen className="h-3.5 w-3.5" />
+                          <BookOpen className="h-3 w-3 text-[var(--vf-sage)]" />
                           <span>{refText}</span>
                         </Link>
                       </div>

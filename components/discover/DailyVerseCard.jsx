@@ -5,9 +5,13 @@ import Link from "next/link";
 import {
   Bookmark,
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   HeartHandshake,
   Image as ImageIcon,
+  NotebookPen,
+  RotateCcw,
   Share2,
   Sparkles,
 } from "lucide-react";
@@ -22,6 +26,7 @@ import {
 import { getTranslationMeta, resolveTranslationId } from "@/lib/bible/bibleTranslations";
 import { copyToClipboard, shareContent } from "@/lib/utils/share";
 import { useBookmarks } from "@/hooks/useBookmarks";
+import { useNotes } from "@/hooks/useNotes";
 import { usePrayers } from "@/hooks/usePrayers";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { useIsHydrated } from "@/hooks/useLocalStorageValue";
@@ -30,10 +35,12 @@ import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/Hind
 
 export default function DailyVerseCard({ compact = false }) {
   const { isBookmarked, toggleBookmark } = useBookmarks();
+  const { getNotesForVerse } = useNotes();
   const { addPrayer } = usePrayers();
   const { preferences } = useReadingPreferences();
   const hydrated = useIsHydrated();
-  const { openVerseCardModal, showToast } = useAppShell();
+  const { openNoteModal, openVerseCardModal, showToast } = useAppShell();
+  const [verseOffset, setVerseOffset] = useState(0);
   const [resolvedRemote, setResolvedRemote] = useState(null);
 
   const activeTxId = resolveTranslationId(preferences.translation, {
@@ -43,10 +50,12 @@ export default function DailyVerseCard({ compact = false }) {
 
   const baseDaily = useMemo(() => {
     const today = new Date();
-    const index = getDeterministicDailyIndex(DAILY_VERSES.length, today, {
+    const baseIndex = getDeterministicDailyIndex(DAILY_VERSES.length, today, {
       utc: !hydrated,
     });
-    const entry = DAILY_VERSES[index] || DAILY_VERSES[0];
+    const len = DAILY_VERSES.length;
+    const selectedIndex = (((baseIndex + verseOffset) % len) + len) % len;
+    const entry = DAILY_VERSES[selectedIndex] || DAILY_VERSES[0];
     const lookupTx = hydrated ? activeTxId : "ENGWEBP";
     const lookupOpts = {
       skipCustom: !hydrated,
@@ -58,9 +67,10 @@ export default function DailyVerseCard({ compact = false }) {
     return {
       dateLabel: formatReadableDate(today),
       entry,
+      selectedIndex,
       syncPassage: passage,
     };
-  }, [activeTxId, hydrated]);
+  }, [activeTxId, hydrated, verseOffset]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -99,6 +109,8 @@ export default function DailyVerseCard({ compact = false }) {
 
   const { dateLabel, entry } = baseDaily;
   const saved = isBookmarked(verseKey);
+  const verseNotes = primaryVerse ? getNotesForVerse(primaryVerse) : [];
+  const isToday = verseOffset === 0;
 
   const handleCopy = async () => {
     const ok = await copyToClipboard(
@@ -133,7 +145,7 @@ export default function DailyVerseCard({ compact = false }) {
   return (
     <section
       aria-label="Verse of the Day"
-      className="relative overflow-hidden rounded-3xl vf-surface p-6 sm:p-8 shadow-[var(--vf-shadow-soft)] flex flex-col justify-between"
+      className="relative overflow-hidden rounded-3xl vf-surface p-4 sm:p-7 shadow-[var(--vf-shadow-soft)] flex flex-col justify-between h-full"
     >
       {/* Subtle ambient warmth */}
       <div
@@ -143,19 +155,56 @@ export default function DailyVerseCard({ compact = false }) {
       />
 
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-gold-soft)] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--vf-text)]">
-            <Sparkles className="h-3 w-3 text-[var(--vf-gold)]" />
-            Verse of the Day • {entry.theme}
+        {/* Header: Theme Badge + Date + Quick Verse Stepper */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 sm:mb-5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--vf-gold-soft)] border border-[var(--vf-gold)]/30 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--vf-text)] max-w-full">
+            <Sparkles className="h-3 w-3 text-[var(--vf-gold)] shrink-0" />
+            <span className="truncate">
+              {isToday ? "Verse of the Day" : "Daily Treasury"} • {entry.theme}
+            </span>
           </span>
-          <time className="text-xs text-[var(--vf-muted)]">
-            {hydrated ? dateLabel : ""}
-          </time>
+
+          <div className="flex items-center gap-1.5 ml-auto">
+            {isToday ? (
+              <time className="text-[11px] sm:text-xs text-[var(--vf-muted)] mr-1">
+                {hydrated ? dateLabel : ""}
+              </time>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setVerseOffset(0)}
+                className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-95 transition-all"
+              >
+                <RotateCcw className="h-3 w-3 text-[var(--vf-gold)]" />
+                <span>Today</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setVerseOffset((prev) => prev - 1)}
+              aria-label="Previous daily verse"
+              title="Previous verse"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/85 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-95 transition-all"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setVerseOffset((prev) => prev + 1)}
+              aria-label="Next daily verse"
+              title="Next verse"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)]/85 text-[var(--vf-muted)] hover:text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-95 transition-all"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
+        {/* Scripture Body (English + Bilingual Hindi Companion with complete endVerse) */}
         <blockquote
-          className={`font-scripture-newsreader text-[var(--vf-text)] leading-[1.65] ${
-            compact ? "text-xl sm:text-2xl" : "text-2xl sm:text-[1.65rem]"
+          className={`font-scripture-newsreader text-[var(--vf-text)] leading-[1.6] ${
+            compact ? "text-lg sm:text-2xl" : "text-[1.22rem] sm:text-[1.58rem]"
           }`}
         >
           &ldquo;{passage.text}&rdquo;
@@ -165,51 +214,46 @@ export default function DailyVerseCard({ compact = false }) {
           bookId={entry.bookId}
           chapter={entry.chapter}
           verse={entry.verse}
+          endVerse={entry.endVerse}
           primaryTranslationId={activeTxId}
           compact={compact}
         />
 
-        <div className="mt-4 flex items-center gap-2.5">
-          <span className="h-px w-7 bg-[var(--vf-gold)]" />
-          <cite className="not-italic text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-[var(--vf-forest)]">
+        <div className="mt-3.5 sm:mt-4 flex items-center gap-2.5">
+          <span className="h-px w-6 sm:w-7 bg-[var(--vf-gold)] shrink-0" />
+          <cite className="not-italic text-xs sm:text-sm font-semibold uppercase tracking-[0.11em] text-[var(--vf-forest)]">
             {passage.reference} ({passage.translation})
-            <HindiReferenceTag bookId={entry.bookId} chapter={entry.chapter} verse={entry.verse} prefix=" · " />
+            <HindiReferenceTag
+              bookId={entry.bookId}
+              chapter={entry.chapter}
+              verse={entry.verse}
+              endVerse={entry.endVerse}
+              prefix=" · "
+              className="normal-case"
+            />
           </cite>
         </div>
 
         {!compact && entry.reflection && (
-          <p className="mt-4 text-sm text-[var(--vf-muted)] leading-relaxed">
-            {entry.reflection}
-          </p>
+          <div className="mt-3.5 sm:mt-4 rounded-2xl border border-[var(--vf-border)]/75 bg-[var(--vf-bg)]/55 px-3.5 py-2.5 space-y-0.5">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--vf-gold)]">
+              Heart Reflection
+            </p>
+            <p className="text-xs sm:text-sm text-[var(--vf-muted)] leading-relaxed">
+              {entry.reflection}
+            </p>
+          </div>
         )}
       </div>
 
-      {/* Actions (2x2 touch grid on mobile, inline strip on tablet/desktop) */}
-      <div className="mt-6 pt-4 border-t border-[var(--vf-border)] space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-1.5">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
-          >
-            <Copy className="h-3.5 w-3.5 text-[var(--vf-muted)]" />
-            Copy
-          </button>
-
-          <button
-            type="button"
-            onClick={handleShare}
-            className="inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
-          >
-            <Share2 className="h-3.5 w-3.5 text-[var(--vf-muted)]" />
-            Share
-          </button>
-
+      {/* Actions: Utility Pills + Dual Primary CTAs */}
+      <div className="mt-4 sm:mt-5 pt-3 sm:pt-4 border-t border-[var(--vf-border)] space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between sm:gap-3">
+        <div className="flex items-center gap-1.5 overflow-x-auto vf-no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button
             type="button"
             onClick={handleBookmark}
             aria-pressed={saved}
-            className={`inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-full border px-3.5 py-1.5 text-xs font-medium active:scale-[0.97] transition-all ${
+            className={`shrink-0 inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] sm:text-xs font-medium active:scale-[0.97] transition-all ${
               saved
                 ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)] text-[var(--vf-text)]"
                 : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
@@ -219,18 +263,57 @@ export default function DailyVerseCard({ compact = false }) {
               className="h-3.5 w-3.5 text-[var(--vf-gold)]"
               fill={saved ? "currentColor" : "none"}
             />
-            {saved ? "Saved" : "Bookmark"}
+            <span>{saved ? "Saved" : "Save"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!primaryVerse) return;
+              openNoteModal(
+                { ...primaryVerse, text: passage.text, reference: passage.reference },
+                verseNotes[0] || null
+              );
+            }}
+            className={`shrink-0 inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] sm:text-xs font-medium active:scale-[0.97] transition-all ${
+              verseNotes.length > 0
+                ? "border-[var(--vf-sage)]/60 bg-[var(--vf-sage-soft)] text-[var(--vf-text)]"
+                : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] text-[var(--vf-text)] hover:border-[var(--vf-gold)]"
+            }`}
+          >
+            <NotebookPen className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
+            <span>{verseNotes.length > 0 ? `Note (${verseNotes.length})` : "Note"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="shrink-0 inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-2.5 py-1 text-[11px] sm:text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
+          >
+            <Copy className="h-3.5 w-3.5 text-[var(--vf-muted)]" />
+            <span>Copy</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleShare}
+            className="shrink-0 inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-2.5 py-1 text-[11px] sm:text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
+          >
+            <Share2 className="h-3.5 w-3.5 text-[var(--vf-muted)]" />
+            <span>Share</span>
           </button>
 
           <button
             type="button"
             onClick={() => openVerseCardModal(passage.verses, passage.reference)}
-            className="inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
+            className="shrink-0 inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] px-2.5 py-1 text-[11px] sm:text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
           >
             <ImageIcon className="h-3.5 w-3.5 text-[var(--vf-sage)]" />
-            Create Image
+            <span>Card</span>
           </button>
+        </div>
 
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -246,20 +329,20 @@ export default function DailyVerseCard({ compact = false }) {
               });
               showToast(`Saved prayer from ${passage.reference}`);
             }}
-            className="col-span-2 sm:col-span-1 inline-flex min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-full border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/70 px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.97] transition-all"
+            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[var(--vf-gold)]/55 bg-[var(--vf-gold-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] active:scale-[0.98] transition-all"
           >
-            <HeartHandshake className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
-            Pray Back
+            <HeartHandshake className="h-3.5 w-3.5 text-[var(--vf-gold)] shrink-0" />
+            <span>Pray Verse</span>
           </button>
-        </div>
 
-        <Link
-          href={`/read?book=${entry.bookId}&chapter=${entry.chapter}&verse=${entry.verse}`}
-          className="inline-flex w-full sm:w-auto min-h-[40px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-2xl sm:rounded-none border border-[var(--vf-border)]/70 sm:border-0 bg-[var(--vf-bg)]/60 sm:bg-transparent text-xs font-semibold sm:font-medium text-[var(--vf-forest)] hover:underline px-3 py-1"
-        >
-          <BookOpen className="h-3.5 w-3.5" />
-          Read in Context
-        </Link>
+          <Link
+            href={`/read?book=${entry.bookId}&chapter=${entry.chapter}&verse=${entry.verse}`}
+            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[var(--vf-forest)] text-[var(--vf-accent-text)] px-3.5 py-1.5 text-xs font-medium hover:opacity-95 active:scale-[0.98] transition-all"
+          >
+            <BookOpen className="h-3.5 w-3.5 shrink-0" />
+            <span>Read Context</span>
+          </Link>
+        </div>
       </div>
     </section>
   );
