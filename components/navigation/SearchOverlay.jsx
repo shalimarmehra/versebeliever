@@ -10,7 +10,9 @@ import {
   Copy,
   Flame,
   Heart,
+  HeartHandshake,
   Languages,
+  Library,
   Loader2,
   NotebookPen,
   Search,
@@ -22,9 +24,12 @@ import {
 } from "lucide-react";
 import { BIBLE_BOOKS } from "@/data/bibleBooks";
 import { searchBibleCharacters } from "@/data/bibleCharacters";
+import { buildPrayBackToJesusTemplate } from "@/data/jesusGloryData";
 import { getHindiBookName } from "@/data/hindiBookNames";
 import { HindiCompanionBlock, HindiReferenceTag } from "@/components/shared/HindiCompanionBlock";
 import { searchBibleRemote, searchScripture } from "@/lib/bible/bibleProvider";
+import { findStudyGuideMatches, searchStudyEntries } from "@/lib/bible/studySearch";
+import { formatVerseReference } from "@/lib/bible/bibleReferences";
 import { parseSearchQuery } from "@/lib/utils/verseKey";
 import { getTranslationMeta, resolveTranslationId } from "@/lib/bible/bibleTranslations";
 import { copyToClipboard } from "@/lib/utils/share";
@@ -32,6 +37,7 @@ import { useAppShell } from "@/components/shared/AppContext";
 import { useBookmarks } from "@/hooks/useBookmarks";
 import { useMomentLikes } from "@/hooks/useMomentLikes";
 import { useNotes } from "@/hooks/useNotes";
+import { usePrayers } from "@/hooks/usePrayers";
 import { useReadingProgress } from "@/hooks/useReadingProgress";
 import { useReadingPreferences } from "@/hooks/useReadingPreferences";
 import { STORAGE_KEYS } from "@/lib/storage/localStorage";
@@ -45,12 +51,12 @@ const SUGGESTED_QUERIES = [
   "yeshu",
   "shanti",
   "matti 5:8",
+  "prodigal",
+  "yahweh yireh",
   "prem",
   "vishwas",
-  "charwaha",
   '"still waters"',
   "Jn 3:16",
-  '"fear not"',
   "grace",
 ];
 
@@ -87,8 +93,9 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
   const router = useRouter();
   const inputRef = useRef(null);
   const { bookmarks, isBookmarked, toggleBookmark } = useBookmarks();
-  const { likedMoments } = useMomentLikes();
-  const { notes } = useNotes();
+  const { likedMoments, isLiked, toggleLike } = useMomentLikes();
+  const { notes, getNotesForVerse } = useNotes();
+  const { addPrayer } = usePrayers();
   const { history: recentPassages } = useReadingProgress();
   const { preferences } = useReadingPreferences();
   const { showToast } = useAppShell();
@@ -260,15 +267,39 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
     };
   }, [remoteSearchState.data, remoteSearchState.signature, scope, searchSig, syncResults]);
 
+  const characterMatches = useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed || (scope !== "all" && scope !== "scripture" && scope !== "study")) return [];
+    return searchBibleCharacters(trimmed).slice(0, 4);
+  }, [query, scope]);
+
+  const studyTabMatches = useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed || (scope !== "all" && scope !== "study")) return [];
+    return findStudyGuideMatches(trimmed);
+  }, [query, scope]);
+
+  const studyEntryMatches = useMemo(() => {
+    const trimmed = query.trim();
+    if (!trimmed || (scope !== "all" && scope !== "study")) return [];
+    return searchStudyEntries(trimmed, scope === "study" ? 20 : 6);
+  }, [query, scope]);
+
   const flatNavigable = useMemo(() => {
     const list = [];
-    if (results.referenceMatch) {
+    if (results.referenceMatch && (scope === "all" || scope === "scripture")) {
       list.push({
         id: `ref:${results.referenceMatch.book.id}:${results.referenceMatch.chapter}:${results.referenceMatch.verse}`,
         bookId: results.referenceMatch.book.id,
         chapter: results.referenceMatch.chapter,
         verse: results.referenceMatch.verse,
       });
+    }
+    for (const st of studyEntryMatches) {
+      list.push({ id: `study:${st.id}`, href: st.href });
+    }
+    for (const ch of characterMatches) {
+      list.push({ id: `char:${ch.id}`, href: `/characters?focus=${ch.id}` });
     }
     for (const bm of results.bookmarkMatches) {
       list.push({
@@ -295,7 +326,7 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
       });
     }
     return list;
-  }, [results]);
+  }, [characterMatches, results, scope, studyEntryMatches]);
 
   const clampedActiveIdx =
     flatNavigable.length > 0
@@ -314,16 +345,17 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
     router.push(`/read?${params.toString()}`);
   };
 
+  const navigateToHref = (href) => {
+    if (!href) return;
+    persistQuery(query);
+    onClose?.();
+    router.push(href);
+  };
+
   const hasQuery = query.trim().length > 0;
   const hasAdvancedFilter =
     testament !== "all" || bookFilter !== "all" || wordsOfJesusOnly || matchMode !== "all";
   const recentFourPassages = useMemo(() => recentPassages.slice(0, 4), [recentPassages]);
-
-  const characterMatches = useMemo(() => {
-    const trimmed = query.trim();
-    if (!trimmed || (scope !== "all" && scope !== "scripture")) return [];
-    return searchBibleCharacters(trimmed).slice(0, 4);
-  }, [query, scope]);
 
   const likedMatches = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -339,8 +371,10 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
   }, [likedMoments, query, results.expandedHighlightTerms, scope]);
 
   const totalMatches =
-    (results.referenceMatch ? 1 : 0) +
-    results.bookMatches.length +
+    (results.referenceMatch && (scope === "all" || scope === "scripture") ? 1 : 0) +
+    (scope === "all" || scope === "scripture" ? results.bookMatches.length : 0) +
+    studyTabMatches.length +
+    studyEntryMatches.length +
     characterMatches.length +
     likedMatches.length +
     results.verseMatches.length +
@@ -388,11 +422,15 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
                   });
                 if (target) {
                   e.preventDefault();
-                  navigateToVerse(target.bookId, target.chapter, target.verse);
+                  if (target.href) {
+                    navigateToHref(target.href);
+                  } else {
+                    navigateToVerse(target.bookId, target.chapter, target.verse);
+                  }
                 }
               }
             }}
-            placeholder="Word, Hinglish (yeshu, shanti), Hindi, or matti 5:8..."
+            placeholder="Verse, Hinglish (yeshu, shanti), study, or matti 5:8..."
             aria-label="Search Scripture in English, Hindi, or Hinglish"
             className="flex-1 min-w-0 min-h-[42px] bg-transparent text-base text-[var(--vf-text)] placeholder:text-[var(--vf-muted)] focus:outline-none"
           />
@@ -435,7 +473,8 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
             <div className="flex items-center gap-1.5 overflow-x-auto vf-no-scrollbar">
               {[
                 { id: "all", label: "All" },
-                { id: "scripture", label: "Scripture" },
+                { id: "scripture", label: "Verses" },
+                { id: "study", label: "Study" },
                 { id: "bookmarks", label: `Saved (${bookmarks.length})` },
                 { id: "notes", label: `Notes (${notes.length})` },
               ].map((tab) => (
@@ -677,7 +716,7 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
               )}
 
               {totalMatches === 0 ? (
-                remoteSearchState.loading ? (
+                (scope === "all" || scope === "scripture") && remoteSearchState.loading ? (
                   <div className="py-10 flex flex-col items-center gap-2.5 text-center">
                     <Loader2 className="h-5 w-5 animate-spin text-[var(--vf-gold)]" />
                     <p className="text-xs text-[var(--vf-muted)]">
@@ -724,7 +763,7 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
               ) : (
                 <>
                   {/* Direct Reference Jump */}
-                  {results.referenceMatch && (
+                  {results.referenceMatch && (scope === "all" || scope === "scripture") && (
                     <div>
                       <h3 className="text-[11px] font-medium uppercase tracking-wider text-[var(--vf-muted)] mb-2">
                         Direct Reference
@@ -785,7 +824,7 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
                   )}
 
                   {/* Book Matches */}
-                  {results.bookMatches.length > 0 && (
+                  {(scope === "all" || scope === "scripture") && results.bookMatches.length > 0 && (
                     <div>
                       <h3 className="text-[11px] font-medium uppercase tracking-wider text-[var(--vf-muted)] mb-2">
                         Books
@@ -818,12 +857,12 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
                           <button
                             key={char.id}
                             type="button"
-                            onClick={() => {
-                              persistQuery(query);
-                              onClose?.();
-                              router.push(`/characters?focus=${char.id}`);
-                            }}
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/50 px-3 py-1.5 text-xs font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+                            onClick={() => navigateToHref(`/characters?focus=${char.id}`)}
+                            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium text-[var(--vf-text)] transition-colors ${
+                              activeNavId === `char:${char.id}`
+                                ? "border-[var(--vf-gold)] bg-[var(--vf-gold-soft)]/80"
+                                : "border-[var(--vf-gold)]/45 bg-[var(--vf-gold-soft)]/50 hover:border-[var(--vf-gold)]"
+                            }`}
                           >
                             <Users className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
                             <span>{char.name}</span>
@@ -833,6 +872,111 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
                           </button>
                         ))}
                       </div>
+                    </div>
+                  )}
+
+                  {/* Study Guides, Names of the LORD & Ten Commandments */}
+                  {(studyTabMatches.length > 0 || studyEntryMatches.length > 0) && (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-[var(--vf-muted)]">
+                          <Library className="h-3.5 w-3.5 text-[var(--vf-gold)]" />
+                          <span>Study Library &amp; Foundations</span>
+                        </h3>
+                      </div>
+
+                      {studyTabMatches.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {studyTabMatches.slice(0, 6).map((tab) => (
+                            <button
+                              key={tab.tabId}
+                              type="button"
+                              onClick={() =>
+                                navigateToHref(
+                                  `/study?tab=${tab.tabId}&q=${encodeURIComponent(query.trim())}`
+                                )
+                              }
+                              className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-surface)]/80 px-3 py-1 text-[11px] font-medium text-[var(--vf-text)] hover:border-[var(--vf-gold)] transition-colors"
+                            >
+                              <span>{tab.label}</span>
+                              <span className="rounded-full bg-[var(--vf-gold-soft)] px-1.5 py-0.5 text-[10px] text-[var(--vf-gold)] font-semibold">
+                                {tab.count}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {studyEntryMatches.length > 0 && (
+                        <div className="space-y-2">
+                          {studyEntryMatches.map((entry) => {
+                            const refLabel = entry.readSpec
+                              ? formatVerseReference(entry.readSpec)
+                              : null;
+                            return (
+                              <div
+                                key={entry.id}
+                                className={`rounded-2xl border p-3 transition-colors ${
+                                  activeNavId === `study:${entry.id}`
+                                    ? "border-[var(--vf-gold)] bg-[var(--vf-surface)]"
+                                    : "border-[var(--vf-border)] bg-[var(--vf-surface-elevated)] hover:border-[var(--vf-gold)]"
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => navigateToHref(entry.href)}
+                                    className="text-left min-w-0 flex-1 space-y-0.5"
+                                  >
+                                    <span className="inline-block rounded-full bg-[var(--vf-gold-soft)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--vf-gold)]">
+                                      {entry.category}
+                                    </span>
+                                    <p className="font-serif-display text-base font-medium text-[var(--vf-text)] leading-snug">
+                                      <HighlightedText
+                                        text={entry.title}
+                                        query={query}
+                                        extraTerms={results.expandedHighlightTerms}
+                                      />
+                                    </p>
+                                    {entry.subtitle && (
+                                      <p className="text-xs text-[var(--vf-text-soft)] line-clamp-2">
+                                        {entry.subtitle}
+                                      </p>
+                                    )}
+                                  </button>
+
+                                  <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1 shrink-0">
+                                    {entry.readSpec?.bookId && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          navigateToVerse(
+                                            entry.readSpec.bookId,
+                                            entry.readSpec.chapter,
+                                            entry.readSpec.verse || 1
+                                          )
+                                        }
+                                        className="inline-flex min-h-[30px] items-center gap-1 rounded-full border border-[var(--vf-border)] bg-[var(--vf-bg)]/70 px-2.5 py-1 text-[11px] font-medium text-[var(--vf-forest)] hover:border-[var(--vf-gold)]"
+                                      >
+                                        <BookOpen className="h-3 w-3" />
+                                        <span>{refLabel || "Read"}</span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => navigateToHref(entry.href)}
+                                      className="inline-flex min-h-[30px] items-center gap-0.5 rounded-full bg-[var(--vf-forest-soft)] px-2.5 py-1 text-[11px] font-medium text-[var(--vf-forest)] hover:bg-[var(--vf-gold-soft)]"
+                                    >
+                                      <span>Open</span>
+                                      <ArrowUpRight className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -987,6 +1131,8 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
                       <div className="space-y-2.5">
                         {results.verseMatches.map((v) => {
                           const saved = isBookmarked(v.key);
+                          const liked = isLiked(v);
+                          const verseNotes = getNotesForVerse(v.key);
                           return (
                             <div
                               key={v.key}
@@ -1016,11 +1162,17 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
                                       Jesus&apos; Words
                                     </span>
                                   )}
+                                  {verseNotes.length > 0 && (
+                                    <span className="rounded-full bg-[var(--vf-sage-soft)] px-2 py-0.5 text-[10px] font-medium text-[var(--vf-sage)]">
+                                      {verseNotes.length} {verseNotes.length === 1 ? "Note" : "Notes"}
+                                    </span>
+                                  )}
                                 </button>
 
                                 <div className="flex items-center gap-1 shrink-0">
                                   <button
                                     type="button"
+                                    aria-pressed={saved}
                                     aria-label={saved ? `Remove ${v.reference}` : `Save ${v.reference}`}
                                     onClick={() => {
                                       const nowSaved = toggleBookmark(v, {
@@ -1040,6 +1192,48 @@ export default function SearchOverlay({ initialQuery = "", onClose }) {
                                       className="h-3.5 w-3.5"
                                       fill={saved ? "currentColor" : "none"}
                                     />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-pressed={liked}
+                                    aria-label={liked ? `Unlike ${v.reference}` : `Like ${v.reference}`}
+                                    onClick={() => {
+                                      const res = toggleLike(v);
+                                      showToast(
+                                        res.liked ? `Liked ${v.reference}` : "Removed from Liked Moments"
+                                      );
+                                    }}
+                                    className={`flex h-7 w-7 items-center justify-center rounded-full border transition-colors ${
+                                      liked
+                                        ? "border-[var(--vf-crimson)] bg-[var(--vf-crimson-soft)] text-[var(--vf-crimson)]"
+                                        : "border-[var(--vf-border)] text-[var(--vf-muted)] hover:text-[var(--vf-crimson)]"
+                                    }`}
+                                  >
+                                    <Heart
+                                      className="h-3.5 w-3.5"
+                                      fill={liked ? "currentColor" : "none"}
+                                    />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title={`Pray ${v.reference}`}
+                                    aria-label={`Save prayer from ${v.reference}`}
+                                    onClick={() => {
+                                      addPrayer({
+                                        ...buildPrayBackToJesusTemplate({
+                                          reference: v.reference,
+                                          text: v.text,
+                                          jesusTitle: "Lord Jesus Christ",
+                                        }),
+                                        bookId: v.bookId,
+                                        chapter: v.chapter,
+                                        verse: v.verse,
+                                      });
+                                      showToast(`Saved prayer from ${v.reference}`);
+                                    }}
+                                    className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--vf-border)] text-[var(--vf-muted)] hover:border-[var(--vf-gold)] hover:text-[var(--vf-gold)]"
+                                  >
+                                    <HeartHandshake className="h-3.5 w-3.5" />
                                   </button>
                                   <button
                                     type="button"

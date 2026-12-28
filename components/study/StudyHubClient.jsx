@@ -176,15 +176,16 @@ function StudyUrlSync({ onSync }) {
   const params = useSearchParams();
   const tabParam = params.get("tab");
   const bookParam = params.get("book");
+  const qParam = params.get("q");
   const lastRef = useRef("");
 
   useEffect(() => {
-    const sig = `${tabParam || ""}:${bookParam || ""}`;
-    if (!sig || sig === ":" || sig === lastRef.current) return;
+    const sig = `${tabParam || ""}:${bookParam || ""}:${qParam || ""}`;
+    if (!sig || sig === "::" || sig === lastRef.current) return;
     lastRef.current = sig;
-    const t = setTimeout(() => onSync(tabParam, bookParam), 0);
+    const t = setTimeout(() => onSync(tabParam, bookParam, qParam), 0);
     return () => clearTimeout(t);
-  }, [bookParam, onSync, tabParam]);
+  }, [bookParam, onSync, qParam, tabParam]);
 
   return null;
 }
@@ -207,7 +208,7 @@ export default function StudyHubClient() {
   );
 
   const handleUrlSync = useMemo(
-    () => (tabParam, bookParam) => {
+    () => (tabParam, bookParam, qParam) => {
       if (tabParam && ALL_TAB_TO_PILLAR[tabParam]) {
         setActivePillar(ALL_TAB_TO_PILLAR[tabParam]);
         setActiveTab(tabParam);
@@ -219,6 +220,8 @@ export default function StudyHubClient() {
           setActiveTab("books");
           setQuery(match.name);
         }
+      } else if (typeof qParam === "string" && qParam.trim()) {
+        setQuery(qParam.trim());
       }
     },
     []

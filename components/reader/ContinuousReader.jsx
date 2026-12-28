@@ -126,6 +126,13 @@ export default function ContinuousReader() {
   const [detailsVerse, setDetailsVerse] = useState(null);
   const [audioSession, setAudioSession] = useState(null);
   const [audioActiveVerse, setAudioActiveVerse] = useState(null);
+  const [audioSettings, setAudioSettings] = useState({
+    speedIdx: 1,
+    bilingual: false,
+    autoNext: true,
+    sleepPreset: "off",
+    sleepEndsAt: null,
+  });
   const [compareTarget, setCompareTarget] = useState(null);
   const [companionChapters, setCompanionChapters] = useState({});
 
@@ -914,6 +921,72 @@ export default function ContinuousReader() {
     setAudioSession({ section, startVerseNum: 1 });
   }, []);
 
+  const handleUpdateAudioSettings = useCallback((patch) => {
+    setAudioSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const handleAudioAdvanceChapter = useCallback(
+    async (completedSection) => {
+      if (!completedSection?.book?.id) return;
+      const adj = getAdjacentChapterTarget(
+        completedSection.book.id,
+        completedSection.chapter,
+        "next",
+        { translation: activeTranslationId, sourceMode: activeSourceMode }
+      );
+      if (!adj || !adj.canLoad) {
+        setAudioSession(null);
+        setAudioActiveVerse(null);
+        return;
+      }
+      const existing = sections.find(
+        (s) => s.book.id === adj.bookId && s.chapter === adj.chapter
+      );
+      let nextSec = existing;
+      if (!nextSec) {
+        const res = await loadChapter(adj.bookId, adj.chapter, {
+          translation: activeTranslationId,
+          sourceMode: activeSourceMode,
+        });
+        if (res?.status !== "ok") {
+          setAudioSession(null);
+          setAudioActiveVerse(null);
+          showToast(res?.error || "Could not load next chapter for audio");
+          return;
+        }
+        const key = `${res.book.id}:${res.chapter}:${activeTranslationId}`;
+        nextSec = { key, ...res, _loadedSourceMode: activeSourceMode };
+        setSections((prev) =>
+          prev.some((s) => s.key === key) ? prev : [...prev, nextSec]
+        );
+      }
+      setAudioSession({ section: nextSec, startVerseNum: 1 });
+      showToast(`Playing ${nextSec.book.name} ${nextSec.chapter}`);
+    },
+    [activeSourceMode, activeTranslationId, sections, showToast]
+  );
+
+  const audioCompanionSection = useMemo(() => {
+    if (!audioSession?.section) return null;
+    const sec = audioSession.section;
+    const compKey = `${companionTxId}:${sec.book.id}:${sec.chapter}`;
+    return (
+      companionChapters[compKey] ||
+      getLocalChapter(sec.book.id, sec.chapter, companionTxId, { skipCustom: true })
+    );
+  }, [audioSession, companionChapters, companionTxId]);
+
+  const audioCanGoNextChapter = useMemo(() => {
+    if (!audioSession?.section) return false;
+    const adj = getAdjacentChapterTarget(
+      audioSession.section.book.id,
+      audioSession.section.chapter,
+      "next",
+      { translation: activeTranslationId, sourceMode: activeSourceMode }
+    );
+    return Boolean(adj?.canLoad);
+  }, [activeSourceMode, activeTranslationId, audioSession]);
+
   const handleOpenCompare = useCallback(
     (section, selectedList = []) => {
       if (!section) return;
@@ -1209,6 +1282,7 @@ export default function ContinuousReader() {
                   onQuickBookmark={handleQuickBookmark}
                   onQuickCopy={handleQuickCopy}
                   onOpenNote={handleOpenNote}
+                  onOpenDetails={setDetailsVerse}
                   onStartAudio={handleStartAudioForSection}
                   onOpenCompareChapter={(s) => handleOpenCompare(s)}
                 />
@@ -1363,8 +1437,17 @@ export default function ContinuousReader() {
 
       {selectedVerses.length === 0 && audioSession && (
         <ReaderAudioBar
+          key={`${audioSession.section.key}:${audioSession.startVerseNum}`}
           section={audioSession.section}
           startVerseNum={audioSession.startVerseNum}
+          activeTranslationId={activeTranslationId}
+          companionSection={audioCompanionSection}
+          sourceMode={activeSourceMode}
+          canGoNextChapter={audioCanGoNextChapter}
+          audioSettings={audioSettings}
+          onUpdateAudioSettings={handleUpdateAudioSettings}
+          onAdvanceChapter={handleAudioAdvanceChapter}
+          onSleepTimerEnd={showToast}
           distractionFree={preferences.distractionFree}
           onActiveVerseChange={setAudioActiveVerse}
           onClose={() => {

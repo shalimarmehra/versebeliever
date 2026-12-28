@@ -16,7 +16,6 @@ import {
   Layers,
   Library,
   NotebookPen,
-  Search,
   Users,
 } from "lucide-react";
 import DailyVerseCard from "@/components/discover/DailyVerseCard";
@@ -57,7 +56,7 @@ const HOME_QUICK_ROUTES = [
 ];
 
 export default function HomePage() {
-  const { openBookSelector, openSearch } = useAppShell();
+  const { openBookSelector } = useAppShell();
   const { lastRead, history, completedChapters, streak, hydrated } =
     useReadingProgress();
   const { preferences } = useReadingPreferences();
@@ -181,7 +180,7 @@ export default function HomePage() {
 
   return (
     <div className="vf-container vf-page-shell space-y-5 sm:space-y-8">
-      {/* Compact Welcome Header, Search Launcher & Sanctuary Quick Bar */}
+      {/* Compact Welcome Header & Sanctuary Quick Bar */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
@@ -221,24 +220,6 @@ export default function HomePage() {
             )}
           </div>
         </div>
-
-        {/* One-Tap Search Launcher */}
-        <button
-          type="button"
-          onClick={() => openSearch()}
-          aria-label="Search Bible in English, Hindi, Hinglish, or reference"
-          className="w-full flex items-center justify-between gap-2.5 rounded-2xl border border-[var(--vf-border-strong)] bg-[var(--vf-surface-elevated)] px-3.5 py-2.5 text-left text-xs sm:text-sm text-[var(--vf-muted)] hover:border-[var(--vf-gold)] active:scale-[0.995] transition-all shadow-[var(--vf-shadow-soft)]"
-        >
-          <span className="inline-flex items-center gap-2.5 min-w-0">
-            <Search className="h-4 w-4 text-[var(--vf-gold)] shrink-0" />
-            <span className="truncate">
-              Search verse, Hinglish (shanti, yuhanna), character, or topic...
-            </span>
-          </span>
-          <kbd className="hidden sm:inline-block shrink-0 rounded-md bg-[var(--vf-surface)] px-2 py-0.5 text-[10px] font-mono text-[var(--vf-muted)]">
-            ⌘K
-          </kbd>
-        </button>
 
         {/* Scrollable Quick Sanctuary Bar (1-row horizontal flick on mobile, wrap on desktop) */}
         <nav
